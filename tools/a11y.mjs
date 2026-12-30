@@ -1,5 +1,7 @@
 // Host de testes independente, com dados descartáveis em memória.
 import {readFile} from 'node:fs/promises';
+import {wallet} from '../src/application/wallet.js';
+import {walletStore} from '../src/adapters/postgres/wallet.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {events} from '../src/application/events.js';
@@ -7,7 +9,24 @@ import {createApi} from '../src/adapters/http/api.js';
 
 const db=await database();
 await migrate(db,true);
-const server=await createApi({service:events({store:postgres(db),demo:true}),demo:true});
+const account=wallet(walletStore(db));
+const store=postgres(db),service=events({store,demo:true});
+const origin='http://127.0.0.1:3418';
+const server=await createApi({service,demo:true,origin,account});
+// Massa descartável em memória. O servidor não tem remetente, conta externa nem conexão de produção.
+const person={name:'Joana Exemplo',email:'joana@example.org',consent:true};
+const [one,two]=await service.list();
+const first=await service.register(one.id,person);
+await service.register(two.id,person);
+await service.checkIn('estudio',one.id,first.ticket);
+await db.query("UPDATE batata.events SET starts_at=now()-interval '2 days' WHERE id=$1",[one.id]);
+await db.query("INSERT INTO batata.notices(registration_id,kind) SELECT id,CASE WHEN checked_at IS NULL THEN 'booking' ELSE 'certificate' END FROM batata.registrations");
+server.get('/ensaio-carteira',async(req,res)=>{
+  await account.request(person);
+  const [message]=await account.mail(1);
+  const session=await account.confirm({...person,code:message.body.match(/\b\d{8}\b/)[0]});
+  return res.header('Set-Cookie','bcwallet='+session+'; HttpOnly; SameSite=Strict; Path=/').redirect('/verificar#carteira');
+});
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 server.get('/verificar',async(req,res)=>res.type('text/html').send((await read('../web/index.html'))
   .replace('</body>','<script src="/axe.js"></script><script src="/audit.js"></script></body>')));

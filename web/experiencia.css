@@ -81,8 +81,8 @@ form select{font:inherit;padding:12px;border:1px solid #a5adbc;border-radius:12p
 .chatOptions input{width:17px;height:17px;accent-color:var(--ink)}
 .chatOptions button{text-decoration:underline;padding:5px}
 #mode{color:var(--muted)}
-@media(prefers-reduced-motion:no-preference){
-  @keyframes arrival{from{transform:translateY(12px);opacity:.1}to{transform:none;opacity:1}}
+@media screen{
+  @keyframes arrival{from{transform:translateY(18px)}to{transform:none;opacity:1}}
   @keyframes photoIn{from{opacity:.55;transform:scale(1.07)}to{opacity:1;transform:none}}
   @keyframes draw{from{stroke-dashoffset:850}to{stroke-dashoffset:0}}
   @keyframes bob{50%{transform:rotate(-7deg) translateY(-6px)}}
@@ -97,7 +97,6 @@ form select{font:inherit;padding:12px;border:1px solid #a5adbc;border-radius:12p
   .btn svg,.textBtn svg,.guideGrid span{transition:transform .28s}
   .btn:hover svg,.textBtn:hover svg{transform:translateX(4px)}
   .guideGrid article:hover span{transform:rotate(5deg)}
-  @supports (animation-timeline:view()){.hostBanner,.guideGrid{animation:arrival linear both;animation-timeline:view();animation-range:entry 0% entry 28%}}
 }
 @media(max-width:1130px){
   .wrap{width:91%}.bar{gap:16px}.brand{width:148px}.right{gap:15px}
@@ -163,7 +162,7 @@ form select{font:inherit;padding:12px;border:1px solid #a5adbc;border-radius:12p
 .reactions img{width:88%;height:200px;object-fit:contain}
 .reactions .actions{justify-content:center;margin:16px 10px 24px}
 .reactions .btn{padding:12px 19px;min-width:100px}
-@media(prefers-reduced-motion:no-preference){
+@media screen{
   @keyframes hop{0%,100%{transform:none}30%{transform:translateY(-16px) rotate(-6deg)}65%{transform:translateY(1px) rotate(3deg)}}
   .aboutImg{animation:hop .78s .42s ease-in-out 2}
   .reactions article{transition:transform .3s}

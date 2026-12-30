@@ -1,3 +1,4 @@
+import {walletStore} from './wallet.js';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {requireThat,uuid,number} from '../../domain/rules.js';
 import QRCode from 'qrcode';
@@ -27,7 +28,7 @@ export async function message(row,origin){
   return {id:row.id,lease:row.lease,to:row.email,subject:'BatataCore • '+title,body:details.join('\n'),qr};
 }
 
-export function mailQueue(db,origin){
+export function mailQueue(db,origin,account){
   async function authorize(token){
     requireThat(typeof token==='string' && token.length>=50,'Acesso restrito.',401);
     const {rows}=await db.query('SELECT fingerprint FROM batata.mailer WHERE singleton');
@@ -44,6 +45,8 @@ export function mailQueue(db,origin){
       await authorize(token);
       number(limit,10);
       await db.query('UPDATE batata.mailer SET last_poll=now() WHERE singleton');
+      const codes=account?await account.mail(Math.min(4,Math.ceil(limit/2))):[];
+      if(codes.length===limit)return codes;
       const {rows}=await db.query(`WITH batch AS (
         SELECT q.id FROM batata.outbox q JOIN batata.registrations r ON r.id=q.registration_id
         JOIN batata.events e ON e.id=r.event_id
@@ -56,8 +59,8 @@ export function mailQueue(db,origin){
         FROM batch b WHERE q.id=b.id RETURNING q.*
       ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.ticket_type,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
           FROM claimed q JOIN batata.registrations r ON r.id=q.registration_id
-          JOIN batata.events e ON e.id=r.event_id`,[limit]);
-      return Promise.all(rows.map(row=>message(row,origin)));
+          JOIN batata.events e ON e.id=r.event_id`,[limit-codes.length]);
+      return codes.concat(await Promise.all(rows.map(row=>message(row,origin))));
     },
     async finish(token,results){
       await authorize(token);
@@ -69,6 +72,7 @@ export function mailQueue(db,origin){
           const {rows}=await tx.query(`UPDATE batata.outbox SET lease=null,
             sent_at=CASE WHEN $3 THEN now() END, available_at=now()+interval '5 minutes'*attempts
             WHERE id=$1 AND lease=$2 AND sent_at IS NULL RETURNING id`,[uuid(item.id),uuid(item.lease),item.ok]);
+          if(!rows.length && account && await walletStore(tx).finish(item.id,item.lease,item.ok))updated++;
           updated+=rows.length;
         }
         return {updated};

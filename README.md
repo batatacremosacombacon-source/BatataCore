@@ -1,4 +1,18 @@
-# BatataCore 3.3
+# BatataCore 3.4
+
+## Carteira do participante
+
+Em **Minha carteira**, peça o código com o mesmo e-mail usado para se inscrever. O remetente agendado entrega um código de oito dígitos. O prazo de 15 minutos começa na emissão. São permitidas cinco tentativas por código. O acesso vale por oito horas e pode ser encerrado em **Sair**. O perfil da carteira é independente do painel e editar o nome não altera ingressos ou certificados emitidos. A carteira reúne inscrições anteriores e novas pelo e-mail confirmado. Os avisos começam na versão 3.4.
+
+Aplique a migração `batatacore_34` antes de publicar a API. O envio usa o mesmo serviço dos ingressos. Para testar em privado, execute `npm run test:a11y` e abra [a carteira simulada](http://127.0.0.1:3418/ensaio-carteira). O simulador só existe no servidor local. Ele não envia e-mails.
+
+## Planos para organizadores
+
+Em **Planos**, escolha o número de edições e indique se quer apoio. **Encontro** contempla uma edição. **Série** agrupa a proposta para várias datas com inscrições independentes. **Parceria** prevê uma conversa sobre a operação. O formulário encaminha plano e frequência ao painel comercial. Os valores são definidos por proposta, sem cobrança automática ou assinatura.
+
+## Experiência interativa
+
+A página inicial segue a preferência de movimento do aparelho até que a pessoa use **Ativar animações** ou **Pausar animações**. A escolha fica no navegador. Toque no mascote para cumprimentá-lo. Em **Como funciona**, simule a impressão do ingresso e o check-in sem criar registros.
 
 ## Personalização e modalidades
 

@@ -1,3 +1,4 @@
+import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
 import {editEvent} from './editor.js';
@@ -154,7 +155,7 @@ function dashboard(main,demo,list){
         <h1>Propostas recebidas</h1><p>Até 100 pedidos mais recentes</p>
         ${metrics([['Pedidos',requests.length],['Novos',count('nova')],['Em conversa',count('conversa')],['Fechados',count('fechada')],['Conversão',pct(count('fechada'),requests.length)]])}
         <div class="adminList">${requests.map(r=>`<article class="box">
-        <h2>${esc(r.event_type)}</h2><p>${r.size} pessoas · ${date(r.created_at)}</p>
+        <h2>${esc(r.event_type)}</h2><p>Plano · ${esc(names[r.plan]||names.orientacao)} · ${r.frequency} ${r.frequency===1?'edição':'edições'}</p><p>${r.size} pessoas · ${date(r.created_at)}</p>
         <p>${esc(r.name)} · ${esc(r.email)}</p>
         <form data-proposal="${r.id}"><label>Etapa<select name="stage">${Object.entries(stages).map(([key,label])=>`<option value="${key}" ${r.stage===key?'selected':''}>${label}</option>`).join('')}</select></label>
         ${submit('Salvar etapa')}</form></article>`).join('')||'<p>Nenhuma proposta recebida até agora.</p>'}</div>

@@ -20,7 +20,7 @@ function repository(db) {
         WHERE enabled AND email=$2 AND user_id IS NULL`,userId,email);
       return (await one(lookup,userId,email))?.slug;
     },
-    inbox: org => rows(`SELECT id,name,email,event_type,size,stage,created_at FROM batata.requests
+    inbox: org => rows(`SELECT id,name,email,event_type,size,stage,plan,frequency,created_at FROM batata.requests
       WHERE $1::text='batatacore' ORDER BY created_at DESC LIMIT 100`,org),
     stage: (org,id,stage) => one("UPDATE batata.requests SET stage=$3 WHERE $1::text='batatacore' AND id=$2 RETURNING id,stage",org,id,stage),
     banner: id=>one('SELECT banner FROM batata.events WHERE id=$1 AND published AND cancelled_at IS NULL AND starts_at>now()',id),
@@ -48,9 +48,12 @@ function repository(db) {
       (SELECT id FROM batata.registrations WHERE event_id=$1 AND state='waiting' AND ticket_type=$3 ORDER BY created_at,id LIMIT $2 FOR UPDATE)
       RETURNING ticket`,id,n,type),
     // O aviso mais recente substitui o que ainda não saiu e invalida a concessão anterior.
-    notify: (kind,eventId,token=null) => rows(`INSERT INTO batata.outbox (registration_id,kind)
+    notify: (kind,eventId,token=null) => rows(`WITH notice AS (
+      INSERT INTO batata.notices(registration_id,kind)
       SELECT id,$1 FROM batata.registrations WHERE event_id=$2 AND
-        (($3::uuid IS NOT NULL AND ticket=$3) OR ($3 IS NULL AND state<>'cancelled'))
+        (($3::uuid IS NOT NULL AND ticket=$3) OR ($3 IS NULL AND state<>'cancelled')) RETURNING registration_id)
+      INSERT INTO batata.outbox (registration_id,kind)
+      SELECT registration_id,$1 FROM notice
       ON CONFLICT (registration_id) DO UPDATE SET kind=EXCLUDED.kind,id=gen_random_uuid(),
         available_at=now(),sent_at=NULL,lease=NULL,attempts=0`,kind,eventId,token),
     lockEvent: id => one(`SELECT ${eventColumns} FROM batata.events WHERE id=$1 FOR UPDATE`,id),
@@ -79,6 +82,7 @@ function repository(db) {
       FROM batata.registrations r JOIN batata.events e ON e.id=r.event_id
       JOIN batata.organizations o ON o.id=r.org_id
       WHERE o.slug=$1 AND e.id=$2 AND r.ticket=$3 FOR UPDATE OF r`,org,event,token),
+    arrival: (id,certificate)=>rows('INSERT INTO batata.notices(registration_id,kind) VALUES($1,$2)',id,certificate?'certificate':'arrival'),
     check: (id,certificate) => one(`UPDATE batata.registrations SET checked_at=now(),
       cert_code=CASE WHEN $2 THEN gen_random_uuid() END
       WHERE id=$1 AND checked_at IS NULL AND state='confirmed' RETURNING name,checked_at,ticket_type`,id,certificate),
@@ -114,8 +118,8 @@ function repository(db) {
       SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,'padrao',$10,$11,$12,$13::jsonb,$14 FROM batata.organizations WHERE slug=$1 RETURNING id`,
       org,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate,e.cover,
       e.theme,JSON.stringify(e.ticket_types),e.banner??null),
-    request: (person,type,size) => one(`INSERT INTO batata.requests(name,email,event_type,size)
-      VALUES ($1,$2,$3,$4) RETURNING created_at`,person.name,person.email,type,size)
+    request: (person,type,size,plan,frequency) => one(`INSERT INTO batata.requests(name,email,event_type,size,plan,frequency)
+      VALUES ($1,$2,$3,$4,$5,$6) RETURNING created_at,plan,frequency`,person.name,person.email,type,size,plan,frequency)
   };
 }
 

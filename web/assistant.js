@@ -6,6 +6,8 @@ export function answer(question,events,lastId) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
   if (/cancel|desist/.test(q)) return route('Antes do início, abra o ingresso pelo código e escolha Cancelar inscrição. A próxima pessoa da fila recebe a vaga automaticamente. Um ingresso com presença registrada não pode ser cancelado.','#ingresso','Consultar ingresso');
+  if (/minha conta|carteira|recuperar ingresso|perdi|historico|perdi meu codigo|recuperar inscricao/.test(q))return route('Entre na carteira com o mesmo e-mail da inscrição. O código de oito dígitos abre seus ingressos, histórico, avisos e certificados. Nunca envie o código pelo chat.','#carteira','Minha carteira');
+  if (/plano|contratar|orcamento/.test(q))return route('Encontro atende uma edição, Série reúne várias datas e Parceria inclui apoio a combinar. Os valores são definidos por proposta.','#planos','Comparar planos');
   if (/modalidade|tipo de ingresso|categorias de ingresso/.test(q))return route('Cada modalidade tem vagas e fila próprias. Escolha uma na página do evento e confira o que levar. O nome da modalidade também aparece no PDF.','#eventos','Ver eventos');
   if (/calendario|salvar na agenda|adicionar na agenda/.test(q))return route('Abra o evento ou seu ingresso confirmado e use Salvar na agenda. Abra o arquivo .ics no seu calendário.','#ingresso','Meu ingresso');
   if (/banner|paleta|personaliza/.test(q))return route('No painel, abra Novo evento ou Editar. Escolha uma cor, envie uma imagem de até 6 MB e confira o recorte na prévia antes de publicar.','#painel','Abrir painel');
@@ -15,7 +17,7 @@ export function answer(question,events,lastId) {
   if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar uma atividade, descreva a turma e peça uma proposta.','#organizar','Organizar evento');
   if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem acesso cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
   if (/painel|leitor|escanear/.test(q))return route('Entre na conta da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
-  if (/qr|pdf|baixar|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('Após confirmar a vaga, use Baixar ingresso em PDF para guardar o QR no celular. Para baixar de novo, digite o código em Meu ingresso. Se perdeu o código, procure a organização. A busca pública por e-mail fica desativada para proteger seus dados.','#ingresso','Meu ingresso');
+  if (/qr|pdf|baixar|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('Após confirmar a vaga, use Baixar ingresso em PDF para guardar o QR no celular. Para baixar de novo, digite o código em Meu ingresso. Se perdeu o código, entre em Minha carteira com o e-mail da inscrição.','#ingresso','Meu ingresso');
   if (/batata|origem|historia/.test(q))return route('O BatataCore nasceu de um projeto acadêmico para simplificar inscrições em palestras e oficinas.','#sobre','Ler a história');
   const clean=q.replace(/\bbh\b/g,'belo horizonte');
   const words=clean.split(/\W+/).filter(w=>w.length>=3 && !['tem','para','uma','dos','nos','onde','com','que','das','qual','dia','aqui','mais','por'].includes(w));

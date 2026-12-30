@@ -101,6 +101,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
         allowCheckIn(row,clock(),demo && row?.sample);
         const checked = await tx.check(row.id,row.certificate);
         requireThat(checked,'Esta presença já foi registrada.',409);
+        if(!demo)await tx.arrival(row.id,row.certificate);
         return checked;
       });
     },
@@ -117,6 +118,10 @@ export function events({store, clock = () => new Date(), demo=false}) {
     inbox: org => store.inbox(org),
     dashboard: org => store.eventsFor(org),
     participants: (org,id) => store.participants(org,uuid(id)),
-    request: input => store.request(identity(input),text(input.type,'Tipo do evento',3,80),number(input.size))
+    async request(input){
+      const plan=input.plan??'orientacao';
+      requireThat(['orientacao','encontro','serie','parceria'].includes(plan),'Escolha um plano disponível.');
+      return store.request(identity(input),text(input.type,'Tipo do evento',3,80),number(input.size),plan,number(input.frequency??1,365));
+    }
   };
 }

@@ -1,3 +1,6 @@
+import {setupStage,resetStage,reveal} from './palco.js';
+import {walletPage} from './carteira.js';
+import {plans} from './planos.js';
 import {greet} from './movimento.js';
 import { icon, $, all, api, goBack } from './ui.js';
 import { examples } from './exemplos.js';
@@ -14,8 +17,8 @@ if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
   history.replaceState(null,'',location.pathname+'#painel');
 }
 const main=$('main');
-const titles={inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
-let pendingTicket,version=0;
+const titles={carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+let pendingTicket,certificateFocus=false,walletTab='',version=0;
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function menu(open){
   $('#nav').classList.toggle('open',open);
@@ -41,6 +44,7 @@ $('#contrast').onclick=()=>{
 };
 try{if(localStorage.getItem('bc-contrast')==='true')$('#contrast').click();}catch{}
 setupAssistant();
+setupStage();
 
 function about(){
   main.innerHTML=`<div class="wrap page">${goBack()}<div class="split about">
@@ -77,6 +81,7 @@ function about(){
 }
 
 async function show(){
+  resetStage();
   const current=++version;
   let [route,id]=(location.hash.slice(1)||'inicio').split('/');
   if(!Object.hasOwn(titles,route))route='inicio';
@@ -89,7 +94,7 @@ async function show(){
   try {
     const ticket=pendingTicket;
     pendingTicket=null;
-    const [{demo,individual,preview},list]=await Promise.all([
+    const [{demo,individual,preview,wallet},list]=await Promise.all([
       api('config'),
       ['inicio','eventos','evento','favoritos'].includes(route)?api('events'):Promise.resolve([])
     ]);
@@ -97,7 +102,22 @@ async function show(){
     const catalog=list.length||demo?list:examples;
     if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos');
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
-    if(route==='ingresso')ticketPage(main,demo,ticket);
+    if(route==='planos')plans(main);
+    if(route==='carteira'){
+      const section=walletTab;walletTab='';
+      await walletPage(main,wallet,(record,cert,tab)=>{
+        pendingTicket=record;certificateFocus=cert;walletTab=tab;location.hash='ingresso';
+      },section);
+      if(current!==version)return;
+    }
+    if(route==='ingresso'){
+      ticketPage(main,demo,ticket);
+      if(certificateFocus&&$('#certificate')){
+        const certificate=$('#certificate');
+        requestAnimationFrame(()=>{if(certificate.isConnected){certificate.tabIndex=-1;certificate.focus();certificate.scrollIntoView({block:'center'});}});
+      }
+      certificateFocus=false;
+    }
     if(route==='validar')checkCertificate(main,id);
     if(route==='organizar')organize(main,demo,id);
     if(route==='painel')login(main,demo,individual,false,resetToken);
@@ -107,8 +127,9 @@ async function show(){
       <h1>Privacidade</h1>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
+      <h2>Minha carteira</h2><p>O primeiro acesso com o código enviado ao e-mail cria a conta do participante. A carteira reúne todas as inscrições desse endereço, inclusive as anteriores ao cadastro. A sessão usa um cookie de acesso restrito por até oito horas. Em um aparelho compartilhado, selecione Sair quando terminar. Os avisos na carteira registram mudanças de inscrição e de presença.</p>
       <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
-      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda a preferência de contraste e seus favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
+      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda suas preferências de contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){
       const notice=document.createElement('p');
@@ -123,6 +144,7 @@ async function show(){
     $('main button').onclick=show;
   } finally {
     if(version===current){
+      reveal();
       main.setAttribute('aria-busy','false');
       window.scrollTo(0,0);
       if(current>1)main.focus({preventScroll:true});
