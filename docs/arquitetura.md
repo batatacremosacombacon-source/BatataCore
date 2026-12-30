@@ -27,7 +27,7 @@ A lista de espera segue a data de criação com desempate por ID. A promoção r
 
 ## API v1
 
-A base é `/api/v1`. As requisições com corpo aceitam JSON. Os erros contêm o campo `error`. As rotas administrativas exigem `Authorization: Bearer <chave>`. O servidor determina o escopo pela chave. A interface nunca escolhe uma organização por ID na requisição.
+A base é `/api/v1`. As requisições com corpo aceitam JSON. Os erros contêm o campo `error`. As rotas administrativas exigem `Authorization: Bearer <credencial>`. Na Vercel o servidor confere o token de acesso no Supabase Auth e consulta o vínculo ativo em batata.memberships. O modo local usa chaves por organização. A interface nunca escolhe uma organização por ID na requisição.
 
 | Método e rota | Entrada | Resultado |
 | --- | --- | --- |
@@ -38,7 +38,11 @@ A base é `/api/v1`. As requisições com corpo aceitam JSON. Os erros contêm o
 | POST /tickets/cancel | ticket | Cancelamento e eventual promoção da fila |
 | GET /certificates/:code | Código de validação | Evento, data, duração e organizador |
 | POST /requests | name, email, type, size, consent | 201 e horário do pedido |
-| GET /admin/events | Chave do organizador | Eventos da organização, totais e presenças |
+| POST /activate | email, password | Solicita confirmação para um convite pendente |
+| POST /login | email, password | Token de acesso individual, sem token de renovação |
+| POST /logout | Credencial individual | Encerra a sessão |
+| GET /admin/requests | Equipe BatataCore | Últimas 100 propostas |
+| GET /admin/events | Credencial do organizador | Eventos da organização, totais e presenças |
 | POST /admin/events | title, category, startsAt, duration, venue, city, capacity, description, certificate | 201 e identificador do evento |
 | GET /admin/events/:id/registrations | Chave do organizador | Participantes da organização naquele evento |
 | POST /admin/events/:id/checkin | ticket com ou sem BC3 | Nome e hora da entrada |
@@ -47,4 +51,4 @@ A base é `/api/v1`. As requisições com corpo aceitam JSON. Os erros contêm o
 
 A fonte correta é a exportação da base em uso. O SQL do repositório legado descreve outra versão. Preserve o material bruto em armazenamento privado, valide o relatório de correspondências e confira a edição, a data e a organização de cada evento. Nunca deduza consentimento ou vínculo por semelhança textual. Não recadastre contatos como inscritos. Não replique as políticas públicas legadas.
 
-Antes da transição, refaça a exportação se o serviço ainda receber inscrições. Confira as contagens, a importação aprovada e os controles de acesso na nova conta. A migração de registros reais permanece separada da instalação do código.
+Antes da transição, refaça a exportação se o serviço ainda receber inscrições. Confira as contagens, a importação aprovada e os controles de acesso no esquema privado. A migração de registros reais permanece separada da instalação do código.

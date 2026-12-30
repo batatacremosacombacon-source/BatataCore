@@ -2,6 +2,16 @@
 
 Aplicação para encontrar eventos, reservar uma vaga, controlar presença e emitir certificados. A mesma origem HTTP entrega a interface e a API. Interface em português, horários de Brasília e inscrições gratuitas.
 
+## Implantação na Vercel
+
+O build copia apenas a interface, fontes e leitor de QR para `dist`. A função `api/index.js` recebe `/api/v1/*` e usa o pool transacional do PostgreSQL. Use Node.js 24. As páginas de exemplo são ilustrativas e não aceitam inscrições. A prévia só acessa a configuração e a agenda.
+
+1. Em uma base vazia, crie os papéis `batata_api` e `batata_catalog` com NOINHERIT, sem privilégios administrativos, e execute `db/001.sql` como proprietário. Configure LOGIN com credenciais diferentes no gerenciador de segredos. Não execute `db/demo.sql` no servidor.
+2. Configure `BC_DATABASE_URL` como variável sensível separada por ambiente. Use o pool transacional com TLS verificado, o papel batata_api para produção e batata_catalog para a prévia. Configure `BC_SUPABASE_URL`, `BC_SUPABASE_PUBLISHABLE_KEY` e `BC_PUBLIC_ORIGIN` no projeto. A URL de produção deve usar HTTPS sem barra final.
+3. Ative confirmação de e-mail no Supabase Auth e permita o retorno ao painel no domínio da aplicação. A equipe cadastra o e-mail em letras minúsculas em `batata.memberships` com o identificador da organização. Apenas a organização de slug `batatacore` vê as propostas da plataforma.
+4. Use **Painel → Primeiro acesso** e confirme o e-mail. A API valida a conta no Supabase e associa o identificador do usuário ao convite. Para revogar o acesso, altere `enabled` para false. A sessão fica em memória na aba e expira conforme o Supabase Auth.
+5. Antes de publicar, confira o catálogo, os arquivos estáticos e o bloqueio de acesso da prévia. A versão anterior permanece no histórico do Git. Não restaure permissões de leitura pública de dados pessoais.
+
 ## Rodar uma demonstração
 
 Use Node.js 24 com npm. Na raiz, execute os comandos abaixo.
@@ -45,6 +55,6 @@ A aplicação precisa de um servidor Node.js. Publicar somente a pasta web não 
 
 ## Escopo da primeira versão
 
-O painel usa uma chave por organização, mantida em memória na aba até sair ou trocar de página. A administração individual, a recuperação de acesso, avisos por e-mail, a edição completa de eventos e a bilheteria ainda estão pendentes. As solicitações de proposta ficam em batata.requests, para acompanhamento interno. O assistente usa regras locais e a agenda pública. Não recebe permissões de administração.
+O modo local usa chaves por organização. Na Vercel, o painel tem autenticação individual e a equipe acompanha as propostas recebidas. A recuperação de acesso, o envio de ingressos por e-mail, a edição completa de eventos e a bilheteria ainda estão pendentes. O assistente usa regras locais e a agenda pública. Não recebe permissões de administração.
 
 A base anterior e seus backups contêm informações privadas. Não devem entrar nesta árvore nem ser usados como dados de demonstração. Consulte [a estrutura da aplicação e o contrato da API](docs/arquitetura.md).

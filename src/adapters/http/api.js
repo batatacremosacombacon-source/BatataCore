@@ -1,5 +1,4 @@
 import Fastify from 'fastify';
-import serve from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
 import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +83,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     return service.checkIn(req.org,req.params.id,code.trim().replace(/^BC3:/i,''));
   });
   if(!assets) return api;
+  const {default:serve}=await import('@fastify/static');
   await api.register(serve,{root:file('web/'),index:'index.html',redirect:false,decorateReply:false});
   for (const [url,path,mime] of [
     ['/assets/fonte.woff2','@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','font/woff2'],
