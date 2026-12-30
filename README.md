@@ -1,147 +1,60 @@
-# 🥔 BatataCore 2.0
+# BatataCore 3
 
-Plataforma web para divulgação de eventos, inscrições, ingressos digitais, check-in e certificados. O projeto utiliza HTML, CSS e JavaScript no front-end, Supabase para banco de dados/autenticação e Vercel para hospedagem.
+Aplicação para encontrar eventos, reservar uma vaga, controlar presença e emitir certificados. A mesma origem HTTP entrega a interface e a API. Interface em português, horários de Brasília e inscrições gratuitas.
 
-## Principais recursos
+## Implantação na Vercel
 
-### Público e participante
+O build copia apenas a interface, fontes e leitor de QR para `dist`. A função `api/index.js` recebe `/api/v1/*` e usa o pool transacional do PostgreSQL. Use Node.js 24. As páginas de exemplo são ilustrativas e não aceitam inscrições. A prévia só acessa a configuração e a agenda.
 
-- catálogo dinâmico de eventos com pesquisa e filtro por categoria;
-- página individual para cada evento;
-- inscrição com controle atômico de vagas e lista de espera;
-- consentimento LGPD no formulário;
-- criação de conta, login, recuperação de senha e sessão persistente com Supabase Auth;
-- área do participante com histórico, cancelamento e dados pessoais;
-- ingresso digital com código único e QR Code;
-- certificado digital com código público de validação;
-- compartilhamento e arquivo `.ics` para agenda;
-- formulário de contato integrado ao Supabase;
-- PWA instalável, página offline e aviso de conexão;
-- tema escuro, controle de fonte, redução de animações, menu mobile e navegação por teclado;
-- Política de Privacidade, Termos de Uso, sitemap e robots.txt.
+1. Em uma base vazia, crie os papéis `batata_api` e `batata_catalog` com NOINHERIT, sem privilégios administrativos, e execute `db/001.sql` como proprietário. Configure LOGIN com credenciais diferentes no gerenciador de segredos. Não execute `db/demo.sql` no servidor.
+2. Configure `BC_DATABASE_URL` como variável sensível separada por ambiente. Use o pool transacional com TLS verificado, o papel batata_api para produção e batata_catalog para a prévia. Configure `BC_DATABASE_CA` com o PEM completo do certificado raiz fornecido pelo Supabase. Configure `BC_SUPABASE_URL`, `BC_SUPABASE_PUBLISHABLE_KEY` e `BC_PUBLIC_ORIGIN` no projeto. A URL de produção deve usar HTTPS sem barra final.
+3. Ative confirmação de e-mail no Supabase Auth e permita o retorno ao painel no domínio da aplicação. A equipe cadastra o e-mail em letras minúsculas em `batata.memberships` com o identificador da organização. Apenas a organização de slug `batatacore` vê as propostas da plataforma.
+4. Use **Painel → Primeiro acesso** e confirme o e-mail. A API valida a conta no Supabase e associa o identificador do usuário ao convite. Para revogar o acesso, altere `enabled` para false. A sessão fica em memória na aba e expira conforme o Supabase Auth.
+5. Antes de publicar, confira o catálogo, os arquivos estáticos e o bloqueio de acesso da prévia. A versão anterior permanece no histórico do Git. Não restaure permissões de leitura pública de dados pessoais.
 
-### Administração
+## Rodar uma demonstração
 
-- painel protegido por autenticação e papel (`admin` ou `organizador`);
-- indicadores de eventos, inscrições, check-ins e contatos;
-- criação, edição, publicação, cancelamento e arquivamento de eventos;
-- consulta e filtro de inscrições;
-- exportação CSV;
-- cancelamento com devolução de vaga;
-- check-in por código de ingresso;
-- central de mensagens de contato;
-- auditoria básica no banco;
-- fila de e-mails e Edge Function para processamento.
+Use Node.js 24 com npm. Na raiz, execute os comandos abaixo.
 
-## Estrutura adicionada
-
-```text
-BatataCore-main/
-├── database/setup.sql
-├── supabase/functions/enviar-email/
-├── service-worker.js
-├── manifest.webmanifest
-├── offline.html
-├── robots.txt
-├── sitemap.xml
-├── css/
-│   ├── modern.css
-│   ├── portal.css
-│   └── admin.css
-├── html/
-│   ├── evento.html
-│   ├── minha-conta.html
-│   ├── certificado.html
-│   ├── privacidade.html
-│   └── termos.html
-└── js/
-    ├── app.js
-    ├── evento.js
-    ├── minha-conta.js
-    └── certificado.js
+```sh
+npm ci
+npm run demo
 ```
 
-## Configuração obrigatória do Supabase
+Abra [a página inicial](http://127.0.0.1:3417). Se as dependências já estiverem disponíveis, basta `node src/server.js --demo`. O servidor de demonstração escuta apenas em 127.0.0.1 e ignora qualquer banco externo. O PostgreSQL embarcado usa PGlite. Os dados persistem no diretório pessoal, em `.batatacore/demo-v3/pg`. Use somente dados fictícios.
 
-1. Abra o projeto Supabase usado pelo BatataCore.
-2. Faça backup das tabelas atuais.
-3. Abra **SQL Editor**. O script substitui as políticas RLS antigas das tabelas do BatataCore por regras seguras.
-4. Execute todo o arquivo [`database/setup.sql`](database/setup.sql).
-5. Em **Authentication → URL Configuration**, adicione a URL local e a URL da Vercel como URLs permitidas, por exemplo:
-   - `http://localhost:8000/html/minha-conta.html`
-   - `https://SEU-DOMINIO.vercel.app/html/minha-conta.html`
-   - `https://SEU-DOMINIO.vercel.app/html/login.html`
-6. Crie uma conta normalmente em `html/login.html`.
-7. Promova a primeira conta administrativa pelo SQL Editor:
+O primeiro início gera duas chaves locais em `.batatacore/demo-v3/organizadores.json`, fora do repositório. Mantenha o arquivo privado. A chave de `estudio` gerencia Conexão Criativa e Café com Código. A de `coletivo` gerencia Design na Prática.
 
-```sql
-update public.profiles
-set role = 'admin'
-where email = 'seu-email@exemplo.com';
-```
+1. Selecione um evento e preencha o nome e o e-mail de teste. Guarde o código privado do ingresso. O site não envia e-mail.
+2. Abra [o painel](http://127.0.0.1:3417/#painel) em outra aba e use a chave da organização correspondente. Em **Lista e check-in**, leia o QR pela câmera ou cole o código. Confirme a entrada.
+3. Em **Meu ingresso**, consulte o código novamente. Se o evento oferecer certificado, imprima-o e confira a validação. Os certificados dos exemplos são ilustrativos.
+4. Para testar a fila, publique uma atividade de uma vaga, inscreva duas pessoas e cancele a primeira inscrição. Consulte o código da segunda. Eventos criados manualmente respeitam a janela de check-in. Os três exemplos permitem ensaio a qualquer hora.
 
-O painel fica em `html/inscritos.html` ou na rota curta `/admin` depois do deploy.
+## Verificações
 
-## Supabase no front-end
+- `npm test` roda os cenários de domínio, API, QR Code e assistente em memória.
+- `npm run test:a11y` abre um servidor local independente. Acesse [o verificador](http://127.0.0.1:3418/verificar). O relatório do axe-core aparece no topo de cada tela. Teste também teclado, leitor de tela, câmera e dispositivos físicos.
+- `node tests/postgres.mjs` requer `BC_TEST_DATABASE_URL` para um banco vazio, descartável, em 127.0.0.1 com o nome batatacore_test. Verifica solicitações simultâneas, ordem da fila e check-in único.
+- `npm run revisar -- <caminho-privado-para-snapshot.json>` produz um relatório local ao lado do snapshot do sistema anterior. O relatório contém identificadores privados. Nenhum cadastro é importado ou transmitido pela ferramenta.
+- Os três vídeos MP4 em `web/filmes` são chamadas animadas, silenciosas e originais de 12 segundos. Para renderizá-las novamente, use Python 3 com Pillow e imageio-ffmpeg em `tools/filmes.py`. Se necessário, indique um arquivo de fonte de sua escolha em `BATATA_FONT`. A interface contém uma transcrição textual para cada vídeo.
 
-A URL e a chave publishable/anon estão em `js/supabase.js`. Nunca coloque `service_role` no navegador. A proteção dos dados é feita pelas políticas RLS do arquivo `database/setup.sql`.
+## Usar um PostgreSQL externo
 
-## E-mails automáticos
+A aplicação precisa de um servidor Node.js. Publicar somente a pasta web não disponibiliza as rotas da API. A demonstração local e o ambiente remoto são independentes. Faça um ensaio antes de migrar qualquer dado.
 
-A inscrição cria uma mensagem pendente na tabela `email_queue`. A Edge Function em `supabase/functions/enviar-email` processa a fila usando Resend.
+1. Crie um PostgreSQL de homologação vazio. Providencie a conexão protegida do servidor, sem gravar dados de acesso no projeto. Configure as variáveis do ambiente do processo conforme `.env.example`. O Node não carrega esse arquivo automaticamente.
+2. Execute `npm run migrate` com a conexão de migração em `DATABASE_URL`. A operação utiliza apenas o esquema batata e não carrega os exemplos.
+3. Cadastre cada organização com um slug único. Exemplo para ambiente de teste
+   ```sql
+   INSERT INTO batata.organizations (slug, name)
+   VALUES ('minha-escola', 'Escola de exemplo');
+   ```
+4. Se usar um papel de execução separado, conceda apenas USAGE no esquema batata, SELECT em organizations, SELECT e INSERT em events e requests, SELECT, INSERT e UPDATE em registrations e permissão para o bloqueio FOR UPDATE de events. Exclua o esquema batata da API pública automática. Não exponha a conexão ao navegador.
+5. Configure `BC_ORGANIZERS` como objeto JSON que associa cada slug à sua chave secreta aleatória e exclusiva de pelo menos 32 caracteres. Configure `PUBLIC_ORIGIN` com a origem HTTPS, sem barra final. Defina `PORT` conforme a hospedagem. Inicie com `npm start`.
+6. Teste duas organizações independentes, o acesso pelo celular e a restauração em um ambiente isolado. Confira o fluxo de contato, o texto de privacidade, o suporte ao participante e a gestão de chaves antes de abrir o serviço ao público.
 
-Configure os segredos:
+## Escopo da primeira versão
 
-```bash
-supabase secrets set RESEND_API_KEY=...
-supabase secrets set EMAIL_FROM="BatataCore <eventos@seudominio.com>"
-supabase functions deploy enviar-email --verify-jwt
-```
+O modo local usa chaves por organização. Na Vercel, o painel tem autenticação individual e a equipe acompanha as propostas recebidas. A recuperação de acesso, o envio de ingressos por e-mail, a edição completa de eventos e a bilheteria ainda estão pendentes. O assistente usa regras locais e a agenda pública. Não recebe permissões de administração.
 
-A função exige um JWT de usuário com perfil `admin` ou `organizador`.
-
-## Executar localmente
-
-Não abra os arquivos diretamente com `file://`, porque autenticação e PWA precisam de um servidor HTTP.
-
-```bash
-python -m http.server 8000
-```
-
-Depois acesse:
-
-```text
-http://localhost:8000
-```
-
-## Deploy na Vercel
-
-O arquivo `vercel.json` contém URLs limpas, rotas curtas e cabeçalhos de segurança. Ao conectar o repositório à Vercel, novos pushes na branch configurada geram novo deploy automaticamente.
-
-## Checklist antes de publicar
-
-- executar `database/setup.sql`;
-- criar e promover o administrador;
-- revisar a URL e a chave em `js/supabase.js`;
-- configurar URLs de redirecionamento no Supabase Auth;
-- testar criação e confirmação de conta;
-- testar uma inscrição, lista de espera e cancelamento;
-- testar painel e check-in;
-- configurar domínio de e-mail;
-- ajustar o domínio em `robots.txt` e `sitemap.xml` caso não seja `batata-core.vercel.app`;
-- testar em celular real e limpar o cache antigo do Service Worker após o deploy.
-
-## Segurança
-
-- login fixo em JavaScript removido;
-- painel protegido por Supabase Auth e perfil administrativo;
-- leitura pública de dados pessoais removida;
-- RLS habilitada nas tabelas expostas;
-- criação de inscrição feita por RPC com bloqueio de linha para evitar excesso de vagas;
-- papéis não podem ser elevados pelo próprio usuário;
-- valores vindos do banco são inseridos no DOM com `textContent` nas telas novas;
-- `service_role` é usado somente no ambiente seguro da Edge Function.
-
-## Observação sobre migração
-
-O SQL foi escrito para adicionar colunas às tabelas acadêmicas existentes (`eventos`, `inscritos` e `contatos`). Caso existam inscrições duplicadas para o mesmo e-mail/evento, o script emitirá um aviso e o índice único deverá ser criado depois da limpeza dos dados.
+A base anterior e seus backups contêm informações privadas. Não devem entrar nesta árvore nem ser usados como dados de demonstração. Consulte [a estrutura da aplicação e o contrato da API](docs/arquitetura.md).

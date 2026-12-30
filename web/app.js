@@ -1,0 +1,107 @@
+import { icon, $, all, api, goBack } from './ui.js';
+import { examples } from './exemplos.js';
+import { agenda, detail, video } from './agenda.js';
+import { setupAssistant } from './assistant.js';
+import { login, leavePanel } from './painel.js';
+import { ticketPage, checkCertificate, organize } from './participant.js';
+
+// A confirmação por e-mail pode devolver uma sessão no fragmento. O painel exige login explícito.
+if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
+  history.replaceState(null,'',location.pathname+'#painel');
+}
+const main=$('main');
+const titles={inicio:'Início',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+let pendingTicket,version=0;
+all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+function menu(open){
+  $('#nav').classList.toggle('open',open);
+  $('#menu').setAttribute('aria-expanded',open);
+  $('#menu').innerHTML=icon(open?'x':'menu');
+}
+$('#menu').onclick=()=>menu(!$('#nav').classList.contains('open'));
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('#nav').classList.contains('open')){menu(false);$('#menu').focus();}
+});
+$('.skip').onclick=event=>{event.preventDefault();main.focus();};
+document.addEventListener('click',event=>{
+  if(event.target.closest('a'))menu(false);
+  if(event.target.closest('[data-close]'))event.target.closest('dialog').close();
+  const play=event.target.closest('[data-video]');
+  if(play)video(play.dataset.video);
+});
+$('#movie').onclose=()=>$('#movie video').pause();
+$('#contrast').onclick=()=>{
+  const on=document.body.classList.toggle('contrast');
+  $('#contrast').setAttribute('aria-pressed',on);
+  try{localStorage.setItem('bc-contrast',String(on));}catch{}
+};
+try{if(localStorage.getItem('bc-contrast')==='true')$('#contrast').click();}catch{}
+setupAssistant();
+
+function about(){
+  main.innerHTML=`<div class="wrap page">${goBack()}<div class="split about">
+    <article>
+      <p class="eyebrow">Sobre o BatataCore</p>
+      <h1>Do projeto acadêmico ao dia do evento.</h1>
+      <p class="lead">O BatataCore começou como um projeto acadêmico para facilitar as inscrições em palestras, oficinas e outros eventos.</p>
+      <p>A primeira pergunta era simples. Como ajudar alguém a encontrar a atividade certa e garantir uma vaga? Ao acompanhar o caminho de quem organiza, o projeto passou a incluir a recepção, a lista de presença e os certificados.</p>
+      <p>O mascote acompanha essa história desde as primeiras páginas. Hoje ele também abre o assistente, que consulta a agenda e explica cada etapa da inscrição.</p>
+      <div class="actions"><a href="#eventos" class="btn orange">Ver eventos ${icon('arrow')}</a><a class="textBtn" href="#organizar">Organizar evento</a></div>
+    </article><img class="aboutImg" src="/assets/mascote.png" alt="Mascote BatataCore com ingresso e celular"></div></div>`;
+}
+
+async function show(){
+  const current=++version;
+  let [route,id]=(location.hash.slice(1)||'inicio').split('/');
+  if(!Object.hasOwn(titles,route))route='inicio';
+  leavePanel();
+  all('dialog[open]').forEach(d=>d.close());
+  all('#nav a').forEach(a=>a.hash==='#'+route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.title=titles[route]+' · BatataCore';
+  main.setAttribute('aria-busy','true');
+  main.innerHTML='<p class="wrap loading" role="status">Carregando…</p>';
+  try {
+    const ticket=pendingTicket;
+    pendingTicket=null;
+    const [{demo,individual,preview},list]=await Promise.all([
+      api('config'),
+      ['inicio','eventos','evento'].includes(route)?api('events'):Promise.resolve([])
+    ]);
+    if(version!==current)return;
+    const catalog=list.length||demo?list:examples;
+    if(route==='inicio'||route==='eventos')agenda(main,catalog,route==='inicio');
+    if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
+    if(route==='ingresso')ticketPage(main,demo,ticket);
+    if(route==='validar')checkCertificate(main,id);
+    if(route==='organizar')organize(main,demo);
+    if(route==='painel')login(main,demo,individual);
+    if(route==='sobre')about();
+    if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
+      <h1>Privacidade</h1>
+      <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
+      <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
+      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. As perguntas do assistente ficam na página enquanto ela está aberta. A câmera do organizador processa as imagens no próprio navegador.</p>
+      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda apenas a preferência de contraste. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
+      </article>`;
+    if(preview){
+      const notice=document.createElement('p');
+      notice.className='wrap demo';
+      notice.textContent='Prévia para revisão. Formulários e login estão desativados.';
+      main.prepend(notice);
+      main.querySelectorAll('form button[type=submit]').forEach(b=>b.disabled=true);
+    }
+  } catch {
+    if(version!==current)return;
+    main.innerHTML='<section class="wrap page"><h1>Não foi possível abrir esta página.</h1><button class="btn navy">Tentar novamente</button></section>';
+    $('main button').onclick=show;
+  } finally {
+    if(version===current){
+      main.setAttribute('aria-busy','false');
+      window.scrollTo(0,0);
+      if(current>1)main.focus({preventScroll:true});
+    }
+  }
+}
+window.addEventListener('pagehide',leavePanel);
+window.addEventListener('hashchange',show);
+show();

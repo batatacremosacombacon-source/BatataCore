@@ -1,0 +1,67 @@
+import {normalize, date, hour,link,$,api} from './ui.js';
+
+export function answer(question,events,lastId) {
+  const q=normalize(question);
+  const route=(text,href,label)=>({text,links:[{href,label}]});
+  if (/cancel|desist/.test(q)) return route('Antes do início, abra o ingresso pelo código e escolha Cancelar inscrição. A próxima pessoa da fila recebe a vaga automaticamente. Um ingresso com presença registrada não pode ser cancelado.','#ingresso','Consultar ingresso');
+  if (/espera|fila|lotad/.test(q)) return route('Se a turma lotar, entre na lista de espera. Assim que surgir uma vaga, a primeira inscrição da fila será confirmada. Guarde o código para acompanhar pelo site.','#ingresso','Consultar situação');
+  if (/valid|autentic/.test(q)) return route('Digite o código impresso no certificado para conferir evento e carga horária.','#validar','Validar certificado');
+  if (/certif|carga hor/.test(q)) return route('Quando o evento oferece certificado, ele aparece no ingresso depois que a equipe confirma sua presença. Use Imprimir para salvar em PDF.','#ingresso','Abrir meu ingresso');
+  if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar uma atividade, descreva a turma e peça uma proposta.','#organizar','Organizar evento');
+  if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem acesso cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
+  if (/painel|leitor|escanear/.test(q))return route('Entre na conta da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
+  if (/qr|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('O QR aparece na inscrição confirmada. Digite o código em Meu ingresso para abri-lo novamente. Se perdeu o código, procure a organização. A busca pública por e-mail fica desativada para proteger seus dados.','#ingresso','Meu ingresso');
+  if (/batata|origem|historia/.test(q))return route('O BatataCore nasceu de um projeto acadêmico para simplificar inscrições em palestras e oficinas.','#sobre','Ler a história');
+  const clean=q.replace(/\bbh\b/g,'belo horizonte');
+  const words=clean.split(/\W+/).filter(w=>w.length>=3 && !['tem','para','uma','dos','nos','onde','com','que','das','qual','dia','aqui','mais','por'].includes(w));
+  if(!events.length && /eventos|agenda|programacao|inscri|inscre|oficina|palestra|vagas|exemplo|cafe|design|conexao/.test(q))
+    return route('No momento não há inscrições abertas. Você pode ver os vídeos de exemplo e planejar sua própria atividade.','#eventos','Ver exemplos');
+  const scored=events.map(e=>{
+    const target=normalize([e.title,e.city,e.category,e.venue].join(' '));
+    return {event:e,score:words.filter(w=>target.includes(w)).length};
+  });
+  const high=Math.max(0,...scored.map(s=>s.score));
+  let matches=high?scored.filter(s=>s.score===high).map(s=>s.event):[];
+  if(!matches.length && lastId && /onde|quando|vagas|hora|local|endereco/.test(q))matches=events.filter(e=>e.id===lastId);
+  if(!matches.length && /eventos|agenda|proxim|programacao|inscre|inscri|vagas/.test(q))matches=events;
+  if(matches.length){
+    const e=matches[0];
+    return {
+      text: matches.length===1 ? `${e.title} acontece em ${date(e.starts_at)}, às ${hour(e.starts_at)} (Brasília). Local de encontro em ${e.city}, ${e.venue}. ${e.available ? (e.available===1?'Resta uma vaga.':'Restam '+e.available+' vagas.') : 'Há lista de espera.'}`:
+        'Estas são as próximas opções da agenda. Escolha uma para consultar as vagas.',
+      links: matches.slice(0,4).map(item=>({href:link(item),label:item.title+' · '+date(item.starts_at,{day:'numeric',month:'short'})})),
+      lastId:matches.length===1?e.id:null
+    };
+  }
+  return route('Posso ajudar com eventos da agenda, inscrição, lista de espera, QR ou certificado. Pergunte pelo nome do evento ou pela cidade.','#eventos','Consultar agenda');
+}
+
+export function setupAssistant(){
+  const chat=$('#chat'),history=$('#history'),form=$('#ask');
+  let lastId=null;
+  $('#help').onclick=()=>{chat.showModal();form.elements.question.focus();};
+  function say(text,fromUser=false) {
+    const p=document.createElement('p');p.textContent=text;
+    if(fromUser)p.className='userMessage';
+    history.appendChild(p);
+    history.scrollTop=history.scrollHeight;
+    return p;
+  }
+  async function ask(q){
+    if(!q.trim())return;
+    say(q,true);
+    const out=say('Consultando…');
+    try {
+      const result=answer(q,await api('events'),lastId);
+      if('lastId' in result)lastId=result.lastId;
+      out.textContent=result.text;
+      for (const item of result.links) {
+        const a=document.createElement('a');a.href=item.href;a.textContent=item.label;
+        a.onclick=()=>chat.close();out.appendChild(a);
+      }
+    }catch{out.textContent='Não consegui atualizar a agenda. Tente novamente em instantes.';}
+    history.scrollTop=history.scrollHeight;
+  }
+  form.onsubmit=event=>{event.preventDefault();ask(form.elements.question.value);form.reset();};
+  chat.querySelectorAll('.suggestions button').forEach(b=>b.onclick=()=>ask(b.textContent));
+}
