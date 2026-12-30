@@ -17,7 +17,7 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,preview=false}) {
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
   api.addHook('onRequest',async (req,res)=>{
@@ -27,7 +27,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     res.header('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     if(req.url.startsWith('/api/')) {
       res.header('Cache-Control','no-store');
-      if(preview && (!['GET','HEAD'].includes(req.method) || !['/api/v1/config','/api/v1/events'].includes(req.url))) throw new DomainError(403,'Prévia somente para leitura.');
+      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || !['/api/v1/config','/api/v1/events'].includes(req.url))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
       if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
     }
@@ -52,11 +52,23 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const privateRoute={config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{req.org=await operator(req);}};
   async function present(row) {
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
-    return {...row,qr};
+    return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.1.0',assistant:!!assistant}));
+  if(mail && !preview){
+    api.post('/api/v1/mail/claim',limited,req=>mail.claim(bearer(req),req.body?.limit));
+    api.post('/api/v1/mail/finish',limited,req=>mail.finish(bearer(req),req.body?.results));
+  }
+  if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
+    async req=>assistant(req.body||{},await service.list()));
+  api.get('/api/v1/admin/mail',privateRoute,async()=>({ready:await mail?.status()||false}));
+  api.post('/api/v1/admin/events/:id/edit',privateRoute,req=>service.edit(req.org,req.params.id,req.body||{}));
+  api.post('/api/v1/admin/events/:id/cancel',privateRoute,req=>service.withdraw(req.org,req.params.id,req.body||{}));
+  api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage));
   if(auth) {
     const loginLimit={config:{rateLimit:{max:6,timeWindow:'1 minute'}}};
+    api.post('/api/v1/recover',loginLimit,req=>auth.recover(req.body||{}));
+    api.post('/api/v1/reset',loginLimit,req=>auth.reset(bearer(req),req.body||{}));
     api.post('/api/v1/login',loginLimit,req=>auth.session(req.body||{}));
     api.post('/api/v1/activate',loginLimit,req=>auth.session(req.body||{},true));
     api.post('/api/v1/logout',limited,req=>auth.logout(bearer(req)));

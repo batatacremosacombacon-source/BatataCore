@@ -8,6 +8,7 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="preload" href="/assets/fonte.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/experiencia.css">
   <script type="module" src="/app.js"></script>
   <title>BatataCore · Eventos</title>
 </head>
@@ -19,6 +20,7 @@
       <nav id="nav" aria-label="Principal">
         <a href="#inicio">Início</a>
         <a href="#eventos">Eventos</a>
+        <a href="#favoritos">Favoritos</a>
         <a href="#sobre">Sobre</a>
         <a href="#organizar" class="mobile">Organizar evento</a>
         <a href="#painel" class="mobile">Painel do organizador</a>
@@ -55,10 +57,11 @@
     <div class="suggestions">
       <button>Próximos eventos</button><button>Meu QR Code</button><button>Certificado</button><button>Lista de espera</button>
     </div>
-    <form id="ask"><input name="question" aria-label="Sua pergunta" placeholder="Ex. Tem oficina em BH?" required maxlength="180" autocomplete="off">
+    <form id="ask"><input name="question" aria-label="Sua pergunta" placeholder="Ex. Tem oficina em BH?" required maxlength="400" autocomplete="off">
       <button class="btn navy" aria-label="Enviar pergunta" data-icon="send"></button>
     </form>
-    <small>Respostas automáticas locais. Evite dados pessoais.</small>
+    <div class="chatOptions"><label><input type="checkbox" id="allowAI" checked> Usar IA</label><span id="mode" role="status"></span><button id="clearChat">Limpar</button></div>
+    <small>Com IA, a pergunta e as últimas mensagens vão ao provedor de IA. Evite dados pessoais. Confira as respostas na agenda.</small>
   </dialog>
   <dialog id="movie" aria-labelledby="movieTitle">
     <div class="chatBar"><h2 id="movieTitle">Vídeo do evento</h2><button class="icon" data-close aria-label="Fechar vídeo" data-icon="x"></button></div>

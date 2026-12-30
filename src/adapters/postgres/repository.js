@@ -13,20 +13,39 @@ function repository(db) {
         WHERE enabled AND email=$2 AND user_id IS NULL`,userId,email);
       return (await one(lookup,userId,email))?.slug;
     },
-    inbox: org => rows(`SELECT name,email,event_type,size,created_at FROM batata.requests
+    inbox: org => rows(`SELECT id,name,email,event_type,size,stage,created_at FROM batata.requests
       WHERE $1::text='batatacore' ORDER BY created_at DESC LIMIT 100`,org),
+    stage: (org,id,stage) => one("UPDATE batata.requests SET stage=$3 WHERE $1::text='batatacore' AND id=$2 RETURNING id,stage",org,id,stage),
     list: () => rows(`SELECT e.id,e.title,e.category,e.venue,e.city,e.starts_at,e.duration,
-      e.description,e.media,e.capacity,e.certificate,e.sample,o.name AS organizer,
+      e.description,e.media,e.cover,e.capacity,e.certificate,e.sample,o.name AS organizer,
       e.capacity-(SELECT count(*)::int FROM batata.registrations r WHERE r.event_id=e.id AND r.state='confirmed') AS available
       FROM batata.events e JOIN batata.organizations o ON e.org_id=o.id
       WHERE e.published AND e.starts_at>now() ORDER BY e.starts_at,e.id`),
+    owned: (org,id) => one(`SELECT e.* FROM batata.events e JOIN batata.organizations o ON o.id=e.org_id
+      WHERE o.slug=$1 AND e.id=$2 FOR UPDATE OF e`,org,id),
+    present: id => one('SELECT 1 FROM batata.registrations WHERE event_id=$1 AND checked_at IS NOT NULL LIMIT 1',id),
+    edit: (id,e) => one(`UPDATE batata.events SET title=$2,category=$3,starts_at=$4,duration=$5,
+      venue=$6,city=$7,capacity=$8,description=$9,certificate=$10,cover=$11,revision=revision+1
+      WHERE id=$1 RETURNING id,revision`,id,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate,e.cover),
+    withdrawEvent: id=>one(`UPDATE batata.events SET published=false,cancelled_at=now(),revision=revision+1
+      WHERE id=$1 RETURNING id,cancelled_at`,id),
+    closeBookings: id=>rows("UPDATE batata.registrations SET state='cancelled' WHERE event_id=$1 AND state<>'cancelled'",id),
+    promoteMany: (id,n)=>rows(`UPDATE batata.registrations SET state='confirmed' WHERE id IN
+      (SELECT id FROM batata.registrations WHERE event_id=$1 AND state='waiting' ORDER BY created_at,id LIMIT $2 FOR UPDATE)
+      RETURNING ticket`,id,n),
+    // O aviso mais recente substitui o que ainda não saiu e invalida a concessão anterior.
+    notify: (kind,eventId,token=null) => rows(`INSERT INTO batata.outbox (registration_id,kind)
+      SELECT id,$1 FROM batata.registrations WHERE event_id=$2 AND
+        (($3::uuid IS NOT NULL AND ticket=$3) OR ($3 IS NULL AND state<>'cancelled'))
+      ON CONFLICT (registration_id) DO UPDATE SET kind=EXCLUDED.kind,id=gen_random_uuid(),
+        available_at=now(),sent_at=NULL,lease=NULL,attempts=0`,kind,eventId,token),
     lockEvent: id => one('SELECT * FROM batata.events WHERE id=$1 FOR UPDATE',id),
     taken: async id => (await one(`SELECT count(*)::int n FROM batata.registrations
         WHERE event_id=$1 AND state='confirmed'`,id)).n,
     reserve: (event,person,state) => one(`INSERT INTO batata.registrations(org_id,event_id,name,email,state)
       VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING ticket`,
       event.org_id,event.id,person.name,person.email,state),
-    ticket: token => one(`SELECT r.ticket,r.name,r.state,r.event_id,r.checked_at,r.cert_code,
+    ticket: token => one(`SELECT r.ticket,r.name,r.state,e.cancelled_at,r.event_id,r.checked_at,r.cert_code,
       e.title,e.starts_at,e.duration,e.venue,e.city,e.sample,e.certificate,o.name AS organizer
       FROM batata.registrations r JOIN batata.events e ON r.event_id=e.id
       JOIN batata.organizations o ON e.org_id=o.id WHERE r.ticket=$1`,token),
@@ -34,7 +53,7 @@ function repository(db) {
       WHERE ticket=$1 AND checked_at IS NULL AND state <> 'cancelled' RETURNING id`,token),
     promote: id => one(`UPDATE batata.registrations SET state='confirmed' WHERE id=(
       SELECT id FROM batata.registrations WHERE event_id=$1 AND state='waiting'
-      ORDER BY created_at,id LIMIT 1 FOR UPDATE) RETURNING id`,id),
+      ORDER BY created_at,id LIMIT 1 FOR UPDATE) RETURNING ticket`,id),
     checkTarget: (org,event,token) => one(`SELECT r.id,r.name,r.state,r.checked_at,e.starts_at,e.duration,e.certificate,e.sample
       FROM batata.registrations r JOIN batata.events e ON e.id=r.event_id
       JOIN batata.organizations o ON o.id=r.org_id
@@ -45,20 +64,23 @@ function repository(db) {
     certificate: code => one(`SELECT e.title,e.duration,e.starts_at,e.sample,o.name AS organizer
       FROM batata.registrations r JOIN batata.events e ON r.event_id=e.id JOIN batata.organizations o ON o.id=e.org_id
       WHERE r.cert_code=$1 AND r.checked_at IS NOT NULL`,code),
-    eventsFor: org => rows(`SELECT e.id,e.title,e.starts_at,e.capacity,e.sample,
+    eventsFor: org => rows(`SELECT e.id,e.title,e.starts_at,e.capacity,e.sample,e.category,e.venue,e.city,e.duration,e.description,e.certificate,e.cover,e.revision,e.cancelled_at,
+      count(r.id) FILTER (WHERE state='cancelled')::int AS withdrawals,
+      (SELECT count(*)::int FROM batata.outbox q JOIN batata.registrations x ON x.id=q.registration_id
+       WHERE x.event_id=e.id AND q.sent_at IS NULL) AS pending,
       count(r.id) FILTER (WHERE state='confirmed')::int AS confirmed,
       count(r.id) FILTER (WHERE state='waiting')::int AS waiting,
       count(r.checked_at)::int AS present
       FROM batata.events e JOIN batata.organizations o ON e.org_id=o.id
       LEFT JOIN batata.registrations r ON e.id=r.event_id WHERE o.slug=$1
-      GROUP BY e.id ORDER BY e.starts_at`,org),
+      GROUP BY e.id ORDER BY e.cancelled_at NULLS FIRST,e.starts_at`,org),
     participants: (org,id) => rows(`SELECT r.name,r.email,r.state,r.checked_at FROM batata.registrations r
       JOIN batata.organizations o ON o.id=r.org_id WHERE o.slug=$1 AND r.event_id=$2
       ORDER BY r.created_at,r.id`,org,id),
     publish: (org,e) => one(`INSERT INTO batata.events
-      (org_id,title,category,starts_at,duration,venue,city,capacity,description,media,certificate)
-      SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,'padrao',$10 FROM batata.organizations WHERE slug=$1 RETURNING id`,
-      org,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate),
+      (org_id,title,category,starts_at,duration,venue,city,capacity,description,media,certificate,cover)
+      SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,'padrao',$10,$11 FROM batata.organizations WHERE slug=$1 RETURNING id`,
+      org,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate,e.cover),
     request: (person,type,size) => one(`INSERT INTO batata.requests(name,email,event_type,size)
       VALUES ($1,$2,$3,$4) RETURNING created_at`,person.name,person.email,type,size)
   };

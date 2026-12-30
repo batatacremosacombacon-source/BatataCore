@@ -13,7 +13,7 @@ export function ticketPage(main,demo,initial) {
   function display(t) {
     if(!pass.isConnected)return;
     const active=t.state==='confirmed',waiting=t.state==='waiting';
-    const title=active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
+    const title=t.cancelled_at?'Evento cancelado':active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
     $('main details').removeAttribute('open');
     $('#find').reset();
     pass.innerHTML=`<article class="box pass" tabindex="-1">
@@ -25,7 +25,7 @@ export function ticketPage(main,demo,initial) {
       ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
       ${waiting?'<p>Sua vaga ainda não está confirmada. Consulte este código novamente para verificar a fila.</p>':''}
       ${active||waiting?`<code>${t.ticket}</code>
-       <p>Guarde este código para consultar sua inscrição. Ele não é enviado por e-mail.</p>
+       <p>Guarde este código para consultar sua inscrição. ${t.mail?'Confira também sua caixa de entrada e o spam.':'Salve o ingresso agora. Envio por e-mail indisponível no momento.'}</p>
        <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
        <button class="btn outline" id="print">Salvar ou imprimir</button></div>`:''}
       ${t.checked_at?'<p class="success">Presença registrada</p>':''}

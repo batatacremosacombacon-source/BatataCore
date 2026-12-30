@@ -6,7 +6,39 @@ export function events({store, clock = () => new Date(), demo=false}) {
     requireThat(row,'Ingresso não encontrado.',404);
     return row;
   };
+  async function revise(org,id,input,cancelled) {
+    return store.atomic(async tx=>{
+      const e=await tx.owned(org,uuid(id));
+      requireThat(e,'Evento não encontrado.',404);
+      requireThat(!e.cancelled_at && new Date(e.starts_at)>clock(),'Este evento já começou ou foi cancelado.',409);
+      requireThat(input.revision===e.revision,'O evento mudou. Atualize o painel antes de continuar.',409);
+      requireThat(!await tx.present(e.id),'Já existem presenças registradas.',409);
+      if(cancelled) {
+        requireThat(input.confirm===true,'Confirme o cancelamento.');
+        if(!demo) await tx.notify('cancel',e.id);
+        await tx.closeBookings(e.id);
+        return tx.withdrawEvent(e.id);
+      }
+      const next=newEvent(input,clock());
+      const occupied=await tx.taken(e.id);
+      requireThat(next.capacity>=occupied,'Há mais inscrições confirmadas do que vagas propostas.',409);
+      const result=await tx.edit(e.id,next);
+      if(!demo) await tx.notify('change',e.id);
+      const promoted=await tx.promoteMany(e.id,next.capacity-occupied);
+      if(!demo) for(const row of promoted) await tx.notify('promotion',e.id,row.ticket);
+      return {...result,promoted:promoted.length};
+    });
+  }
   return {
+    edit:(org,id,input)=>revise(org,id,input,false),
+    withdraw:(org,id,input)=>revise(org,id,input,true),
+    stage:async(org,id,stage)=>{
+      requireThat(org==='batatacore','Acesso restrito à equipe.',403);
+      requireThat(['nova','conversa','fechada','arquivada'].includes(stage),'Etapa inválida.');
+      const result=await store.stage(org,uuid(id),stage);
+      requireThat(result,'Proposta não encontrada.',404);
+      return result;
+    },
     list: () => store.list(),
     async register(id,input) {
       const person = identity(input);
@@ -17,6 +49,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
         const status = reservation(event, await tx.taken(event.id),clock());
         const result = await tx.reserve(event,person,status);
         requireThat(result,'Já existe uma inscrição ativa com este e-mail neste evento.',409);
+        if(!demo) await tx.notify('booking',event.id,result.ticket);
         return tx.ticket(result.ticket);
       });
     },
@@ -29,12 +62,19 @@ export function events({store, clock = () => new Date(), demo=false}) {
         const row = existing(await tx.ticket(token));
         requireThat(new Date(event.starts_at)>clock(),'O evento já começou.',409);
         requireThat(await tx.cancel(token),'Esta inscrição já foi cancelada ou utilizada.',409);
-        if (row.state === 'confirmed') await tx.promote(event.id);
+        if(!demo) await tx.notify('withdraw',event.id,token);
+        if(row.state==='confirmed') {
+          const promoted=await tx.promote(event.id);
+          if(promoted && !demo) await tx.notify('promotion',event.id,promoted.ticket);
+        }
         return tx.ticket(token);
       });
     },
     async checkIn(org,id,token) {
       return store.atomic(async tx => {
+        const e=await tx.owned(org,uuid(id));
+        requireThat(e,'Evento não encontrado.',404);
+        requireThat(!e.cancelled_at,'Evento cancelado.',409);
         const row = await tx.checkTarget(org,uuid(id),uuid(token));
         allowCheckIn(row,clock(),demo && row?.sample);
         const checked = await tx.check(row.id,row.certificate);

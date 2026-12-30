@@ -38,7 +38,8 @@ export function answer(question,events,lastId) {
 
 export function setupAssistant(){
   const chat=$('#chat'),history=$('#history'),form=$('#ask');
-  let lastId=null;
+  let lastId=null,context=[],busy=false;
+  $('#clearChat').onclick=()=>{if(busy)return;context=[];lastId=null;history.replaceChildren();form.elements.question.focus();};
   $('#help').onclick=()=>{chat.showModal();form.elements.question.focus();};
   function say(text,fromUser=false) {
     const p=document.createElement('p');p.textContent=text;
@@ -48,11 +49,19 @@ export function setupAssistant(){
     return p;
   }
   async function ask(q){
-    if(!q.trim())return;
+    if(!q.trim()||busy)return;
+    busy=true;$('#clearChat').disabled=true;form.querySelector('button').disabled=true;
     say(q,true);
     const out=say('Consultando…');
     try {
-      const result=answer(q,await api('events'),lastId);
+      const useAI=$('#allowAI').checked;
+      const [list,reply]=await Promise.all([api('events'),useAI?api('assistant',{question:q,context}).catch(()=>null):null]);
+      const result=answer(q,list,lastId);
+      if(reply?.text){
+        result.text=reply.text;
+        context=[...context,{role:'user',text:q},{role:'assistant',text:reply.text}].slice(-4);
+      }else if(useAI)context=[];
+      $('#mode').textContent=reply?.text?'IA · Agenda pública':'Guia local';
       if('lastId' in result)lastId=result.lastId;
       out.textContent=result.text;
       for (const item of result.links) {
@@ -60,6 +69,7 @@ export function setupAssistant(){
         a.onclick=()=>chat.close();out.appendChild(a);
       }
     }catch{out.textContent='Não consegui atualizar a agenda. Tente novamente em instantes.';}
+    busy=false;$('#clearChat').disabled=false;form.querySelector('button').disabled=false;
     history.scrollTop=history.scrollHeight;
   }
   form.onsubmit=event=>{event.preventDefault();ask(form.elements.question.value);form.reset();};

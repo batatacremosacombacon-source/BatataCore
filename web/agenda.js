@@ -5,8 +5,8 @@ const descriptions={
   design:'Design na Prática. Cor, forma e textura. Crie o seu cartaz.',
   cafe:'Café com Código. Um projeto. Muitas mãos. Programe em dupla.'
 };
-const art=e=>e.media==='padrao'?'mascote':e.media;
-const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="/assets/${art(e)}.png" loading="${loading}" alt="">`;
+const art=e=>e.media==='padrao'?(e.cover||'comunidade'):e.media;
+const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="/assets/${art(e)}.${['comunidade','producao','encontro'].includes(art(e))?'webp':'png'}" loading="${loading}" alt="">`;
 const time=e=>e.showcase?esc(e.category):`<time datetime="${e.starts_at}">${date(e.starts_at,{day:'numeric',month:'short'})} · ${hour(e.starts_at)}</time>`;
 const play=e=>e.sample?`<button type="button" class="play" data-video="${e.media}" aria-label="Ver vídeo de ${esc(e.title)}">${icon('play')} <span>Ver vídeo</span></button>`:'';
 
@@ -19,68 +19,126 @@ export function video(media) {
   player.play().catch(()=>{});
 }
 
-function slide(e) {
-  return `${image(e)}<div class="shade"></div>
-    <div class="featureHead"><span class="badge">${e.sample?'Evento de exemplo':esc(e.category)}</span>${play(e)}</div>
-    <div class="featureInfo">
-      <p>${time(e)} <span>·</span> ${esc(e.city)}</p>
-      <h2><a href="${link(e)}">${esc(e.title)} ${icon('diagonal')}</a></h2>
-    </div>`;
+const gallery=[
+  ['encontro','Dois amigos sorrindo em um festival ao ar livre'],
+  ['comunidade','Público reunido para uma palestra em um pátio ao ar livre'],
+  ['producao','Organizadora recebendo uma pessoa na entrada do evento']
+];
+const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="${alt}" fetchpriority="${priority}">`;
+function hero(){
+  return `<section class="welcome"><div class="wrap opening">
+    <div class="invite">
+      <p class="eyebrow"><span></span> Eventos e experiências</p>
+      <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
+      <p>Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.</p>
+      <div class="actions"><a class="btn orange" href="#eventos">Explorar eventos ${icon('arrow')}</a>
+        <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
+    </div>
+    <div class="gallery" role="region" aria-label="Galeria de experiências">
+      <div class="largePhoto">${photo(gallery[0],'high')}</div>
+      <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
+      <svg class="scribble" viewBox="0 0 108 90" aria-hidden="true"><path d="M10 45q53-25 44 12Q41 91 32 58T97 13M71 10l28 2-10 25"/></svg>
+      <svg class="sunburst" aria-hidden="true" viewBox="0 0 110 110">
+        <path fill="#ffd15c" stroke="none" d="M55 0 65 16 81 6 83 25 103 25 96 43 110 55 94 65 104 80 84 83 83 103 65 94 55 110 45 94 27 104 26 84 6 81 15 65 0 55 16 45 6 27 26 26 27 6 45 16Z"/>
+        <g transform="rotate(14 55 55)" stroke-width="4"><path d="M32 58q23 32 46 0M45 40v8m18-8v8"/></g>
+      </svg>
+      <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
+        <span id="position" aria-live="polite">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
+    </div>
+  </div></section>`;
 }
 
-function card(e) {
+function afterList(){
+  return `<div class="wrap"><section id="steps" tabindex="-1"><p class="eyebrow"><span></span>Para participantes</p>
+    <h2>Da escolha à entrada</h2><div class="guideGrid">
+    ${[['search','Escolha um evento','Encontre uma atividade na sua cidade e confira a data e as vagas.'],
+      ['ticket','Reserve a sua vaga','Inscreva-se gratuitamente. Se a turma lotar, acompanhe a lista de espera pelo código.'],
+      ['qr','Mostre o seu QR Code','Apresente o ingresso na recepção. Se houver certificado, ele fica disponível após o check-in.']]
+      .map(([art,title,lead])=>`<article><span>${icon(art)}</span><h3>${title}</h3><p>${lead}</p></article>`).join('')}
+    </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
+    <section class="hostBanner"><div>${photo(gallery[2],'low')}</div><article>
+      <p class="eyebrow"><span></span>Para organizadores</p><h2>Seu evento começa com uma ideia.</h2>
+      <p>Conte o que você está planejando. Vamos preparar juntos as inscrições, a lista de presença e a recepção da turma.</p>
+      <a class="btn orange" href="#organizar">Planejar meu evento ${icon('arrow')}</a></article></section></div>`;
+}
+
+function card(e,saved) {
   return `<article class="card"><a href="${link(e)}">
     <div class="cardPhoto">${image(e,'lazy')}<span class="badge">${esc(e.category)}</span></div>
     <div class="cardText">
-      <p class="when">${time(e)}${e.sample?' · Exemplo':''}</p>
+      <p class="when">${e.showcase?'Evento de exemplo':time(e)}</p>
       <h3>${esc(e.title)} ${icon('diagonal')}</h3>
       <p>${icon('pin')} ${esc(e.city)}</p>
-      <p>${icon('ticket')} ${e.showcase?'Evento ilustrativo':e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
-    </div></a></article>`;
+      <p>${icon('clock')} ${e.duration} min · ${e.showcase?'Atividade ilustrativa':e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
+    </div></a>
+    <button class="save" data-save="${e.id}" aria-pressed="${saved.has(e.id)}" aria-label="Favoritar ${esc(e.title)}">${icon('heart')}</button>
+    ${e.sample?play(e):''}</article>`;
 }
 
-export function agenda(main,events,home) {
+function initGallery() {
+  let index=0;
+  const advance=step=>{
+    index=(index+step+gallery.length)%gallery.length;
+    $('.largePhoto').innerHTML=photo(gallery[index]);
+    $('.polaroid').innerHTML=photo(gallery[(index+1)%gallery.length]);
+    $('#position').textContent='0'+(index+1)+' / 03';
+  };
+  all('[data-shift]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.shift)));
+  $('.polaroid').onclick=()=>advance(1);
+  $('#how').onclick=()=>{$('#steps').focus({preventScroll:true});$('#steps').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+  let x;
+  $('.largePhoto').ontouchstart=e=>{x=e.touches[0].clientX;};
+  $('.largePhoto').ontouchend=e=>{const shift=e.changedTouches[0].clientX-x;if(Math.abs(shift)>55)advance(shift<0?1:-1);};
+}
+
+export function agenda(main,events,home,onlySaved=false) {
   const cats=['Todos',...new Set(events.map(e=>e.category))];
-  main.innerHTML=`${home?`<section class="hero"><div class="wrap heroGrid">
-    <div class="intro">
-      <p class="eyebrow"><span></span> Eventos e experiências</p>
-      <h1>Seu próximo<br>evento começa<br><em>aqui.</em><svg class="rays" aria-hidden="true" viewBox="0 0 60 56"><path d="M11 35 18 9M24 40 47 21M31 52l22-2"/></svg></h1>
-      <p>Descubra palestras, oficinas e encontros. Faça sua inscrição e leve o ingresso no celular.</p>
-      <a class="btn orange" href="#eventos">Explorar eventos ${icon('arrow')}</a>
-    </div>
-    ${events.length?`<div class="spot" role="region" aria-label="Eventos em destaque">
-      <div class="feature" aria-live="polite">${slide(events[0])}</div>
-      ${events.length>1?`<div class="switches"><button type="button" data-step="-1" aria-label="Evento anterior">${icon('left')}</button><button type="button" data-step="1" aria-label="Próximo evento">${icon('right')}</button></div>`:''}
-    </div>`:'<img class="aboutImg" alt="Mascote do BatataCore" src="/assets/mascote.png">'}
-    </div></section>`:''}
+  const cities=[...new Set(events.map(e=>e.city))].sort();
+  const examples=events[0]?.showcase;
+  const title=onlySaved?'Meus favoritos':examples?'Eventos de exemplo':home?'Próximos eventos':'Explorar eventos';
+  let saved=new Set();
+  try{saved=new Set(JSON.parse(localStorage.getItem('bc-favorites')||'[]'));}catch{}
+  main.innerHTML=`${home?hero():''}
     <section class="wrap list">
-      <div class="listHead">${events[0]?.showcase?(home?'<h2>Eventos de exemplo</h2>':'<h1>Eventos de exemplo</h1>'):home?'<h2>Próximos eventos</h2>':'<h1>Explorar eventos</h1>'}
-        <label class="search">${icon('search')}<input type="search" placeholder="Buscar evento ou cidade" aria-label="Buscar evento ou cidade"></label>
+      <div class="listHead">${home?`<h2>${title}</h2>`:`<h1>${title}</h1>`}
+        <div class="findBar"><label class="search">${icon('search')}<input type="search" placeholder="Buscar evento" aria-label="Buscar evento"></label>
+        <label class="city">${icon('pin')}<select aria-label="Cidade"><option value="">Todas as cidades</option>${cities.map(city=>`<option>${esc(city)}</option>`).join('')}</select></label></div>
       </div>
-      <div class="filters" role="group" aria-label="Categorias">${cats.map((cat,i)=>`<button data-cat="${i}" aria-pressed="${i===0}">${esc(cat)}</button>`).join('')}</div>
+      ${examples&&!home?'<p class="infoText">Ainda não há inscrições abertas. Conheça os formatos que você pode organizar.</p>':''}
+      <div class="filters" role="group" aria-label="Categorias">${cats.map((cat,i)=>`<button data-cat="${i}" aria-pressed="${i===0}">${esc(cat)}</button>`).join('')}
+      <a class="savedLink" href="${onlySaved?'#eventos':'#favoritos'}">${icon('heart')} ${onlySaved?'Ver todos':'Favoritos'} <span id="savedCount"></span></a></div>
       <div id="cards" class="cards"></div>
-      <div class="bottomNote"><p>Quer trazer seu evento para cá?</p><a href="#organizar">Conheça o piloto para organizadores ${icon('arrow')}</a></div>
-    </section>`;
-  let featured=0,cat=0;
-  all('[data-step]').forEach(b=>b.onclick=()=>{
-    featured=(featured+Number(b.dataset.step)+events.length)%events.length;
-    $('.feature').innerHTML=slide(events[featured]);
-  });
+    </section>${home?afterList():'<div class="wrap bottomNote"><p>Quer trazer seu evento para cá?</p><a href="#organizar">Conheça o piloto para organizadores '+icon('arrow')+'</a></div>'}`;
+  if(home)initGallery();
+  let cat=0;
+  function count(){ $('#savedCount').textContent=onlySaved?'':'('+events.filter(e=>saved.has(e.id)).length+')'; }
   function update(){
     const term=normalize($('.search input').value);
-    const filtered=events.filter(e=>(!cat||e.category===cats[cat])&&normalize([e.title,e.city,e.venue,e.category].join(' ')).includes(term));
-    $('#cards').innerHTML=filtered.map(card).join('')||`<div class="empty">${events.length?'Nenhum resultado. Tente outra categoria ou cidade.':'Ainda não há eventos com inscrições abertas.'}</div>`;
+    const city=$('.city select').value;
+    const filtered=events.filter(e=>(!onlySaved||saved.has(e.id))&&(!city||e.city===city)&&(!cat||e.category===cats[cat])&&normalize([e.title,e.city,e.venue,e.category].join(' ')).includes(term));
+    $('#cards').innerHTML=filtered.map(e=>card(e,saved)).join('')||`<div class="empty">${onlySaved&&!events.some(e=>saved.has(e.id))?'Use o coração em um evento para salvá-lo neste navegador.':'Nenhum resultado. Tente outra categoria ou cidade.'}</div>`;
     $('#announce').textContent=filtered.length+' evento(s) na agenda.';
+    count();
   }
+  $('#cards').onclick=event=>{
+    const btn=event.target.closest('[data-save]');
+    if(!btn)return;
+    const id=btn.dataset.save;
+    if(saved.has(id))saved.delete(id);else saved.add(id);
+    btn.setAttribute('aria-pressed',saved.has(id));
+    $('#announce').textContent=saved.has(id)?'Adicionado aos favoritos.':'Removido dos favoritos.';
+    try{localStorage.setItem('bc-favorites',JSON.stringify([...saved]));}catch{}
+    if(onlySaved){update();$('.savedLink').focus();}else count();
+  };
   all('[data-cat]').forEach(b=>b.onclick=()=>{
     cat=Number(b.dataset.cat);
     all('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x===b));
     update();
   });
   $('.search input').oninput=update;
+  $('.city select').onchange=update;
   update();
 }
-
 export function detail(main,e,demo,showTicket) {
   if(!e) {
     main.innerHTML=`<section class="wrap page">${goBack('#eventos','Eventos')}<h1>Este evento não está disponível.</h1></section>`;
