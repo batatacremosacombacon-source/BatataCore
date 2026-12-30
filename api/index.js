@@ -20,7 +20,7 @@ async function start(env) {
     url:env.BC_SUPABASE_URL, key:env.BC_SUPABASE_PUBLISHABLE_KEY,
     store, origin
   });
-  const app = await createApi({service:events({store}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin), assistant:guide()});
+  const app = await createApi({service:events({store}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
   await app.ready();
   return app;
 }

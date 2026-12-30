@@ -7,7 +7,7 @@ header{border:0}
 .bar nav{gap:clamp(17px,2vw,34px);margin:0}
 .welcome{background:var(--cream);overflow:hidden}
 .opening{display:grid;grid-template-columns:1fr 1.01fr;gap:5%;align-items:center;padding-block:clamp(52px,5vw,86px) clamp(72px,6vw,100px)}
-.invite h1{font-size:clamp(3rem,5.28vw,5.1rem);letter-spacing:-.073em;line-height:1.1;margin:20px 0 32px}
+.invite h1{font-size:clamp(3rem,5.28vw,5.1rem);letter-spacing:-.057em;line-height:1.1;margin:20px 0 32px}
 .invite em{position:relative;white-space:nowrap}
 .invite em svg{position:absolute;width:91%;height:auto;bottom:-.13em;left:5%;stroke:var(--orange);stroke-width:5}
 .invite>p:not(.eyebrow){font-size:clamp(1.05rem,1.36vw,1.28rem);max-width:475px;font-weight:500;line-height:1.6}
@@ -40,7 +40,7 @@ header{border:0}
 .filters button:not(:first-child):before{content:'';width:9px;height:9px;background:#ff9940;border-radius:50%}
 .filters button:nth-child(3):before{background:#9786ec}
 .filters button:nth-child(4):before{background:#30b599}
-.savedLink{gap:7px;margin-left:auto;font-size:.94rem;min-height:44px}
+.savedLink{gap:7px;margin-left:10px;font-size:.94rem;min-height:44px}
 .savedLink svg{width:19px}
 .infoText{margin-top:20px}
 .cards{gap:26px}
@@ -121,7 +121,7 @@ form select{font:inherit;padding:12px;border:1px solid #a5adbc;border-radius:12p
   .findBar{min-width:100%;gap:7px;justify-content:stretch}
   .findBar>*{flex:1;min-width:0;padding:0 10px;gap:5px}
   .search input,.city select{font-size:.84rem}
-  .city select{width:100%}.findBar svg{width:16px}
+  .city select{width:100%;font-size:.78rem}.city{padding-right:6px}.findBar svg{width:16px}
   .invite .actions{font-size:.88rem}.invite .btn{font-size:.88rem;padding:13px 16px;gap:8px}
   .invite .actions{margin-top:23px}.invite h1{margin:12px 0 23px;font-size:clamp(2.1rem,10.75vw,3.7rem)}
   .invite>p:not(.eyebrow){font-size:1rem}.polaroid{border-width:5px;border-bottom-width:11px}

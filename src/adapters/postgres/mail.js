@@ -5,6 +5,11 @@ import QRCode from 'qrcode';
 const schedule=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'long',timeStyle:'short'});
 
 export async function message(row,origin){
+  if(!row.published && !row.cancelled_at && row.kind==='booking')return {
+    id:row.id,lease:row.lease,to:row.email,subject:'BatataCore • Teste de entrega 3.1',
+    body:'Este é o teste solicitado pela equipe BatataCore. Atividade fictícia, sem inscrição real. O QR anexo não vale para entrada. Nenhuma ação é necessária.',
+    qr:(await QRCode.toBuffer('BATATACORE TESTE SEM VALIDADE',{width:320})).toString('base64')
+  };
   const active=row.state==='confirmed' && !row.cancelled_at;
   const title=({promotion:'Sua vaga foi liberada',change:'Alterações no evento',
     cancel:'Evento cancelado',withdraw:'Inscrição cancelada'})[row.kind] ||
@@ -49,7 +54,7 @@ export function mailQueue(db,origin){
         UPDATE batata.outbox q SET attempts=q.attempts+1,lease=gen_random_uuid(),
           available_at=now()+interval '12 minutes'
         FROM batch b WHERE q.id=b.id RETURNING q.*
-      ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.state,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
+      ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
           FROM claimed q JOIN batata.registrations r ON r.id=q.registration_id
           JOIN batata.events e ON e.id=r.event_id`,[limit]);
       return Promise.all(rows.map(row=>message(row,origin)));

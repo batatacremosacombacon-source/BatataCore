@@ -76,7 +76,7 @@ async function show(){
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
     if(route==='ingresso')ticketPage(main,demo,ticket);
     if(route==='validar')checkCertificate(main,id);
-    if(route==='organizar')organize(main,demo);
+    if(route==='organizar')organize(main,demo,id);
     if(route==='painel')login(main,demo,individual,false,resetToken);
     resetToken='';
     if(route==='sobre')about();
@@ -84,7 +84,7 @@ async function show(){
       <h1>Privacidade</h1>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
-      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. Com a opção de IA ativa, enviamos a pergunta e até quatro mensagens anteriores ao modelo da NVIDIA pelo Vercel AI Gateway. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
+      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
       <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda a preferência de contraste e seus favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){
