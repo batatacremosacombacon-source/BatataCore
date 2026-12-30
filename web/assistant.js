@@ -8,12 +8,14 @@ export function answer(question,events,lastId) {
   if (/valid|autentic/.test(q)) return route('Digite o código impresso no certificado para conferir evento e carga horária.','#validar','Validar certificado');
   if (/certif|carga hor/.test(q)) return route('Quando o evento oferece certificado, ele aparece no ingresso depois que a equipe confirma sua presença. Use Imprimir para salvar em PDF.','#ingresso','Abrir meu ingresso');
   if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar uma atividade, descreva a turma e peça uma proposta.','#organizar','Organizar evento');
-  if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem chave cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
-  if (/painel|leitor|escanear/.test(q))return route('Entre com a chave da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
+  if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem acesso cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
+  if (/painel|leitor|escanear/.test(q))return route('Entre na conta da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
   if (/qr|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('O QR aparece na inscrição confirmada. Digite o código em Meu ingresso para abri-lo novamente. Se perdeu o código, procure a organização. A busca pública por e-mail fica desativada para proteger seus dados.','#ingresso','Meu ingresso');
   if (/batata|origem|historia/.test(q))return route('O BatataCore nasceu de um projeto acadêmico para simplificar inscrições em palestras e oficinas.','#sobre','Ler a história');
   const clean=q.replace(/\bbh\b/g,'belo horizonte');
   const words=clean.split(/\W+/).filter(w=>w.length>=3 && !['tem','para','uma','dos','nos','onde','com','que','das','qual','dia','aqui','mais','por'].includes(w));
+  if(!events.length && /eventos|agenda|programacao|inscri|inscre|oficina|palestra|vagas|exemplo|cafe|design|conexao/.test(q))
+    return route('No momento não há inscrições abertas. Você pode ver os vídeos de exemplo e planejar sua própria atividade.','#eventos','Ver exemplos');
   const scored=events.map(e=>{
     const target=normalize([e.title,e.city,e.category,e.venue].join(' '));
     return {event:e,score:words.filter(w=>target.includes(w)).length};

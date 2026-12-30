@@ -3,6 +3,18 @@ function repository(db) {
   const rows = async (sql, ...params) => (await db.query(sql, params)).rows;
   const one = async (...args) => (await rows(...args))[0];
   return {
+    invited: email => one('SELECT 1 FROM batata.memberships WHERE email=$1 AND enabled AND user_id IS NULL',email),
+    async membership(userId,email) {
+      const lookup = `SELECT o.slug FROM batata.memberships m JOIN batata.organizations o ON o.id=m.org_id
+        WHERE m.enabled AND m.user_id=$1 AND m.email=$2`;
+      const current = await one(lookup,userId,email);
+      if(current) return current.slug;
+      await rows(`UPDATE batata.memberships SET user_id=$1
+        WHERE enabled AND email=$2 AND user_id IS NULL`,userId,email);
+      return (await one(lookup,userId,email))?.slug;
+    },
+    inbox: org => rows(`SELECT name,email,event_type,size,created_at FROM batata.requests
+      WHERE $1::text='batatacore' ORDER BY created_at DESC LIMIT 100`,org),
     list: () => rows(`SELECT e.id,e.title,e.category,e.venue,e.city,e.starts_at,e.duration,
       e.description,e.media,e.capacity,e.certificate,e.sample,o.name AS organizer,
       e.capacity-(SELECT count(*)::int FROM batata.registrations r WHERE r.event_id=e.id AND r.state='confirmed') AS available

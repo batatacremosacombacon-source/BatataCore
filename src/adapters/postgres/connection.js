@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-export async function database({ url, directory } = {}) {
+export async function database({ url, directory, serverless=false } = {}) {
   if (!url) {
     const { PGlite } = await import('@electric-sql/pglite');
     const db = new PGlite(directory);
@@ -8,7 +8,7 @@ export async function database({ url, directory } = {}) {
     return db;
   }
   const { Pool } = await import('pg');
-  const pool = new Pool({ connectionString: url, max: 6, connectionTimeoutMillis: 8000 });
+  const pool = new Pool({ connectionString: url, max: serverless?2:6, allowExitOnIdle:serverless, idleTimeoutMillis:10000, connectionTimeoutMillis: 8000 });
   return {
     query: (sql,args) => pool.query(sql,args),
     close: () => pool.end(),

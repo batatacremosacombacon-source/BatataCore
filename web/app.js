@@ -1,4 +1,5 @@
 import { icon, $, all, api, goBack } from './ui.js';
+import { examples } from './exemplos.js';
 import { agenda, detail, video } from './agenda.js';
 import { setupAssistant } from './assistant.js';
 import { login, leavePanel } from './painel.js';
@@ -58,17 +59,18 @@ async function show(){
   try {
     const ticket=pendingTicket;
     pendingTicket=null;
-    const [{demo},list]=await Promise.all([
+    const [{demo,individual,preview},list]=await Promise.all([
       api('config'),
       ['inicio','eventos','evento'].includes(route)?api('events'):Promise.resolve([])
     ]);
     if(version!==current)return;
-    if(route==='inicio'||route==='eventos')agenda(main,list,route==='inicio');
-    if(route==='evento')detail(main,list.find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
+    const catalog=list.length||demo?list:examples;
+    if(route==='inicio'||route==='eventos')agenda(main,catalog,route==='inicio');
+    if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
     if(route==='ingresso')ticketPage(main,demo,ticket);
     if(route==='validar')checkCertificate(main,id);
     if(route==='organizar')organize(main,demo);
-    if(route==='painel')login(main,demo);
+    if(route==='painel')login(main,demo,individual);
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
@@ -77,6 +79,13 @@ async function show(){
       <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. As perguntas do assistente ficam na página enquanto ela está aberta. A câmera do organizador processa as imagens no próprio navegador.</p>
       <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda apenas a preferência de contraste. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
+    if(preview){
+      const notice=document.createElement('p');
+      notice.className='wrap demo';
+      notice.textContent='Prévia para revisão. Formulários e login estão desativados.';
+      main.prepend(notice);
+      main.querySelectorAll('form button[type=submit]').forEach(b=>b.disabled=true);
+    }
   } catch {
     if(version!==current)return;
     main.innerHTML='<section class="wrap page"><h1>Não foi possível abrir esta página.</h1><button class="btn navy">Tentar novamente</button></section>';

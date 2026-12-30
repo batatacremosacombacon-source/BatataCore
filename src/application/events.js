@@ -13,6 +13,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
       return store.atomic(async tx => {
         const event = await tx.lockEvent(uuid(id));
         requireThat(event,'Evento não encontrado.',404);
+        requireThat(demo || !event.sample,'Eventos de exemplo não recebem inscrições.',409);
         const status = reservation(event, await tx.taken(event.id),clock());
         const result = await tx.reserve(event,person,status);
         requireThat(result,'Já existe uma inscrição ativa com este e-mail neste evento.',409);
@@ -51,6 +52,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
       requireThat(result,'Organização não cadastrada.',403);
       return result;
     },
+    inbox: org => store.inbox(org),
     dashboard: org => store.eventsFor(org),
     participants: (org,id) => store.participants(org,uuid(id)),
     request: input => store.request(identity(input),text(input.type,'Tipo do evento',3,80),number(input.size))

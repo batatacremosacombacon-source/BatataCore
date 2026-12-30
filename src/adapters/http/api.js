@@ -18,8 +18,8 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false}) {
-  const api=Fastify({logger:false,bodyLimit:8192});
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,preview=false}) {
+  const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
   api.addHook('onRequest',async (req,res)=>{
     res.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
@@ -28,6 +28,7 @@ export async function createApi({service,organizers={},origin,demo=false}) {
     res.header('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     if(req.url.startsWith('/api/')) {
       res.header('Cache-Control','no-store');
+      if(preview && (!['GET','HEAD'].includes(req.method) || !['/api/v1/config','/api/v1/events'].includes(req.url))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
       if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
     }
@@ -41,18 +42,30 @@ export async function createApi({service,organizers={},origin,demo=false}) {
     reply.code(500).send({error:'Não foi possível concluir. Tente novamente.'});
   });
   const limited = {config:{rateLimit:{max:20,timeWindow:'1 minute'}}};
+  const bearer = req => /^Bearer ([^\s]+)$/.exec(req.headers.authorization||'')?.[1];
   const operator = request => {
+    if(auth) return auth.identify(bearer(request));
     const credentials=Buffer.from((request.headers.authorization||'').replace(/^Bearer /,''));
     const match=keys.find(([,key])=>key.length===credentials.length && timingSafeEqual(key,credentials));
     if(!match) throw new DomainError(401,'Chave do organizador inválida.');
     return match[0];
   };
-  const privateRoute={config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{req.org=operator(req);}};
+  const privateRoute={config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{req.org=await operator(req);}};
   async function present(row) {
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr};
   }
-  api.get('/api/v1/config',async()=>({demo}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth}));
+  if(auth) {
+    const loginLimit={config:{rateLimit:{max:6,timeWindow:'1 minute'}}};
+    api.post('/api/v1/login',loginLimit,req=>auth.session(req.body||{}));
+    api.post('/api/v1/activate',loginLimit,req=>auth.session(req.body||{},true));
+    api.post('/api/v1/logout',limited,req=>auth.logout(bearer(req)));
+    api.get('/api/v1/admin/requests',privateRoute,async req=>{
+      requireThat(req.org==='batatacore','Sem acesso a propostas.',403);
+      return service.inbox(req.org);
+    });
+  }
   api.get('/api/v1/events',async()=>service.list());
   api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
     const ticket=await service.register(req.params.id,req.body||{});
@@ -70,6 +83,7 @@ export async function createApi({service,organizers={},origin,demo=false}) {
     requireThat(typeof code==='string','Informe o código de ingresso.');
     return service.checkIn(req.org,req.params.id,code.trim().replace(/^BC3:/i,''));
   });
+  if(!assets) return api;
   await api.register(serve,{root:file('web/'),index:'index.html',redirect:false,decorateReply:false});
   for (const [url,path,mime] of [
     ['/assets/fonte.woff2','@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','font/woff2'],

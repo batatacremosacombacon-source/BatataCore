@@ -1,13 +1,17 @@
 import { $, all, api, label, submit, esc, date, hour, icon, onSubmit, goBack, notice } from './ui.js';
 
-let access='',stream,frame;
+let access='',stream,frame,individual=false,canReadInbox=false;
 const states={confirmed:'Confirmado',waiting:'Em espera',cancelled:'Cancelado'};
 export function stopScan(){
   cancelAnimationFrame(frame);
   stream?.getTracks().forEach(t=>t.stop());
   stream=null;
 }
-export function leavePanel(){ stopScan(); access=''; }
+export function leavePanel(){
+  stopScan();
+  if(individual && access) api('logout',{},access).catch(()=>{});
+  access='';canReadInbox=false;
+}
 
 async function camera(el,found) {
   if(!window.jsQR) await new Promise((ok,fail)=>{
@@ -37,8 +41,34 @@ async function camera(el,found) {
   frame=requestAnimationFrame(scan);
 }
 
-export function login(main,demo){
+export function login(main,demo,personal=false,activate=false){
   leavePanel();
+  individual=personal;
+  if(personal) {
+    main.innerHTML=`<section class="wrap page narrow">${goBack()}<h1>${activate?'Primeiro acesso':'Painel do organizador'}</h1>
+      <div class="box"><p>${activate?'Use o e-mail autorizado pela equipe. Crie uma senha de pelo menos 12 caracteres.':'Entre com o e-mail da sua organização e sua senha pessoal.'}</p>
+      <form>${label('E-mail','email','type="email" autocomplete="username" maxlength="254"')}
+      ${label('Senha','password','type="password" maxlength="256" '+(activate?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"'))}
+      ${submit(activate?'Solicitar ativação':'Acessar painel')}</form>
+      <button class="textBtn" id="switchLogin">${activate?'Voltar para entrar':'Primeiro acesso'} ${icon('arrow')}</button></div>
+      <p><a class="textBtn" href="#organizar">Quero organizar um evento ${icon('arrow')}</a></p></section>`;
+    $('#switchLogin').onclick=()=>login(main,demo,true,!activate);
+    onSubmit($('main form'),async(input,form)=>{
+      const data=await api(activate?'activate':'login',input);
+      if(!form.isConnected)return;
+      if(activate){
+        form.innerHTML='<p role="status">Se o endereço estiver autorizado e pendente, confira o e-mail de confirmação. Após confirmar, volte aqui e entre com a senha escolhida.</p>';
+        return;
+      }
+      form.reset();
+      const list=await api('admin/events',null,data.token);
+      if(!form.isConnected)return;
+      access=data.token;
+      canReadInbox=data.inbox;
+      dashboard(main,demo,list);
+    });
+    return;
+  }
   main.innerHTML=`<section class="wrap page narrow">${goBack()}<h1>Painel do organizador</h1>
     <div class="box"><p>Acesse somente os eventos da sua organização.</p>
     ${notice(demo)}
@@ -58,14 +88,30 @@ function dashboard(main,demo,list){
   main.innerHTML=`<section class="wrap page">
     <div class="listHead"><h1>Meus eventos</h1><button class="btn outline" id="out">Sair</button></div>
     ${notice(demo)}
-    <div class="actions"><button class="btn navy" id="new">Novo evento</button><button class="btn outline" id="reload">Atualizar</button></div>
+    <div class="actions"><button class="btn navy" id="new">Novo evento</button><button class="btn outline" id="reload">Atualizar</button>
+      ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="error" class="feedback" role="alert"></p>
     <div class="adminList">${list.map(e=>`<article class="box"><h2>${esc(e.title)}</h2>
       <p>${date(e.starts_at)} · ${hour(e.starts_at)}</p>
       <p>${e.confirmed}/${e.capacity} inscritos · ${e.waiting} em espera · ${e.present} presentes</p>
       <button class="textBtn" data-manage="${e.id}">Lista e check-in ${icon('arrow')}</button></article>`).join('')||'<p>Cadastre o primeiro evento da sua organização.</p>'}</div>
     </section>`;
-  $('#out').onclick=()=>login(main,demo);
+  $('#out').onclick=()=>login(main,demo,individual);
+  if(canReadInbox) $('#requests').onclick=async ev=>{
+    const button=ev.currentTarget;
+    button.disabled=true;
+    try {
+      const requests=await api('admin/requests',null,access);
+      if(!button.isConnected)return;
+      main.innerHTML=`<section class="wrap page"><button class="back">${icon('left')} Voltar ao painel</button>
+        <h1>Propostas recebidas</h1><div class="adminList">${requests.map(r=>`<article class="box">
+        <h2>${esc(r.event_type)}</h2><p>${r.size} pessoas · ${date(r.created_at)}</p>
+        <p>${esc(r.name)} · ${esc(r.email)}</p></article>`).join('')||'<p>Nenhuma proposta recebida até agora.</p>'}</div>
+        <p role="alert" id="error" class="feedback"></p></section>`;
+      $('.back').onclick=reload;
+    } catch(error) { if(button.isConnected)$('#error').textContent=error.message; }
+    finally { button.disabled=false; }
+  };
   async function reload(){
     const key=access;
     try {const data=await api('admin/events',null,key);if(access===key && key)dashboard(main,demo,data);}

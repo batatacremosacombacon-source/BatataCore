@@ -17,3 +17,5 @@ revisao-inscricoes.json
 *.pfx
 .DS_Store
 __pycache__/
+dist/
+.vercel/

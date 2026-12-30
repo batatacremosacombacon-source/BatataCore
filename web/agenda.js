@@ -7,7 +7,7 @@ const descriptions={
 };
 const art=e=>e.media==='padrao'?'mascote':e.media;
 const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="/assets/${art(e)}.png" loading="${loading}" alt="">`;
-const time=e=>`<time datetime="${e.starts_at}">${date(e.starts_at,{day:'numeric',month:'short'})} · ${hour(e.starts_at)}</time>`;
+const time=e=>e.showcase?esc(e.category):`<time datetime="${e.starts_at}">${date(e.starts_at,{day:'numeric',month:'short'})} · ${hour(e.starts_at)}</time>`;
 const play=e=>e.sample?`<button type="button" class="play" data-video="${e.media}" aria-label="Ver vídeo de ${esc(e.title)}">${icon('play')} <span>Ver vídeo</span></button>`:'';
 
 export function video(media) {
@@ -35,7 +35,7 @@ function card(e) {
       <p class="when">${time(e)}${e.sample?' · Exemplo':''}</p>
       <h3>${esc(e.title)} ${icon('diagonal')}</h3>
       <p>${icon('pin')} ${esc(e.city)}</p>
-      <p>${icon('ticket')} ${e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
+      <p>${icon('ticket')} ${e.showcase?'Evento ilustrativo':e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
     </div></a></article>`;
 }
 
@@ -54,7 +54,7 @@ export function agenda(main,events,home) {
     </div>`:'<img class="aboutImg" alt="Mascote do BatataCore" src="/assets/mascote.png">'}
     </div></section>`:''}
     <section class="wrap list">
-      <div class="listHead">${home?'<h2>Próximos eventos</h2>':'<h1>Explorar eventos</h1>'}
+      <div class="listHead">${events[0]?.showcase?(home?'<h2>Eventos de exemplo</h2>':'<h1>Eventos de exemplo</h1>'):home?'<h2>Próximos eventos</h2>':'<h1>Explorar eventos</h1>'}
         <label class="search">${icon('search')}<input type="search" placeholder="Buscar evento ou cidade" aria-label="Buscar evento ou cidade"></label>
       </div>
       <div class="filters" role="group" aria-label="Categorias">${cats.map((cat,i)=>`<button data-cat="${i}" aria-pressed="${i===0}">${esc(cat)}</button>`).join('')}</div>
@@ -93,23 +93,26 @@ export function detail(main,e,demo,showTicket) {
       <h1>${esc(e.title)}</h1>
       <p class="lead">${esc(e.description)}</p>
       <ul class="info">
-        <li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>
+        ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}
         <li>${icon('pin')} ${esc(e.venue)} · ${esc(e.city)}</li>
         <li>${icon('clock')} ${e.duration} min ${e.certificate?'· Certificado com presença':''}</li>
         <li>${icon('users')} ${esc(e.organizer)}</li>
       </ul>
       <button class="textBtn" id="share">${icon('share')} Copiar link</button>
     </article>
-    <aside class="box"><h2>${e.available?'Inscrição gratuita':'Lista de espera'}</h2>
+    ${e.showcase?`<aside class="box"><h2>Como seria o seu evento?</h2><p>Esta atividade é fictícia e não recebe inscrições. Veja o vídeo e conte o que você quer organizar.</p>
+      <a href="#organizar" class="btn navy">Planejar meu evento ${icon('arrow')}</a></aside>`:
+    `<aside class="box"><h2>${e.available?'Inscrição gratuita':'Lista de espera'}</h2>
       <p>${e.available?`${e.available} de ${e.capacity} vagas disponíveis.`:'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
       ${notice(demo)}
       <form id="book">${personal()}${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
-    </aside></div></div>`;
+    </aside>`}</div></div>`;
   $('#share').onclick=async ev=>{
     const btn=ev.currentTarget;
     try {await navigator.clipboard.writeText(location.href);btn.textContent='Link copiado';}
     catch {btn.textContent=location.href;}
   };
+  if(e.showcase)return;
   onSubmit($('#book'),async (input,form)=>{
     const ticket=await api('events/'+e.id+'/registrations',{...input,consent:input.consent==='on'});
     if(form.isConnected)showTicket(ticket);
