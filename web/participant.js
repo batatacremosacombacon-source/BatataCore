@@ -1,3 +1,4 @@
+import {theme,travel,calendarButton} from './evento.js';
 import {greet} from './movimento.js';
 import { $, icon, esc, label, cleanCode, notice, date, hour, api, goBack, onSubmit, submit, personal, consent } from './ui.js';
 
@@ -17,16 +18,19 @@ export function ticketPage(main,demo,initial) {
     const title=t.cancelled_at?'Evento cancelado':active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
     $('main details').removeAttribute('open');
     $('#find').reset();
-    pass.innerHTML=`<article class="box pass" tabindex="-1">
+    pass.innerHTML=`<article class="box pass ${theme(t)}" tabindex="-1">
       ${active?'<img class="celebrate" src="/assets/salto.svg" alt="">':''}
       <p class="eyebrow">${title}</p>
       <h2>${esc(t.title)}</h2>
-      <p>${esc(t.name)} · ${date(t.starts_at)} · ${hour(t.starts_at)}</p>
+      <p><strong class="ticketKind">${esc(t.ticket_type||'Geral')}</strong></p>
+      ${t.ticket_detail?`<p>${esc(t.ticket_detail)}</p>`:''}
+      <p>${esc(t.name)} · ${date(t.starts_at)} · ${hour(t.starts_at)} (Brasília)</p>
       <p>${esc(t.venue)} · ${esc(t.city)}</p>
       <p>Organização · ${esc(t.organizer)}</p>
+      ${active?travel(t):''}
       ${notice(demo)}
       ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
-      ${waiting?'<p>Sua vaga ainda não está confirmada. Consulte este código novamente para verificar a fila.</p>':''}
+      ${waiting?`<p>Você está na posição <strong>${t.queue_position}</strong> da fila desta modalidade. Aguarde a confirmação da vaga.</p><button id="recheck" class="textBtn">Atualizar posição ${icon('arrow')}</button>`:''}
       ${active||waiting?`<code>${t.ticket}</code>
        <p>Guarde este código para consultar sua inscrição. ${t.mail?'Confira também sua caixa de entrada e o spam.':'Salve o ingresso agora. Envio por e-mail indisponível no momento.'}</p>
        <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
@@ -45,6 +49,12 @@ export function ticketPage(main,demo,initial) {
     </article>`;
     if(active && !t.checked_at)greet($('.celebrate'),'salto');
     $('#pass article').focus({preventScroll:true});
+    calendarButton(t);
+    if($('#recheck'))$('#recheck').onclick=async ev=>{
+      const button=ev.currentTarget;button.disabled=true;
+      try{const updated=await api('tickets/read',{ticket:t.ticket});if(button.isConnected)display(updated);}
+      catch(err){if(button.isConnected){$('#status').textContent=err.message;button.disabled=false;}}
+    };
     if($('#pdf'))$('#pdf').onclick=async event=>{
       const btn=event.currentTarget,status=$('#status');
       btn.disabled=true;status.textContent='Preparando o ingresso…';

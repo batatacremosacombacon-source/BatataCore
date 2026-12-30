@@ -1,3 +1,6 @@
+import {report,roster} from './metricas.js';
+import {theme} from './evento.js';
+import {editEvent} from './editor.js';
 import { $, all, api, label, submit, esc, date, hour, icon, onSubmit, goBack, notice } from './ui.js';
 
 let access='',stream,frame,individual=false,canReadInbox=false;
@@ -116,8 +119,9 @@ function dashboard(main,demo,list){
     <div class="actions"><button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button><button class="btn outline" id="reload">Atualizar</button>
       ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="delivery" role="status"></p><p id="error" class="feedback" role="alert"></p>
-    <div class="adminList">${list.map(e=>`<article class="box"><p class="eyebrow">${e.cancelled_at?'Cancelado':Date.parse(e.starts_at)>Date.now()?'Na agenda':'Iniciado'} · ${esc(e.category)}</p>
+    <div class="adminList">${list.map(e=>`<article class="box eventBox ${theme(e)}"><p class="eyebrow">${e.cancelled_at?'Cancelado':Date.parse(e.starts_at)>Date.now()?'Na agenda':'Iniciado'} · ${esc(e.category)}</p>
       <h2>${esc(e.title)}</h2><p>${date(e.starts_at)} · ${hour(e.starts_at)} · ${esc(e.city)}</p>
+      <button class="textBtn metricLink" data-report="${e.id}">Ver métricas ${icon('arrow')}</button>
       ${e.cancelled_at?'':`<progress aria-label="Ocupação" max="${e.capacity}" value="${e.confirmed}"></progress>
       <p>${e.confirmed}/${e.capacity} confirmados · ${e.waiting} em espera · ${e.present} presentes</p>
       <div class="actions"><button class="textBtn" data-manage="${e.id}">Lista e check-in ${icon('arrow')}</button>
@@ -173,48 +177,32 @@ function dashboard(main,demo,list){
     try {const data=await api('admin/events',null,key);if(access===key && key)dashboard(main,demo,data);}
     catch(err){if($('#error'))$('#error').textContent=err.message;}
   }
-  $('#reload').onclick=reload;
+  all('[data-report]').forEach(btn=>btn.onclick=()=>report(main,list.find(e=>e.id===btn.dataset.report),access,reload,btn));
+  $('#reload').onclick=reload;window.scrollTo(0,0);
   $('#new').onclick=()=>editor();
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
-  function editor(e){
-    main.innerHTML=`<section class="wrap page narrow"><button class="back">${icon('left')} Voltar ao painel</button><h1>${e?'Editar evento':'Novo evento'}</h1>
-      ${notice(demo)}<form class="box">${label('Título','title','maxlength="90" minlength="3"')}
-      ${label('Categoria','category','maxlength="40"')}${label('Início no horário de Brasília','startsAt','type="datetime-local"')}
-      ${label('Duração em minutos','duration','type="number" min="1" max="1440"')}
-      ${label('Vagas','capacity','type="number" min="1" max="100000"')}
-      ${label('Cidade e estado','city')}${label('Local','venue')}
-      <label>Descrição<textarea name="description" required minlength="15" maxlength="1500"></textarea></label>
-      <label class="consent"><input type="checkbox" name="certificate"> Certificado após check-in</label>
-      <label>Imagem de capa<select name="cover"><option value="comunidade">Festival</option><option value="encontro">Encontro</option><option value="producao">Recepção</option><option value="cafe">Tecnologia</option><option value="design">Criatividade</option><option value="conexao">Palestra</option></select></label>
-      ${submit(e?'Salvar alterações':'Publicar na agenda')}</form><p role="alert" id="error" class="feedback"></p></section>`;
-    $('.back').onclick=reload;
-    if(e){
-      const fields=$('main form').elements;
-      for(const field of ['title','category','duration','capacity','city','venue','description','cover'])fields[field].value=e[field];
-      fields.certificate.checked=e.certificate;
-      fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
-    }
-    onSubmit($('main form'),async(value,form)=>{
-      await api(e?'admin/events/'+e.id+'/edit':'admin/events',{...value,revision:e?.revision,startsAt:value.startsAt+':00-03:00',duration:+value.duration,capacity:+value.capacity,certificate:!!value.certificate},access);
-      if(form.isConnected)await reload();
-    });
-  };
+  function editor(e){editEvent(main,demo,e,access,reload);}
   all('[data-manage]').forEach(btn=>btn.onclick=()=>{
     const e=list.find(r=>r.id===btn.dataset.manage);
     const base='admin/events/'+e.id;
     main.innerHTML=`<section class="wrap page"><button class="back">${icon('left')} Painel</button>
       <h1>${esc(e.title)}</h1>
-      <div class="split"><div><h2>Participantes</h2><div class="roster" id="roster"></div></div>
+      <div class="split"><div><h2>Participantes</h2><div class="fieldPair filtersRoster"><label>Buscar<input id="findPerson" type="search" placeholder="Nome, e-mail ou modalidade"></label><label>Situação<select id="filterState"><option value="">Todas</option><option value="confirmed">Confirmados</option><option value="waiting">Em espera</option><option value="present">Presentes</option><option value="cancelled">Cancelados</option></select></label></div><p id="personCount" role="status"></p><div class="roster" id="roster"></div></div>
       <aside class="box"><h2>Confirmar presença</h2>
       <button class="textBtn" id="scan">${icon('qr')} Ler QR com câmera</button><video muted playsinline hidden id="reader"></video>
       <form>${label('Código do ingresso','ticket','autocomplete="off"')}${submit('Registrar entrada')}</form>
       <p role="status" id="check"></p></aside></div></section>`;
     $('.back').onclick=()=>{stopScan();reload();};
     const target=$('#roster'),video=$('#reader'),scan=$('#scan'),status=$('#check'),form=$('main form');
+    let rows=[];
+    const drawRoster=()=>roster(rows,target,states);
+    $('#findPerson').oninput=drawRoster;
+    $('#filterState').onchange=drawRoster;
+    window.scrollTo(0,0);
     async function refresh(){
       try{
-        const rows=await api(base+'/registrations',null,access);
-        target.innerHTML=rows.map(r=>`<div><strong>${esc(r.name)}</strong> · ${r.checked_at?'Presente':states[r.state]}<p>${esc(r.email)}</p></div>`).join('')||'<p>Nenhuma inscrição recebida.</p>';
+        rows=await api(base+'/registrations',null,access);
+        if(target.isConnected)drawRoster();
       }catch(err){target.textContent=err.message;}
     }
     const stop=()=>{stopScan();video.hidden=true;scan.textContent='Ler QR com câmera';};
@@ -234,7 +222,7 @@ function dashboard(main,demo,list){
     onSubmit(form,async input=>{
       stop();status.textContent='';
       const r=await api(base+'/checkin',input,access);
-      status.textContent='Presença registrada para '+r.name+'.';
+      status.textContent='Presença registrada para '+r.name+' · '+r.ticket_type+'.';
       form.reset();await refresh();
     });
     refresh();

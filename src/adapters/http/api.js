@@ -1,3 +1,4 @@
+import {eventInput} from './banner.js';
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { timingSafeEqual } from 'node:crypto';
@@ -26,8 +27,9 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     res.header('Referrer-Policy','no-referrer');
     res.header('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     if(req.url.startsWith('/api/')) {
+      const publicBanner=/^\/api\/v1\/events\/[a-f0-9-]{36}\/banner(?:\?v=\d+)?$/i.test(req.url);
       res.header('Cache-Control','no-store');
-      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || !['/api/v1/config','/api/v1/events'].includes(req.url))) throw new DomainError(403,'Prévia somente para leitura.');
+      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || (!publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
       if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
     }
@@ -54,7 +56,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.2.0',assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.3.0',assistant:!!assistant}));
   if(mail && !preview){
     api.post('/api/v1/mail/claim',limited,req=>mail.claim(bearer(req),req.body?.limit));
     api.post('/api/v1/mail/finish',limited,req=>mail.finish(bearer(req),req.body?.results));
@@ -62,7 +64,8 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
     async req=>assistant(req.body||{},await service.list()));
   api.get('/api/v1/admin/mail',privateRoute,async()=>({ready:await mail?.status()||false}));
-  api.post('/api/v1/admin/events/:id/edit',privateRoute,req=>service.edit(req.org,req.params.id,req.body||{}));
+  const eventRoute={...privateRoute,bodyLimit:840000};
+  api.post('/api/v1/admin/events/:id/edit',eventRoute,req=>service.edit(req.org,req.params.id,eventInput(req.body)));
   api.post('/api/v1/admin/events/:id/cancel',privateRoute,req=>service.withdraw(req.org,req.params.id,req.body||{}));
   api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage));
   if(auth) {
@@ -78,6 +81,11 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     });
   }
   api.get('/api/v1/events',async()=>service.list());
+  api.get('/api/v1/events/:id/banner',async(req,res)=>{
+    const data=await service.banner(req.params.id);
+    return res.type('image/jpeg').send(Buffer.from(data));
+  });
+  api.get('/api/v1/admin/events/:id/report',privateRoute,req=>service.report(req.org,req.params.id));
   api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
     const ticket=await service.register(req.params.id,req.body||{});
     return res.code(201).send(await present(ticket));
@@ -93,7 +101,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.get('/api/v1/certificates/:code',limited,async req=>service.validate(req.params.code));
   api.post('/api/v1/requests',limited,async(req,res)=>res.code(201).send(await service.request(req.body||{})));
   api.get('/api/v1/admin/events',privateRoute,req=>service.dashboard(req.org));
-  api.post('/api/v1/admin/events',privateRoute,async(req,res)=>res.code(201).send(await service.publish(req.org,req.body||{})));
+  api.post('/api/v1/admin/events',eventRoute,async(req,res)=>res.code(201).send(await service.publish(req.org,eventInput(req.body))));
   api.get('/api/v1/admin/events/:id/registrations',privateRoute,req=>service.participants(req.org,req.params.id));
   api.post('/api/v1/admin/events/:id/checkin',privateRoute,req=>{
     const code=req.body?.ticket;

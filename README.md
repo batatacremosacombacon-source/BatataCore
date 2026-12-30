@@ -1,4 +1,14 @@
-# BatataCore 3.2
+# BatataCore 3.3
+
+## Personalização e modalidades
+
+Em **Painel → Novo evento**, informe a programação e o endereço, escolha uma das seis paletas e confira a prévia. O editor aceita JPG, PNG ou WebP de até 6 MB. O editor pode recortar pelo centro ou manter a arte completa em fundo branco. A imagem 16:9 é convertida para JPEG e regravada pela API sem metadados. A arte só é enviada ao salvar. A capa é pública durante o período de inscrições. Use imagens autorizadas.
+
+Crie de uma a seis modalidades gratuitas. Nome, descrição opcional e vagas são definidos por modalidade. Os detalhes podem indicar um documento a conferir na recepção. O sistema não valida essa condição automaticamente. Cada e-mail só pode ter uma inscrição ativa por evento. As vagas são somadas, as filas são independentes e a posição da fila pode ser consultada com o código. Uma desistência ou um aumento de vagas promove participantes da mesma modalidade por ordem de inscrição. Nomes com inscrições ativas e vagas já ocupadas são protegidos na edição.
+
+O ingresso e a confirmação por e-mail informam a modalidade. **Salvar na agenda** cria um arquivo ICS sem dados pessoais ou código. Importe novamente se o horário mudar. **Ver mapa** abre uma pesquisa pelo endereço informado. No painel, **Ver métricas** exibe o movimento dos últimos 7 ou 30 dias no horário de Brasília. O CSV inclui o histórico por dia e totais por modalidade, sem dados pessoais. A lista de recepção permite filtrar por nome, e-mail, modalidade e situação.
+
+**Testes locais** • Em `npm run test:a11y`, abra [o teste de recorte](http://127.0.0.1:3418/verificar-capa) para validar o tratamento de imagens no navegador sem selecionar arquivos externos.
 
 ## Do painel à portaria
 
@@ -18,7 +28,7 @@ Aplicação para encontrar eventos, reservar uma vaga, controlar presença e emi
 
 O build copia apenas a interface, fontes e leitor de QR para `dist`. A função `api/index.js` recebe `/api/v1/*` e usa o pool transacional do PostgreSQL. Use Node.js 24. As páginas de exemplo são ilustrativas e não aceitam inscrições. A prévia só acessa a configuração e a agenda.
 
-1. Em uma base vazia, crie os papéis `batata_api` e `batata_catalog` com NOINHERIT, sem privilégios administrativos, e execute `db/001.sql` como proprietário. Configure LOGIN com credenciais diferentes no gerenciador de segredos. Não execute `db/demo.sql` no servidor.
+1. Em uma base vazia, crie os papéis `batata_api` e `batata_catalog` com NOINHERIT, sem privilégios administrativos, e execute `db/001.sql` e as migrações de `supabase/migrations` em ordem cronológica como proprietário. Configure LOGIN com credenciais diferentes no gerenciador de segredos. Não execute `db/demo.sql` no servidor.
 2. Configure `BC_DATABASE_URL` como variável sensível separada por ambiente. Use o pool transacional com TLS verificado, o papel batata_api para produção e batata_catalog para a prévia. Configure `BC_DATABASE_CA` com o PEM completo do certificado raiz fornecido pelo Supabase. Configure `BC_SUPABASE_URL`, `BC_SUPABASE_PUBLISHABLE_KEY` e `BC_PUBLIC_ORIGIN` no projeto. A URL de produção deve usar HTTPS sem barra final.
 3. Ative confirmação de e-mail no Supabase Auth e permita o retorno ao painel no domínio da aplicação. A equipe cadastra o e-mail em letras minúsculas em `batata.memberships` com o identificador da organização. Apenas a organização de slug `batatacore` vê as propostas da plataforma.
 4. Use **Painel → Primeiro acesso** e confirme o e-mail. A API valida a conta no Supabase e associa o identificador do usuário ao convite. Para revogar o acesso, altere `enabled` para false. A sessão fica em memória na aba e expira conforme o Supabase Auth.
@@ -65,9 +75,9 @@ A aplicação precisa de um servidor Node.js. Publicar somente a pasta web não 
 5. Configure `BC_ORGANIZERS` como objeto JSON que associa cada slug à sua chave secreta aleatória e exclusiva de pelo menos 32 caracteres. Configure `PUBLIC_ORIGIN` com a origem HTTPS, sem barra final. Defina `PORT` conforme a hospedagem. Inicie com `npm start`.
 6. Teste duas organizações independentes, o acesso pelo celular e a restauração em um ambiente isolado. Confira o fluxo de contato, o texto de privacidade, o suporte ao participante e a gestão de chaves antes de abrir o serviço ao público.
 
-## Operação da versão 3.1
+## Operação das versões 3.1 a 3.3
 
-Instalações novas devem aplicar `db/001.sql` e a migração incremental em `supabase/migrations`. O comando local de migração executa ambos. Em projetos 3.0 existentes, aplique somente a incremental. O site mostra atividades ilustrativas quando não há eventos reais disponíveis.
+O comando local de migração executa a base e os incrementos em ordem. Em projetos existentes, aplique apenas as migrações pendentes antes de atualizar a API. Instalações 3.2 precisam do incremento `batatacore_33`. O site mostra atividades ilustrativas quando não há eventos reais disponíveis.
 
 O organizador pode recuperar a senha, editar, ampliar a capacidade e cancelar eventos futuros sem presenças. A fila mantém a ordem de chegada. A equipe BatataCore acompanha as etapas das propostas e a conversão dos 100 pedidos mais recentes. Os indicadores agregam os eventos da organização, exceto os cancelados.
 

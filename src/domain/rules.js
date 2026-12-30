@@ -34,11 +34,34 @@ export function uuid(input) {
   return input.toLowerCase();
 }
 
+export function options(event){
+  return event.ticket_types?.length?event.ticket_types:[{name:'Geral',capacity:event.capacity,detail:''}];
+}
+
+function ticketTypes(items,capacity){
+  if(items===undefined)return options({capacity});
+  requireThat(Array.isArray(items) && items.length>=1 && items.length<=6,'Crie de uma a seis modalidades.');
+  const names=new Set();
+  const types=items.map(item=>{
+    const name=text(item?.name,'Modalidade',1,32).normalize('NFC').replace(/\s+/g,' ');
+    const key=name.toLocaleLowerCase('pt-BR');
+    requireThat(!names.has(key),'Dê um nome diferente a cada modalidade.');
+    names.add(key);
+    const detail=item.detail?text(item.detail,'Detalhes da modalidade',0,120):'';
+    return {name,capacity:number(item.capacity),detail};
+  });
+  requireThat(types.reduce((sum,t)=>sum+t.capacity,0)===capacity,'A soma das modalidades deve ser igual ao total de vagas.');
+  return types;
+}
+
 export function newEvent(input, now) {
   const date = new Date(input.startsAt);
   requireThat(typeof input.startsAt === 'string' && Number.isFinite(date.getTime()) && date > now,
     'Informe uma data futura.');
+  const theme=input.theme??'solar';
+  requireThat(['solar','oceano','bosque','uva','cereja','noite'].includes(theme),'Paleta inválida.');
   return {
+    theme,banner:input.banner,ticket_types:ticketTypes(input.ticketTypes,input.capacity),
     title:text(input.title,'Título',3,90), category:text(input.category,'Categoria',2,40),
     venue:text(input.venue,'Local'),city:text(input.city,'Cidade'),startsAt:date,
     duration:number(input.duration,1440),capacity:number(input.capacity),
