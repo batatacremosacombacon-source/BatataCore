@@ -17,7 +17,7 @@ export async function message(row,origin){
   const simple=value=>String(value).replace(/[\r\n\t]/g,' ');
   const details=[
     title+' • '+simple(row.title),schedule.format(new Date(row.starts_at))+' (horário de Brasília)',
-    simple(row.venue)+' · '+simple(row.city),'',
+    simple(row.venue)+' · '+simple(row.city),'Modalidade • '+simple(row.ticket_type||'Geral'),'',
     row.state==='cancelled'?'O ingresso perdeu a validade.':
       [active?'Apresente o QR em anexo ou o código na entrada.':'Aguarde a confirmação da vaga antes de comparecer.',
         'Código pessoal '+row.ticket,'Guarde este código em segurança. Consulte ou cancele em '+origin+'/#ingresso'].join('\n'),
@@ -54,7 +54,7 @@ export function mailQueue(db,origin){
         UPDATE batata.outbox q SET attempts=q.attempts+1,lease=gen_random_uuid(),
           available_at=now()+interval '12 minutes'
         FROM batch b WHERE q.id=b.id RETURNING q.*
-      ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
+      ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.ticket_type,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
           FROM claimed q JOIN batata.registrations r ON r.id=q.registration_id
           JOIN batata.events e ON e.id=r.event_id`,[limit]);
       return Promise.all(rows.map(row=>message(row,origin)));

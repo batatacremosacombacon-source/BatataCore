@@ -28,5 +28,18 @@ try{
   const checkins=await Promise.allSettled(Array.from({length:10},()=>service.checkIn('estudio',ev.id,next.ticket)));
   assert.equal(checkins.filter(r=>r.status==='fulfilled').length,1);
   assert.equal(checkins.filter(r=>r.reason?.statusCode===409).length,9);
+  const other=await service.publish('estudio',{title:'Modalidades simultâneas',category:'Oficina',venue:'Teatro',city:'São Paulo',
+    capacity:5,startsAt:new Date(Date.now()+3600000).toISOString(),duration:60,description:'Múltiplas filas simultâneas',
+    ticketTypes:[{name:'Geral',capacity:3},{name:'Estudante',capacity:2}]});
+  const batch=await Promise.all(Array.from({length:40},(_,i)=>service.register(other.id,{
+    name:'Pessoa '+i,email:'p'+i+'@example.org',consent:true,ticketType:i%2?'Geral':'Estudante'
+  })));
+  const seats=batch.filter(t=>t.state==='confirmed');
+  assert.equal(seats.length,5);
+  assert.equal(seats.filter(t=>t.ticket_type==='Estudante').length,2);
+  await Promise.all(seats.map(t=>service.cancel(t.ticket)));
+  const stats=await service.report('estudio',other.id);
+  assert.deepEqual(stats.groups.map(g=>[g.ticket_type,g.confirmed,g.waiting]),[['Estudante',2,16],['Geral',3,14]]);
+  console.log('40 inscrições simultâneas em duas modalidades, cinco desistências e cinco promoções na fila correta.');
   console.log('PostgreSQL',rows[0].version,'· 30 disputas, 3 vagas, 27 em espera, promoção por ordem de chegada, 1 de 10 check-ins aceito.');
 }finally{await db.close();}

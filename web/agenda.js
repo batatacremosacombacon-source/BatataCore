@@ -1,3 +1,4 @@
+import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
 import { $, all, date, hour, icon, esc, link, normalize, goBack, notice, personal, consent, submit, onSubmit, api } from './ui.js';
 
 const descriptions={
@@ -6,7 +7,7 @@ const descriptions={
   cafe:'Café com Código. Um projeto. Muitas mãos. Programe em dupla.'
 };
 const art=e=>e.media==='padrao'?(e.cover||'comunidade'):e.media;
-const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="/assets/${art(e)}.${['comunidade','producao','encontro'].includes(art(e))?'webp':'png'}" loading="${loading}" alt="">`;
+const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="${esc(coverUrl(e))}" loading="${loading}" alt="">`;
 const time=e=>e.showcase?esc(e.category):`<time datetime="${e.starts_at}">${date(e.starts_at,{day:'numeric',month:'short'})} · ${hour(e.starts_at)}</time>`;
 const play=e=>e.sample?`<button type="button" class="play" data-video="${e.media}" aria-label="Ver vídeo de ${esc(e.title)}">${icon('play')} <span>Ver vídeo</span></button>`:'';
 
@@ -60,7 +61,7 @@ function afterList(){
 }
 
 function card(e,saved) {
-  return `<article class="card"><a href="${link(e)}">
+  return `<article class="card ${theme(e)}"><a href="${link(e)}">
     <div class="cardPhoto">${image(e,'lazy')}<span class="badge">${esc(e.category)}</span></div>
     <div class="cardText">
       <p class="when">${e.showcase?'Evento de exemplo':time(e)}</p>
@@ -112,7 +113,7 @@ export function agenda(main,events,home,onlySaved=false) {
   function update(){
     const term=normalize($('.search input').value);
     const city=$('.city select').value;
-    const filtered=events.filter(e=>(!onlySaved||saved.has(e.id))&&(!city||e.city===city)&&(!cat||e.category===cats[cat])&&normalize([e.title,e.city,e.venue,e.category].join(' ')).includes(term));
+    const filtered=events.filter(e=>(!onlySaved||saved.has(e.id))&&(!city||e.city===city)&&(!cat||e.category===cats[cat])&&normalize([e.title,e.city,e.venue,e.category,...types(e).map(t=>t.name)].join(' ')).includes(term));
     $('#cards').innerHTML=filtered.map(e=>card(e,saved)).join('')||`<div class="empty">${onlySaved&&!events.some(e=>saved.has(e.id))?'Use o coração em um evento para salvá-lo neste navegador.':'Nenhum resultado. Tente outra categoria ou cidade.'}</div>`;
     $('#announce').textContent=filtered.length+' evento(s) na agenda.';
     count();
@@ -142,32 +143,45 @@ export function detail(main,e,demo,showTicket) {
     return;
   }
   main.innerHTML=`<div class="wrap page">${goBack('#eventos','Todos os eventos')}
-    <div class="split"><article>
+    <div class="split eventPage ${theme(e)}"><article>
       <div class="detailPhoto">${image(e)}${play(e)}</div>
       <p class="eyebrow">${esc(e.category)} ${e.sample?' · Exemplo':''}</p>
       <h1>${esc(e.title)}</h1>
-      <p class="lead">${esc(e.description)}</p>
+      <p class="lead eventIntro">${esc(e.description)}</p>
       <ul class="info">
         ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}
         <li>${icon('pin')} ${esc(e.venue)} · ${esc(e.city)}</li>
         <li>${icon('clock')} ${e.duration} min ${e.certificate?'· Certificado com presença':''}</li>
         <li>${icon('users')} ${esc(e.organizer)}</li>
       </ul>
+      ${e.showcase?'':travel(e)}
       <button class="textBtn" id="share">${icon('share')} Copiar link</button>
     </article>
     ${e.showcase?`<aside class="box"><h2>Como seria o seu evento?</h2><p>Esta atividade é fictícia e não recebe inscrições. Veja o vídeo e conte o que você quer organizar.</p>
+      <label class="themeDemo">Experimente uma cor para seu evento<select id="tryTheme">${Object.entries(themes).map(([key,name])=>`<option value="${key}" ${key===e.theme?'selected':''}>${name}</option>`).join('')}</select></label>
       <a href="#organizar" class="btn navy">Planejar meu evento ${icon('arrow')}</a></aside>`:
     `<aside class="box"><h2>${e.available?'Inscrição gratuita':'Lista de espera'}</h2>
-      <p>${e.available?`${e.available} de ${e.capacity} vagas disponíveis.`:'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
+      <p>${e.available?`${e.available} de ${e.capacity} ${e.capacity===1?'vaga disponível':'vagas disponíveis'}.`:'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
       ${notice(demo)}
-      <form id="book">${personal()}${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
+      <form id="book"><fieldset class="choices"><legend>Selecione o ingresso</legend>${types(e).map((t,i,items)=>`<label><input required type="radio" name="ticketType" value="${esc(t.name)}" ${i===Math.max(0,items.findIndex(x=>x.available>0))?'checked':''}><span><b>${esc(t.name)}</b>${t.detail?`<span>${esc(t.detail)}</span>`:'' }<strong>${t.available?t.available+(t.available===1?' vaga disponível':' vagas disponíveis'):'Lista de espera'}</strong></span></label>`).join('')}</fieldset><p id="choiceNote" role="status"></p>${personal()}${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
     </aside>`}</div></div>`;
   $('#share').onclick=async ev=>{
     const btn=ev.currentTarget;
     try {await navigator.clipboard.writeText(location.href);btn.textContent='Link copiado';}
     catch {btn.textContent=location.href;}
   };
-  if(e.showcase)return;
+  if(e.showcase){
+    $('#tryTheme').onchange=ev=>$('.eventPage').className='split eventPage '+theme({theme:ev.target.value});
+    return;
+  }
+  calendarButton(e);
+  $('#book').onchange=()=>{
+    const item=types(e).find(t=>t.name===$('#book').elements.ticketType.value);
+    const waiting=!item?.available;
+    $('#choiceNote').textContent=waiting?'Você entrará na fila desta modalidade. Aguarde a confirmação para comparecer.':'';
+    $('#book [type=submit]').innerHTML=(waiting?'Entrar na fila':'Confirmar inscrição')+' '+icon('arrow');
+  };
+  $('#book').onchange();
   onSubmit($('#book'),async (input,form)=>{
     const ticket=await api('events/'+e.id+'/registrations',{...input,consent:input.consent==='on'});
     if(form.isConnected)showTicket(ticket);

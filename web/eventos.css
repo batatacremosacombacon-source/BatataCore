@@ -1,0 +1,97 @@
+.palette{--tone:#994000;--wash:#fff3df;--stripe:#ff952e}
+.oceano{--tone:#124da0;--wash:#eaf4ff;--stripe:#2580e4}
+.bosque{--tone:#085b48;--wash:#e7f9ed;--stripe:#149676}
+.uva{--tone:#5b3398;--wash:#f4edff;--stripe:#915add}
+.cereja{--tone:#a91b46;--wash:#ffedf2;--stripe:#e63a65}
+.noite{--tone:#122650;--wash:#eff1f7;--stripe:#152c5a}
+.contrast .palette{--tone:#000;--wash:#fff;--stripe:#111}
+.palette .eyebrow,.palette .when,.palette .info svg,.palette .travel .textBtn,.palette .metricLink{color:var(--tone)}
+.palette .navy,.report .stats div:first-child{background:var(--tone)}
+.palette .navy:hover{background:var(--ink)}
+.card.palette .badge,.ticketKind{background:var(--wash);color:var(--tone);max-width:66%;overflow-wrap:anywhere}
+.ticketKind{padding:5px 13px;display:inline-block;border-radius:20px;font-size:.94rem}
+.eventPage .detailPhoto,.card.palette .cardPhoto{border-bottom:5px solid var(--stripe);aspect-ratio:16/9}
+.eventPage .box,.pass.palette,.eventBox{border-top:6px solid var(--stripe)}
+.eventPage .detailPhoto .cover{object-position:center}
+.eventIntro{white-space:pre-line}
+.eventPage :is(h1,h2),.card h3,.editor h2,.eventBox h2,.report :is(h1,h3){overflow-wrap:anywhere}
+.eventPage .info li{overflow-wrap:anywhere}
+.eventPage .info svg{flex:none}
+.actions.travel,.adminList .actions{flex-wrap:wrap;gap:14px 22px}
+.travel .textBtn{font-size:.94rem}
+.pass .travel{justify-content:start}
+.palette .themeDemo,.filtersRoster label,.report label{display:grid;gap:6px;font-weight:700}
+.palette .themeDemo{padding:18px;background:var(--wash);border-radius:14px;margin:22px 0;color:var(--tone)}
+.themeDemo select,.filtersRoster select,.report select{border-radius:12px;padding:12px;border:1px solid #949dad;background:#fff;min-width:0;color:var(--ink)}
+.choices,.swatches,.tier{margin:0;padding:0;min-width:0;border:0}
+.choices legend,.swatches legend,.tier legend{font-weight:800;margin-bottom:9px}
+.choices label,.swatches label{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #a5adbc;border-radius:14px;cursor:pointer;transition:background-color .18s}
+.choices label+label{margin-top:10px}
+.choices input,.swatches input{width:19px;height:19px;flex:none;accent-color:var(--tone);margin:0}
+.choices label:has(:checked),.swatches label:has(:checked){background:var(--wash);border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+.choices label>span{display:grid;gap:2px;overflow-wrap:anywhere;min-width:0}
+.choices b{font-size:1.03rem}
+.choices span span{color:var(--muted);font-weight:500}
+.choices strong{font-size:.86rem;color:var(--tone)}
+#choiceNote:empty,#artState:empty{display:none}
+#choiceNote{margin:0;color:var(--tone);font-weight:650}
+.editorGrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+#compose{margin:0;min-width:0;grid-template-columns:minmax(0,1fr);gap:24px}
+#compose .box{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin:0}
+#compose .box p{margin:0}
+#compose .box .eyebrow{margin-bottom:-9px}
+#compose .box .textBtn{margin:0;justify-content:flex-start}
+#compose .box label{min-width:0}
+.fieldPair,.tierRow,.swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tierRow{grid-template-columns:minmax(0,1fr) 110px}
+.swatches{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.swatches label{background:var(--wash);color:var(--tone);padding:11px;gap:7px}
+.fileArea{padding:18px;border-radius:16px;border:1px dashed #95a2ba;background:var(--cream)}
+.fileArea input{background:white;cursor:pointer;font-size:.9rem}
+.fileArea span{font-weight:500;color:var(--muted)}
+.tier{padding:16px;border:1px solid var(--line);border-radius:18px;display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.tier+.tier{margin-top:18px}
+.tier legend{margin:0;padding:0 8px;font-size:.87rem}
+.tier .textBtn{color:#a32742;font-size:.84rem}
+#total{padding:14px 18px;border-radius:14px;background:var(--cream);font-weight:800;color:var(--ink)}
+.proof{position:sticky;top:24px;min-width:0}
+.proof>.eyebrow{margin:0 0 14px}
+#proofCard{padding:0;box-shadow:0 20px 48px #18284912}
+#proofCard>img{aspect-ratio:16/9;object-fit:cover;width:100%;border-bottom:6px solid var(--stripe)}
+#proofCard>div{padding:22px 26px}
+#mockWhen{font-weight:800;color:var(--tone);font-size:.9rem;margin-top:0}
+#mockTypes{border-top:1px dashed var(--line);padding:10px 0 16px}
+#mockTypes p{background:var(--wash);padding:10px 16px;border-radius:12px;margin:6px 0;color:var(--tone);font-size:.88rem}
+#proofCard>div>strong{border-radius:36px;background:var(--tone);color:white;display:block;padding:13px;text-align:center}
+#peek,#resume{display:none}
+.eventBox .metricLink{margin:15px 0}
+.eventBox progress,.report progress{width:100%;accent-color:var(--tone)}
+.report .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1160px){.report .stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:680px){.report .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.report .stats div{padding:clamp(10px,1.35vw,20px);overflow-wrap:anywhere}
+.report label{max-width:235px;margin:20px 0}
+.bars{background:var(--wash);padding:12px;border-radius:14px;margin:14px 0}
+.bars svg{display:block;width:100%;height:160px;fill:var(--tone);stroke:none}
+#numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin-top:12px}
+#numbers p{margin:0;padding:6px 12px;border-radius:8px;background:var(--wash);color:var(--tone)}
+.typeSummary{padding:20px 0;border-top:1px solid var(--line)}
+.filtersRoster{margin:18px 0;font-size:.9rem}
+@media(max-width:1100px){.swatches{grid-template-columns:repeat(2,minmax(0,1fr))}.editor .fieldPair{grid-template-columns:1fr}}
+@media(max-width:850px){
+  .editorGrid{grid-template-columns:minmax(0,1fr)}
+  .proof{position:static}
+  #peek,#resume{display:flex;margin:10px 0}
+  .proof:focus{outline:2px solid var(--ink);outline-offset:4px}
+  .editor .fieldPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .editor .fieldPair,.filtersRoster{grid-template-columns:minmax(0,1fr)}
+  .tierRow{grid-template-columns:minmax(0,1fr) 85px}
+  .swatches label{padding:10px 8px;font-size:.83rem}
+  #compose .box{padding:18px}
+  .tier{padding:12px}
+  .report .stats p{font-size:.81rem}
+  .report .btn{font-size:.9rem;padding:13px 16px}
+}
+@media print{.travel,.pass .travel{display:none}}

@@ -6,7 +6,10 @@ export function answer(question,events,lastId) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
   if (/cancel|desist/.test(q)) return route('Antes do início, abra o ingresso pelo código e escolha Cancelar inscrição. A próxima pessoa da fila recebe a vaga automaticamente. Um ingresso com presença registrada não pode ser cancelado.','#ingresso','Consultar ingresso');
-  if (/espera|fila|lotad/.test(q)) return route('Se a turma lotar, entre na lista de espera. Assim que surgir uma vaga, a primeira inscrição da fila será confirmada. Guarde o código para acompanhar pelo site.','#ingresso','Consultar situação');
+  if (/modalidade|tipo de ingresso|categorias de ingresso/.test(q))return route('Cada modalidade tem vagas e fila próprias. Escolha uma na página do evento e confira o que levar. O nome da modalidade também aparece no PDF.','#eventos','Ver eventos');
+  if (/calendario|salvar na agenda|adicionar na agenda/.test(q))return route('Abra o evento ou seu ingresso confirmado e use Salvar na agenda. Abra o arquivo .ics no seu calendário.','#ingresso','Meu ingresso');
+  if (/banner|paleta|personaliza/.test(q))return route('No painel, abra Novo evento ou Editar. Escolha uma cor, envie uma imagem de até 6 MB e confira o recorte na prévia antes de publicar.','#painel','Abrir painel');
+  if (/espera|fila|lotad/.test(q)) return route('Se a turma lotar, entre na lista de espera. Assim que surgir uma vaga, a primeira inscrição da fila daquela modalidade será confirmada. Guarde o código para acompanhar pelo site.','#ingresso','Consultar situação');
   if (/valid|autentic/.test(q)) return route('Digite o código impresso no certificado para conferir evento e carga horária.','#validar','Validar certificado');
   if (/certif|carga hor/.test(q)) return route('Quando o evento oferece certificado, ele aparece no ingresso depois que a equipe confirma sua presença. Use Imprimir para salvar em PDF.','#ingresso','Abrir meu ingresso');
   if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar uma atividade, descreva a turma e peça uma proposta.','#organizar','Organizar evento');

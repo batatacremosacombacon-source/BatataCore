@@ -54,13 +54,17 @@ export async function ticketPDF(row){
     }
     chunks.forEach((s,i)=>put(s,34,top+i*size*1.17,size,font));
   };
+  const accents={oceano:rgb(.02,.33,.69),bosque:rgb(.03,.42,.32),uva:rgb(.40,.22,.68),
+    cereja:rgb(.69,.1,.28),noite:navy,solar:orange};
+  const accent=accents[row.theme]||orange;
   rect(0,0,W,H,cream);
   rect(15,15,390,708,white);
-  rect(15,15,390,5,orange);
+  rect(15,15,390,5,accent);
   page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
   put(row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
   rule(88);
-  put('EVENTO',34,102,9,bold,gray);
+  fit('INGRESSO  /  '+(row.ticket_type||'Geral'),99,10,1);
+  rect(26,98,3,13,accent);
   fit(row.title,117,25);
   put('PARTICIPANTE',34,183,9,bold,gray);
   fit(row.name,197,16);
