@@ -8,7 +8,7 @@ const samples={
   attendance:['registrar a entrada de pessoas','como recepcionar a turma','ler o ingresso na porta','scanner de check in','marcar presença na recepção','conferir qr dos alunos'],
   saved:['favoritar','guardar eventos para depois','onde vejo meus favoritos','salvar uma atividade','o que faz o coracao'],
   delivery:['ingresso nao chegou no email','nao recebi o bilhete','mandam o ingresso por email','caixa de entrada vazia','preciso imprimir o ingresso','quanto demora a mensagem'],
-  ticket:['meu qr code','onde fica meu ingresso','perdi o codigo','consultar minha inscricao','como pego o bilhete'],
+  ticket:['baixar ingresso em pdf','salvar bilhete em pdf','meu qr code','onde fica meu ingresso','perdi o codigo','consultar minha inscricao','como pego o bilhete'],
   schedule:['proximos eventos','quais oficinas estao abertas','quero participar de uma palestra','agenda','quando tem encontro','tem vagas na cidade','inscrever na oficina','buscar curso'],
   greeting:['ola','bom dia','boa tarde','boa noite','oi tudo bem','como pode me ajudar']
 };

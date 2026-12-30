@@ -54,7 +54,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.1.0',assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.2.0',assistant:!!assistant}));
   if(mail && !preview){
     api.post('/api/v1/mail/claim',limited,req=>mail.claim(bearer(req),req.body?.limit));
     api.post('/api/v1/mail/finish',limited,req=>mail.finish(bearer(req),req.body?.results));
@@ -81,6 +81,12 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
     const ticket=await service.register(req.params.id,req.body||{});
     return res.code(201).send(await present(ticket));
+  });
+  api.post('/api/v1/tickets/pdf',limited,async(req,reply)=>{
+    const ticket=await service.ticket(req.body?.ticket);
+    const {ticketPDF}=await import('../pdf/ticket.js');
+    const bytes=await ticketPDF(ticket);
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="Ingresso-BatataCore.pdf"').send(bytes);
   });
   api.post('/api/v1/tickets/read',limited,async req=>present(await service.ticket(req.body?.ticket)));
   api.post('/api/v1/tickets/cancel',limited,async req=>present(await service.cancel(req.body?.ticket)));

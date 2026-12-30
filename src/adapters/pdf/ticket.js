@@ -1,0 +1,85 @@
+import {readFile} from 'node:fs/promises';
+import {PDFDocument,rgb} from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import QRCode from 'qrcode';
+import {requireThat} from '../../domain/rules.js';
+
+const navy=rgb(.03,.12,.28),orange=rgb(.95,.4,.07),cream=rgb(1,.974,.915);
+const white=rgb(1,1,1),gray=rgb(.25,.32,.43),green=rgb(.01,.37,.28);
+const clock=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
+const calendar=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'long',year:'numeric'});
+const asset=name=>readFile(new URL('./'+name,import.meta.url));
+let resources;
+export async function ticketPDF(row){
+  requireThat(row.state==='confirmed' && !row.cancelled_at,'Só é possível baixar ingressos confirmados.',409);
+  const doc=await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setTitle('Ingresso • BatataCore');
+  doc.setAuthor('BatataCore');
+  doc.setLanguage('pt-BR');
+  resources??=Promise.all([asset('nunito-400.ttf'),asset('nunito-800.ttf'),asset('marca.png')]);
+  const [regularBytes,boldBytes,mark]=await resources;
+  const [regular,bold,logo,qr]=await Promise.all([
+    doc.embedFont(regularBytes,{subset:true}),doc.embedFont(boldBytes,{subset:true}),doc.embedPng(mark),
+    QRCode.toBuffer('BC3:'+row.ticket,{width:640,margin:4,errorCorrectionLevel:'M'}).then(buf=>doc.embedPng(buf))
+  ]);
+  const W=420,H=738;
+  const page=doc.addPage([W,H]);
+  const rect=(x,top,width,height,color)=>page.drawRectangle({x,y:H-top-height,width,height,color});
+  const put=(value,x,top,size,font=regular,color=navy)=>{
+    page.drawText(value,{x,y:H-top-size,size,font,color});
+  };
+  const center=(value,top,size,font=regular,color=navy)=>put(value,(W-font.widthOfTextAtSize(value,size))/2,top,size,font,color);
+  const rule=top=>rect(34,top,352,.7,rgb(.84,.86,.89));
+  // Reduzir antes de quebrar palavras longas, sempre dentro da mesma página.
+  const fit=(value,top,initial,lines=2,font=bold)=>{
+    const clean=String(value).normalize('NFC').replace(/[\x00-\x1f\x7f]/g,' ').trim();
+    const supported=new Set(font.getCharacterSet());
+    const text=[...clean].map(s=>supported.has(s.codePointAt(0))?s:'?').join('');
+    let chunks=[],size=initial;
+    for(;size>=6;size-=.5){
+      chunks=[];let line='';
+      for(const word of text.split(/\s+/)){
+        const next=line?line+' '+word:word;
+        if(font.widthOfTextAtSize(next,size)<=351){line=next;continue;}
+        if(line)chunks.push(line);
+        line='';
+        for(const c of word){
+          if(font.widthOfTextAtSize(line+c,size)>351){chunks.push(line);line='';}
+          line+=c;
+        }
+      }
+      if(line)chunks.push(line);
+      if(chunks.length<=lines)break;
+    }
+    chunks.forEach((s,i)=>put(s,34,top+i*size*1.17,size,font));
+  };
+  rect(0,0,W,H,cream);
+  rect(15,15,390,708,white);
+  rect(15,15,390,5,orange);
+  page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
+  put(row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
+  rule(88);
+  put('EVENTO',34,102,9,bold,gray);
+  fit(row.title,117,25);
+  put('PARTICIPANTE',34,183,9,bold,gray);
+  fit(row.name,197,16);
+  rule(241);
+  put('DATA E HORA  /  BRASÍLIA',34,252,9,bold,gray);
+  const start=new Date(row.starts_at);
+  fit(calendar.format(start)+'  •  '+clock.format(start)+'  •  '+row.duration+' min',266,14,1);
+  put('LOCAL',34,298,9,bold,gray);
+  fit(row.venue,312,14);
+  fit(row.city,349,12,2,regular);
+  put('ORGANIZAÇÃO',34,382,9,bold,gray);
+  fit(row.organizer,395,12,2,regular);
+  for(let x=16;x<403;x+=9)rect(x,434,4,1,gray);
+  for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
+  center(row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
+  page.drawImage(qr,{x:128,y:H-630,width:164,height:164});
+  center('CÓDIGO PESSOAL',632,9,bold,gray);
+  center(row.ticket,648,12,bold);
+  center('Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
+  center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
+  return Buffer.from(await doc.save());
+}

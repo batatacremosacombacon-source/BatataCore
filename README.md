@@ -1,4 +1,16 @@
-# BatataCore 3
+# BatataCore 3.2
+
+## Do painel à portaria
+
+Entre em **Painel → Primeiro acesso** com o e-mail convidado e confirme o cadastro. Em **Novo evento**, confira o horário de Brasília, o local, a capacidade, a capa e a opção de certificado. **Publicar na agenda** abre as inscrições gratuitas imediatamente. Compartilhe o link da página do evento.
+
+A inscrição confirmada libera o botão **Baixar ingresso em PDF**. O código pessoal permite consultar o ingresso em **Meu ingresso**. A fila de espera só libera o PDF quando a vaga é confirmada. O QR contém o mesmo código com o prefixo `BC3:`. Mantenha o arquivo privado. Na recepção, use a câmera ou digite o código no painel conectado à internet. A API verifica cancelamentos e recusa presença duplicada.
+
+A confirmação por e-mail envia o código e o QR quando há vaga. O PDF é gerado sob demanda por `POST /api/v1/tickets/pdf`, sem gravar arquivos no servidor. Para testar sem abrir inscrições reais, use `npm run demo` com dados fictícios. Com o Poppler instalado, defina `BC_RENDER_TEST=1` ao executar `npm test` para renderizar o PDF e usar o QR lido no teste da portaria.
+
+## Marca e movimento
+
+A seção **Sobre** permite baixar as reações em GIF e a marca em SVG. O site respeita a preferência de redução de movimento. Execute `npm run marca` para reconstruir os desenhos vetoriais, animações e recursos do PDF. As fontes Fredoka e Nunito Sans têm suas licenças em `docs` e `src/adapters/pdf`.
 
 Aplicação para encontrar eventos, reservar uma vaga, controlar presença e emitir certificados. A mesma origem HTTP entrega a interface e a API. Interface em português, horários de Brasília e inscrições gratuitas.
 

@@ -3,3 +3,6 @@
 *.ico binary
 *.mp4 binary
 *.woff2 binary
+*.ttf binary
+*.gif binary
+*.webp binary

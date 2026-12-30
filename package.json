@@ -1,13 +1,14 @@
 {
   "name": "batatacore",
   "private": true,
-  "version": "3.1.0",
+  "version": "3.2.0",
   "type": "module",
   "engines": {
     "node": "24.x"
   },
   "scripts": {
     "build": "node tools/build.mjs",
+    "marca": "node tools/marca.mjs",
     "start": "node src/server.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "migrate": "node db/migrate.js",
@@ -21,14 +22,22 @@
     "@fastify/static": "^11.0.0",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@vercel/oidc": "^6.0.9",
     "fastify": "^5.12.10",
     "jsqr": "^1.4.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@fontsource/fredoka": "^6.0.1",
+    "@fontsource/nunito-sans": "^6.0.2",
+    "@resvg/resvg-js": "^2.6.2",
     "axe-core": "^4.14.1",
-    "pngjs": "^7.0.0"
+    "fontkit": "^3.1.1",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0",
+    "wawoff2": "^2.0.1"
   }
 }

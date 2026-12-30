@@ -1,3 +1,4 @@
+import {greet} from './movimento.js';
 import { $, icon, esc, label, cleanCode, notice, date, hour, api, goBack, onSubmit, submit, personal, consent } from './ui.js';
 
 export function ticketPage(main,demo,initial) {
@@ -17,17 +18,20 @@ export function ticketPage(main,demo,initial) {
     $('main details').removeAttribute('open');
     $('#find').reset();
     pass.innerHTML=`<article class="box pass" tabindex="-1">
+      ${active?'<img class="celebrate" src="/assets/salto.svg" alt="">':''}
       <p class="eyebrow">${title}</p>
       <h2>${esc(t.title)}</h2>
       <p>${esc(t.name)} · ${date(t.starts_at)} · ${hour(t.starts_at)}</p>
       <p>${esc(t.venue)} · ${esc(t.city)}</p>
+      <p>Organização · ${esc(t.organizer)}</p>
       ${notice(demo)}
       ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
       ${waiting?'<p>Sua vaga ainda não está confirmada. Consulte este código novamente para verificar a fila.</p>':''}
       ${active||waiting?`<code>${t.ticket}</code>
        <p>Guarde este código para consultar sua inscrição. ${t.mail?'Confira também sua caixa de entrada e o spam.':'Salve o ingresso agora. Envio por e-mail indisponível no momento.'}</p>
        <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
-       <button class="btn outline" id="print">Salvar ou imprimir</button></div>`:''}
+       ${active?'<button class="btn orange" id="pdf">Baixar ingresso em PDF</button>':''}
+       <button class="btn outline" id="print">Imprimir</button></div>`:''}
       ${t.checked_at?'<p class="success">Presença registrada</p>':''}
       ${t.cert_code?`<section id="certificate"><h2>Certificado de participação</h2>
        <p>${esc(t.organizer)} certifica que <strong>${esc(t.name)}</strong> participou de ${esc(t.title)} em ${date(t.starts_at)}, com carga horária de ${t.duration} minutos.</p>
@@ -39,7 +43,23 @@ export function ticketPage(main,demo,initial) {
         <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
       <p id="status" role="status"></p>
     </article>`;
+    if(active && !t.checked_at)greet($('.celebrate'),'salto');
     $('#pass article').focus({preventScroll:true});
+    if($('#pdf'))$('#pdf').onclick=async event=>{
+      const btn=event.currentTarget,status=$('#status');
+      btn.disabled=true;status.textContent='Preparando o ingresso…';
+      try {
+        const res=await fetch('/api/v1/tickets/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t.ticket})});
+        if(!res.ok)throw Error((await res.json()).error);
+        const url=URL.createObjectURL(await res.blob());
+        const link=document.createElement('a');
+        link.href=url;link.download='Ingresso-BatataCore.pdf';
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        status.textContent='PDF pronto. Confira os downloads do navegador.';
+      } catch(error){status.textContent=error.message||'Falha ao criar o PDF. Tente novamente.';}
+      finally {btn.disabled=false;}
+    };
     if($('#print'))$('#print').onclick=()=>window.print();
     if($('#printCert'))$('#printCert').onclick=()=>{
       document.body.classList.add('onlyCert');window.print();document.body.classList.remove('onlyCert');

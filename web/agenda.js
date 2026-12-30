@@ -38,10 +38,7 @@ function hero(){
       <div class="largePhoto">${photo(gallery[0],'high')}</div>
       <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
       <svg class="scribble" viewBox="0 0 108 90" aria-hidden="true"><path d="M10 45q53-25 44 12Q41 91 32 58T97 13M71 10l28 2-10 25"/></svg>
-      <svg class="sunburst" aria-hidden="true" viewBox="0 0 110 110">
-        <path fill="#ffd15c" stroke="none" d="M55 0 65 16 81 6 83 25 103 25 96 43 110 55 94 65 104 80 84 83 83 103 65 94 55 110 45 94 27 104 26 84 6 81 15 65 0 55 16 45 6 27 26 26 27 6 45 16Z"/>
-        <g transform="rotate(14 55 55)" stroke-width="4"><path d="M32 58q23 32 46 0M45 40v8m18-8v8"/></g>
-      </svg>
+      <a class="sunburst" href="#sobre" aria-label="Conheça a história e o mascote do BatataCore"><img src="/assets/selo.png" alt=""></a>
       <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
         <span id="position" aria-live="polite">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
     </div>
@@ -53,7 +50,7 @@ function afterList(){
     <h2>Da escolha à entrada</h2><div class="guideGrid">
     ${[['search','Escolha um evento','Encontre uma atividade na sua cidade e confira a data e as vagas.'],
       ['ticket','Reserve a sua vaga','Inscreva-se gratuitamente. Se a turma lotar, acompanhe a lista de espera pelo código.'],
-      ['qr','Mostre o seu QR Code','Apresente o ingresso na recepção. Se houver certificado, ele fica disponível após o check-in.']]
+      ['qr','Mostre o seu QR Code','Baixe o PDF ou mostre o QR no celular. O certificado, quando oferecido, sai após o check-in.']]
       .map(([art,title,lead])=>`<article><span>${icon(art)}</span><h3>${title}</h3><p>${lead}</p></article>`).join('')}
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
     <section class="hostBanner"><div>${photo(gallery[2],'low')}</div><article>

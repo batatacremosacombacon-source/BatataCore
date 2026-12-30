@@ -1,3 +1,4 @@
+import {greet} from './movimento.js';
 import { icon, $, all, api, goBack } from './ui.js';
 import { examples } from './exemplos.js';
 import { agenda, detail, video } from './agenda.js';
@@ -50,7 +51,29 @@ function about(){
       <p>A primeira pergunta era simples. Como ajudar alguém a encontrar a atividade certa e garantir uma vaga? Ao acompanhar o caminho de quem organiza, o projeto passou a incluir a recepção, a lista de presença e os certificados.</p>
       <p>O mascote acompanha essa história desde as primeiras páginas. Hoje ele também abre o assistente, que consulta a agenda e explica cada etapa da inscrição.</p>
       <div class="actions"><a href="#eventos" class="btn orange">Ver eventos ${icon('arrow')}</a><a class="textBtn" href="#organizar">Organizar evento</a></div>
-    </article><img class="aboutImg" src="/assets/mascote.png" alt="Mascote BatataCore com ingresso e celular"></div></div>`;
+    </article>
+    <div class="mascotArt"><img class="aboutImg" src="/assets/festa.png" alt="O mascote, uma batata com creme e bacon, pula, pisca e mostra seu ingresso."></div></div>
+    <section class="studio" aria-labelledby="mascotTitle">
+      <p class="eyebrow"><span></span>Kit BatataCore</p>
+      <h2 id="mascotTitle">Uma batata, muitas reações.</h2>
+      <p>Escolha uma animação para convidar a turma ou comemorar uma vaga garantida.</p>
+      <div class="reactions">${[
+        ['aceno','Boas-vindas','O mascote acena com a mão'],
+        ['salto','Vaga garantida!','O mascote salta sob uma chuva de confetes'],
+        ['assinatura','Marca animada','O símbolo e o nome do BatataCore']
+      ].map(([name,title,alt])=>`<article>
+        <div><img loading="lazy" src="/assets/${name==='assinatura'?'marca-estatica':name}.svg" alt="${alt}"></div>
+        <h3>${title}</h3><div class="actions">
+          <button class="btn navy" data-motion="${name}">Animar</button>
+          <a class="textBtn" download href="/assets/${name}.gif">Baixar GIF <span class="sr">${title}</span>${icon('down')}</a>
+        </div>
+      </article>`).join('')}</div>
+      <div class="actions"><a class="textBtn" download href="/assets/assinatura.svg">Logo animada em SVG ${icon('down')}</a>
+      <a class="textBtn" download href="/assets/marca-estatica.svg">Logo estática em SVG ${icon('down')}</a></div>
+    </section></div>`;
+  all('[data-motion]').forEach(button=>{
+    button.onclick=()=>greet(button.closest('article').querySelector('img'),button.dataset.motion,button);
+  });
 }
 
 async function show(){
