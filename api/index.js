@@ -9,7 +9,7 @@ let instance;
 async function start(env) {
   const url = env.BC_DATABASE_URL;
   if (!url) throw new Error('Configure a conexão PostgreSQL.');
-  const db = await database({url, serverless:true});
+  const db = await database({url, serverless:true, ca:env.BC_DATABASE_CA});
   const store = postgres(db);
   const preview = env.VERCEL_ENV === 'preview';
   const origin = preview ? 'https://' + env.VERCEL_URL :

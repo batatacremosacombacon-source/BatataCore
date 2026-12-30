@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-export async function database({ url, directory, serverless=false } = {}) {
+export async function database({ url, directory, serverless=false, ca } = {}) {
   if (!url) {
     const { PGlite } = await import('@electric-sql/pglite');
     const db = new PGlite(directory);
@@ -8,7 +8,17 @@ export async function database({ url, directory, serverless=false } = {}) {
     return db;
   }
   const { Pool } = await import('pg');
-  const pool = new Pool({ connectionString: url, max: serverless?2:6, allowExitOnIdle:serverless, idleTimeoutMillis:10000, connectionTimeoutMillis: 8000 });
+  const options={connectionString:url, max:serverless?2:6, allowExitOnIdle:serverless,
+    idleTimeoutMillis:10000, connectionTimeoutMillis:8000};
+  if(serverless) {
+    if(!ca) throw Error('Configure o certificado raiz do PostgreSQL.');
+    const connection=new URL(url);
+    // pg pode substituir as opções TLS se sslmode também vier na URL.
+    for(const param of ['sslmode','ssl','sslcert','sslca','sslrootcert','sslkey']) connection.searchParams.delete(param);
+    options.connectionString=connection.href;
+    options.ssl={ca,rejectUnauthorized:true};
+  }
+  const pool = new Pool(options);
   return {
     query: (sql,args) => pool.query(sql,args),
     close: () => pool.end(),

@@ -5,6 +5,10 @@ import { setupAssistant } from './assistant.js';
 import { login, leavePanel } from './painel.js';
 import { ticketPage, checkCertificate, organize } from './participant.js';
 
+// A confirmação por e-mail pode devolver uma sessão no fragmento. O painel exige login explícito.
+if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
+  history.replaceState(null,'',location.pathname+'#painel');
+}
 const main=$('main');
 const titles={inicio:'Início',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
 let pendingTicket,version=0;
