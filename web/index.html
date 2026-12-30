@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fffaf3">
+  <meta name="description" content="Encontre encontros, palestras e oficinas. Faça sua inscrição e consulte o ingresso no BatataCore.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preload" href="/assets/fonte.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css">
+  <script type="module" src="/app.js"></script>
+  <title>BatataCore · Eventos</title>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header>
+    <div class="wrap bar">
+      <a href="#inicio" class="brand"><img src="/assets/marca.png" alt="BatataCore"></a>
+      <nav id="nav" aria-label="Principal">
+        <a href="#inicio">Início</a>
+        <a href="#eventos">Eventos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#organizar" class="mobile">Organizar evento</a>
+        <a href="#painel" class="mobile">Painel do organizador</a>
+      </nav>
+      <div class="right">
+        <a class="ticketLink" href="#ingresso"><span data-icon="ticket"></span> Meu ingresso</a>
+        <a class="btn navy desktop" href="#organizar">Organizar evento <span data-icon="diagonal"></span></a>
+        <button id="menu" class="mobile icon" aria-label="Menu" aria-controls="nav" aria-expanded="false" data-icon="menu"></button>
+      </div>
+    </div>
+  </header>
+  <main id="conteudo" tabindex="-1">
+    <p class="wrap loading" role="status">Buscando eventos…</p>
+    <noscript>Ative o JavaScript para consultar os eventos e gerenciar seu ingresso.</noscript>
+  </main>
+  <footer><div class="wrap foot">
+    <strong>BatataCore</strong>
+    <a href="#sobre">Nossa história</a>
+    <a href="#validar">Validar certificado</a>
+    <a href="#privacidade">Privacidade</a>
+    <a href="#painel">Painel do organizador</a>
+    <button type="button" id="contrast" aria-pressed="false">Alto contraste</button>
+  </div></footer>
+  <button class="helper" id="help" aria-haspopup="dialog" aria-label="Ajuda com o assistente do BatataCore">
+    <img alt="" src="/assets/assistente.png"><span>Ajuda</span>
+  </button>
+  <dialog id="chat" aria-labelledby="chatTitle">
+    <div class="chatBar"><h2 id="chatTitle">Assistente BatataCore</h2>
+      <button type="button" class="icon" data-close aria-label="Fechar ajuda" data-icon="x"></button>
+    </div>
+    <div id="history" role="log" aria-live="polite" aria-label="Conversa">
+      <p>Oi! Posso consultar a agenda e explicar como funciona o ingresso. Qual é a sua dúvida?</p>
+    </div>
+    <div class="suggestions">
+      <button>Próximos eventos</button><button>Meu QR Code</button><button>Certificado</button><button>Lista de espera</button>
+    </div>
+    <form id="ask"><input name="question" aria-label="Sua pergunta" placeholder="Ex. Tem oficina em BH?" required maxlength="180" autocomplete="off">
+      <button class="btn navy" aria-label="Enviar pergunta" data-icon="send"></button>
+    </form>
+    <small>Respostas automáticas locais. Evite dados pessoais.</small>
+  </dialog>
+  <dialog id="movie" aria-labelledby="movieTitle">
+    <div class="chatBar"><h2 id="movieTitle">Vídeo do evento</h2><button class="icon" data-close aria-label="Fechar vídeo" data-icon="x"></button></div>
+    <video controls playsinline muted preload="none" aria-describedby="transcript"></video>
+    <p id="transcript"></p>
+  </dialog>
+  <div id="announce" class="sr" role="status"></div>
+</body>
+</html>

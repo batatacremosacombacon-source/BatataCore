@@ -1,0 +1,57 @@
+const paths={
+  arrow:'M4 12h16m-7-7 7 7-7 7',
+  down:'M12 4v16m-7-7 7 7 7-7',
+  diagonal:'M5 19 19 5M6 5h13v13',
+  ticket:'M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM15 5v2m0 4v2m0 4v2',
+  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  calendar:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+  play:'M7 4v16l13-8Z', left:'m15 5-7 7 7 7', right:'m9 5 7 7-7 7',
+  send:'m3 3 18 9-18 9 4-9-4-9Zm4 9h14',
+  menu:'M3 6h18M3 12h18M3 18h18', x:'m5 5 14 14M5 19 19 5',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+  check:'m4 12 5 5L20 6', qr:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 15v6h-6',
+  share:'M5 12v9h14v-9M12 16V3m-5 5 5-5 5 5',
+  users:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0m0-16c5 1 5 7 0 8m2 3c2 1 3 3 3 5'
+};
+export const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${paths[name]}" fill="${name==='play'?'currentColor':'none'}"/></svg>`;
+export const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+export const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export const $=sel=>document.querySelector(sel);
+export const all=sel=>[...document.querySelectorAll(sel)];
+export const date=(iso,options={day:'numeric',month:'long',year:'numeric'})=>
+  new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',...options}).replaceAll('.','');
+export const hour=iso=>date(iso,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+export const link=e=>'#evento/'+e.id;
+export const notice=demo=>demo?'<p class="demo">Demonstração local. Use apenas dados fictícios.</p>':'';
+export const goBack=(href='#inicio',label='Início')=>`<a class="back" href="${href}">${icon('left')} ${label}</a>`;
+export const label=(title,name,params='')=>`<label>${title}<input name="${name}" ${params} required></label>`;
+export const personal=()=>label('Nome completo','name','autocomplete="name" minlength="2" maxlength="100"')+label('E-mail','email','autocomplete="email" type="email" maxlength="254"');
+export const consent='<label class="consent"><input type="checkbox" required name="consent"><span>Li o <a href="#privacidade" target="_blank" rel="noopener">aviso de privacidade</a> e autorizo o uso dos dados para este pedido.</span></label>';
+export const alertArea='<p role="alert" class="feedback"></p>';
+export const submit=text=>`<button type="submit" class="btn navy">${text} ${icon('arrow')}</button>${alertArea}`;
+export const cleanCode=s=>s.trim().replace(/^BC3:/i,'');
+export async function api(path,body,token) {
+  const headers={};
+  if(token) headers.Authorization='Bearer '+token;
+  if(body) headers['Content-Type']='application/json';
+  let res;
+  try {res=await fetch('/api/v1/'+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});}
+  catch { throw Error('Conexão indisponível. Tente de novo em instantes.'); }
+  const data=await res.json();
+  if(!res.ok) throw Error(data.error || 'Não foi possível concluir.');
+  return data;
+}
+export function onSubmit(form,action) {
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=form.querySelector('[type=submit]');
+    const status=form.querySelector('.feedback');
+    if(button.disabled)return;
+    button.disabled=true;
+    status.textContent='';
+    try{await action(Object.fromEntries(new FormData(form)),form);}
+    catch(err){status.textContent=err.message;}
+    finally{button.disabled=false;}
+  });
+}

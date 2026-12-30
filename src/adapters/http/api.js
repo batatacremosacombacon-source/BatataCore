@@ -1,0 +1,80 @@
+import Fastify from 'fastify';
+import serve from '@fastify/static';
+import rateLimit from '@fastify/rate-limit';
+import { timingSafeEqual } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import QRCode from 'qrcode';
+import { DomainError, requireThat } from '../../domain/rules.js';
+
+const file = relative => fileURLToPath(new URL('../../../'+relative,import.meta.url));
+function organizerKeys(entries) {
+  const used = new Set();
+  for(const [org,key] of Object.entries(entries)) {
+    if (!/^[a-z0-9-]{2,64}$/.test(org) || typeof key !== 'string' || key.length < 32 || used.has(key))
+      throw new Error('Defina chaves distintas de pelo menos 32 caracteres por organização.');
+    used.add(key);
+  }
+  return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
+}
+
+export async function createApi({service,organizers={},origin,demo=false}) {
+  const api=Fastify({logger:false,bodyLimit:8192});
+  const keys=organizerKeys(organizers);
+  api.addHook('onRequest',async (req,res)=>{
+    res.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
+    res.header('X-Content-Type-Options','nosniff');
+    res.header('Referrer-Policy','no-referrer');
+    res.header('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
+    if(req.url.startsWith('/api/')) {
+      res.header('Cache-Control','no-store');
+      if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
+      if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
+    }
+  });
+  await api.register(rateLimit,{global:false});
+  api.setErrorHandler((err,req,reply)=>{
+    if(err instanceof DomainError) return reply.code(err.statusCode).send({error:err.message});
+    if(err.statusCode===429) return reply.code(429).send({error:'Aguarde um minuto e tente novamente.'});
+    if(err.statusCode>=400 && err.statusCode<500) return reply.code(err.statusCode).send({error:'Confira o formato dos dados.'});
+    console.error('Falha na requisição',req.id,err.code || err.name);
+    reply.code(500).send({error:'Não foi possível concluir. Tente novamente.'});
+  });
+  const limited = {config:{rateLimit:{max:20,timeWindow:'1 minute'}}};
+  const operator = request => {
+    const credentials=Buffer.from((request.headers.authorization||'').replace(/^Bearer /,''));
+    const match=keys.find(([,key])=>key.length===credentials.length && timingSafeEqual(key,credentials));
+    if(!match) throw new DomainError(401,'Chave do organizador inválida.');
+    return match[0];
+  };
+  const privateRoute={config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{req.org=operator(req);}};
+  async function present(row) {
+    const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
+    return {...row,qr};
+  }
+  api.get('/api/v1/config',async()=>({demo}));
+  api.get('/api/v1/events',async()=>service.list());
+  api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
+    const ticket=await service.register(req.params.id,req.body||{});
+    return res.code(201).send(await present(ticket));
+  });
+  api.post('/api/v1/tickets/read',limited,async req=>present(await service.ticket(req.body?.ticket)));
+  api.post('/api/v1/tickets/cancel',limited,async req=>present(await service.cancel(req.body?.ticket)));
+  api.get('/api/v1/certificates/:code',limited,async req=>service.validate(req.params.code));
+  api.post('/api/v1/requests',limited,async(req,res)=>res.code(201).send(await service.request(req.body||{})));
+  api.get('/api/v1/admin/events',privateRoute,req=>service.dashboard(req.org));
+  api.post('/api/v1/admin/events',privateRoute,async(req,res)=>res.code(201).send(await service.publish(req.org,req.body||{})));
+  api.get('/api/v1/admin/events/:id/registrations',privateRoute,req=>service.participants(req.org,req.params.id));
+  api.post('/api/v1/admin/events/:id/checkin',privateRoute,req=>{
+    const code=req.body?.ticket;
+    requireThat(typeof code==='string','Informe o código de ingresso.');
+    return service.checkIn(req.org,req.params.id,code.trim().replace(/^BC3:/i,''));
+  });
+  await api.register(serve,{root:file('web/'),index:'index.html',redirect:false,decorateReply:false});
+  for (const [url,path,mime] of [
+    ['/assets/fonte.woff2','@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','font/woff2'],
+    ['/assets/corpo.woff2','@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2','font/woff2'],
+    ['/assets/leitor.js','jsqr/dist/jsQR.js','application/javascript']
+  ]) api.get(url,async(req,res)=>res.type(mime).send(await readFile(file('node_modules/'+path))));
+  return api;
+}

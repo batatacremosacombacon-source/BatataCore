@@ -1,0 +1,90 @@
+import { $, icon, esc, label, cleanCode, notice, date, hour, api, goBack, onSubmit, submit, personal, consent } from './ui.js';
+
+export function ticketPage(main,demo,initial) {
+  main.innerHTML=`<section class="wrap page narrow">
+    ${goBack()}<h1>Meu ingresso</h1>
+    <div id="pass"></div>
+    <details class="box" ${initial?'':'open'}><summary>Consultar pelo código</summary>
+      <p>Use o código que apareceu no fim da inscrição. Compartilhe somente com a recepção.</p>
+      <form id="find">${label('Código do ingresso','ticket','autocomplete="off" maxlength="50"')}${submit('Consultar')}</form></details>
+    <a class="textBtn" href="#validar">Validar certificado ${icon('arrow')}</a>
+  </section>`;
+  const pass=$('#pass');
+  function display(t) {
+    if(!pass.isConnected)return;
+    const active=t.state==='confirmed',waiting=t.state==='waiting';
+    const title=active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
+    $('main details').removeAttribute('open');
+    $('#find').reset();
+    pass.innerHTML=`<article class="box pass" tabindex="-1">
+      <p class="eyebrow">${title}</p>
+      <h2>${esc(t.title)}</h2>
+      <p>${esc(t.name)} · ${date(t.starts_at)} · ${hour(t.starts_at)}</p>
+      <p>${esc(t.venue)} · ${esc(t.city)}</p>
+      ${notice(demo)}
+      ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
+      ${waiting?'<p>Sua vaga ainda não está confirmada. Consulte este código novamente para verificar a fila.</p>':''}
+      ${active||waiting?`<code>${t.ticket}</code>
+       <p>Guarde este código para consultar sua inscrição. Ele não é enviado por e-mail.</p>
+       <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
+       <button class="btn outline" id="print">Salvar ou imprimir</button></div>`:''}
+      ${t.checked_at?'<p class="success">Presença registrada</p>':''}
+      ${t.cert_code?`<section id="certificate"><h2>Certificado de participação</h2>
+       <p>${esc(t.organizer)} certifica que <strong>${esc(t.name)}</strong> participou de ${esc(t.title)} em ${date(t.starts_at)}, com carga horária de ${t.duration} minutos.</p>
+       ${t.sample?'<strong>Demonstração sem validade oficial</strong>':''}
+       <p>Código de validação</p><code>${t.cert_code}</code><a href="#validar/${t.cert_code}">Verificar autenticidade</a>
+       <button id="printCert" class="btn navy">Imprimir certificado</button></section>`:''}
+      ${(active||waiting)&&!t.checked_at?`<details class="cancel"><summary>Cancelar inscrição</summary>
+        <p>Ao confirmar, você perde sua vaga ou seu lugar na fila.</p>
+        <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
+      <p id="status" role="status"></p>
+    </article>`;
+    $('#pass article').focus({preventScroll:true});
+    if($('#print'))$('#print').onclick=()=>window.print();
+    if($('#printCert'))$('#printCert').onclick=()=>{
+      document.body.classList.add('onlyCert');window.print();document.body.classList.remove('onlyCert');
+    };
+    if($('#copy'))$('#copy').onclick=async()=>{
+      try {await navigator.clipboard.writeText(t.ticket);$('#status').textContent='Código copiado.';}
+      catch {$('#status').textContent='Selecione e copie o código acima.';}
+    };
+    if($('#cancel'))$('#cancel').onclick=async()=>{
+      try { display(await api('tickets/cancel',{ticket:t.ticket})); }
+      catch (e) {$('#status').textContent=e.message;}
+    };
+  }
+  onSubmit($('#find'),async ({ticket})=>display(await api('tickets/read',{ticket:cleanCode(ticket)})));
+  if(initial)display(initial);
+}
+
+export function checkCertificate(main,code) {
+  main.innerHTML=`<section class="wrap narrow page">${goBack()}<h1>Validar certificado</h1>
+    <form class="box">${label('Código de validação','code','maxlength="40"')}${submit('Verificar')}</form>
+    <div id="verified" role="status"></div></section>`;
+  const form=$('main form'),result=$('#verified');
+  onSubmit(form,async({code})=>{
+    result.innerHTML='';
+    const cert=await api('certificates/'+encodeURIComponent(code.trim()));
+    result.innerHTML=`<div class="box"><h2>${cert.sample?'Certificado de exemplo':'Registro localizado'}</h2>
+      <p>${esc(cert.title)} · ${date(cert.starts_at)} · ${cert.duration} minutos</p>
+      <p>${esc(cert.organizer)}</p></div>`;
+  });
+  if(code){form.elements.code.value=code;form.requestSubmit();}
+}
+
+export function organize(main,demo) {
+  main.innerHTML=`<div class="page wrap">${goBack()}
+    <div class="split"><section><p class="eyebrow">Para organizadores</p>
+      <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
+      <ul class="info"><li>${icon('ticket')} Inscrições gratuitas e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
+      <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>
+    </section>
+    <aside class="box"><h2>Planejar um evento</h2>${notice(demo)}
+      <form>${personal()}${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
+      ${label('Participantes previstos','size','type="number" min="1" max="100000"')}
+      ${consent}${submit(demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
+  onSubmit($('main form'),async(input,form)=>{
+    await api('requests',{...input,size:Number(input.size),consent:input.consent==='on'});
+    form.innerHTML=`<p role="status">${demo?'Simulação salva somente neste computador. Nenhum pedido foi enviado à equipe.':'Pedido registrado para análise da equipe.'}</p><a href="#eventos">Explorar eventos</a>`;
+  });
+}

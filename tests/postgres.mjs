@@ -1,0 +1,32 @@
+// Use um PostgreSQL de teste isolado, sem o esquema batata.
+import assert from 'node:assert/strict';
+import {database,migrate} from '../src/adapters/postgres/connection.js';
+import {postgres} from '../src/adapters/postgres/repository.js';
+import {events} from '../src/application/events.js';
+const url=process.env.BC_TEST_DATABASE_URL;
+if(!url || new URL(url).hostname!=='127.0.0.1' || new URL(url).pathname!=='/batatacore_test')
+  throw new Error('Use o banco local descartável batatacore_test.');
+const db=await database({url});
+try{
+  const {rows}=await db.query("SELECT current_setting('server_version') version,to_regnamespace('batata') AS previous");
+  assert.equal(rows[0].previous,null,'Escolha uma base de teste vazia.');
+  await migrate(db,true);
+  const store=postgres(db);
+  const service=events({store,demo:true});
+  const ev=(await service.list())[0];
+  await db.query('UPDATE batata.events SET capacity=3 WHERE id=$1',[ev.id]);
+  const registrations=await Promise.all(Array.from({length:30},(_,i)=>service.register(ev.id,{
+    name:'Pessoa fictícia '+i,email:'teste'+i+'@example.com',consent:true
+  })));
+  const confirmed=registrations.filter(t=>t.state==='confirmed');
+  assert.equal(confirmed.length,3);
+  assert.equal(registrations.filter(t=>t.state==='waiting').length,27);
+  const [next]=await db.query("SELECT ticket FROM batata.registrations WHERE state='waiting' ORDER BY created_at,id LIMIT 1").then(r=>r.rows);
+  await service.cancel(confirmed[0].ticket);
+  assert.equal((await service.ticket(next.ticket)).state,'confirmed');
+  assert.equal((await service.list())[0].available,0);
+  const checkins=await Promise.allSettled(Array.from({length:10},()=>service.checkIn('estudio',ev.id,next.ticket)));
+  assert.equal(checkins.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(checkins.filter(r=>r.reason?.statusCode===409).length,9);
+  console.log('PostgreSQL',rows[0].version,'· 30 disputas, 3 vagas, 27 em espera, promoção por ordem de chegada, 1 de 10 check-ins aceito.');
+}finally{await db.close();}
