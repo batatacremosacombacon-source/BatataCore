@@ -1,3 +1,4 @@
+import {results} from './pesquisa.js';
 import {$,api,date,esc,icon,normalize} from './ui.js';
 import {types,theme,download} from './evento.js';
 
@@ -29,6 +30,7 @@ export async function report(main,event,token,back,button){
       <button class="back">${icon('left')} Voltar ao painel</button>
       <p class="eyebrow">Métricas do evento</p><h1>${esc(event.title)}</h1>
       <div class="stats">${stats.map(([k,v])=>`<div><p>${k}</p><strong>${v}</strong></div>`).join('')}</div>
+      ${results(data)}
       <div class="box"><h2>Ritmo das inscrições</h2>
         <p>Inscrições recebidas por dia em Brasília, incluindo as que foram canceladas depois.</p>
         <label>Período <select id="period"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>

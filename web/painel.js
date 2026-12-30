@@ -1,3 +1,5 @@
+import {studio,orgMark} from './estudio.js';
+import {money} from './precos.js';
 import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
@@ -115,6 +117,7 @@ function dashboard(main,demo,list){
   const editable=e=>!e.cancelled_at && !e.present && Date.parse(e.starts_at)>Date.now();
   main.innerHTML=`<section class="wrap page">
     <div class="listHead"><h1>Meus eventos</h1><button class="btn outline" id="out">Sair</button></div>
+    <div id="orgHead"></div>
     ${notice(demo)}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
     <div class="actions"><button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button><button class="btn outline" id="reload">Atualizar</button>
@@ -132,6 +135,17 @@ function dashboard(main,demo,list){
         <button class="btn outline" data-withdraw="${e.id}">Confirmar cancelamento</button>
         <p role="alert" class="feedback"></p></details>`:''}`}</article>`).join('')||'<p>Cadastre o primeiro evento da sua organização.</p>'}</div>
     </section>`;
+  const orgHead=$('#orgHead');
+  let org;
+  api('admin/space',null,access).then(space=>{
+    if(!orgHead.isConnected)return;
+    org=space;
+    orgHead.className='orgHead '+theme({theme:space.branding.color});
+    orgHead.innerHTML=`${orgMark(space.branding)}<div><p class="eyebrow">Espaço da organização</p>
+      <h2>${esc(space.name)}</h2><p>${esc(space.branding.tagline)}</p></div>
+      <button class="btn navy" id="studio">Personalizar marca e documentos ${icon('arrow')}</button>`;
+    $('#studio').onclick=()=>studio(main,space,access,reload);
+  }).catch(()=>{orgHead.textContent='Não foi possível carregar a marca. Atualize o painel.';});
   const delivery=$('#delivery');
   if(!demo) api('admin/mail',null,access).then(({ready})=>{
     delivery.textContent=(ready?'Envio por e-mail ativo. ':'Envio por e-mail indisponível. ')+list.reduce((n,e)=>n+e.pending,0)+' aviso(s) pendente(s).';
@@ -150,22 +164,42 @@ function dashboard(main,demo,list){
       const requests=await api('admin/requests',null,access);
       if(!button.isConnected)return;
       const stages={nova:'Nova',conversa:'Em conversa',fechada:'Fechada',arquivada:'Arquivada'};
+      const revenue=()=>money(requests.reduce((sum,r)=>sum+(r.stage==='fechada'?r.agreed_cents||0:0),0));
       const count=stage=>requests.filter(r=>r.stage===stage).length;
       main.innerHTML=`<section class="wrap page"><button class="back">${icon('left')} Voltar ao painel</button>
-        <h1>Propostas recebidas</h1><p>Até 100 pedidos mais recentes</p>
+        <h1>Propostas recebidas</h1><p>Até 100 pedidos mais recentes · Valores acordados em propostas fechadas</p>
+        <h2 id="revenue">${revenue()}</h2><p>Total negociado, sem confirmação de pagamento.</p>
         ${metrics([['Pedidos',requests.length],['Novos',count('nova')],['Em conversa',count('conversa')],['Fechados',count('fechada')],['Conversão',pct(count('fechada'),requests.length)]])}
         <div class="adminList">${requests.map(r=>`<article class="box">
         <h2>${esc(r.event_type)}</h2><p>Plano · ${esc(names[r.plan]||names.orientacao)} · ${r.frequency} ${r.frequency===1?'edição':'edições'}</p><p>${r.size} pessoas · ${date(r.created_at)}</p>
         <p>${esc(r.name)} · ${esc(r.email)}</p>
+        <p>Estimativa de lançamento · ${r.estimate_cents==null?'Sob consulta':(r.plan==='parceria'?'a partir de ':'')+money(r.estimate_cents)}</p>
         <form data-proposal="${r.id}"><label>Etapa<select name="stage">${Object.entries(stages).map(([key,label])=>`<option value="${key}" ${r.stage===key?'selected':''}>${label}</option>`).join('')}</select></label>
-        ${submit('Salvar etapa')}</form></article>`).join('')||'<p>Nenhuma proposta recebida até agora.</p>'}</div>
+        <label>Total acordado em reais<input name="amount" type="number" min="0" max="9999999.99" step="0.01" value="${r.agreed_cents==null?'':(r.agreed_cents/100).toFixed(2)}"></label>
+        ${submit('Salvar etapa')}</form>
+        <div data-space="${r.id}" ${r.stage==='fechada'||r.workspace?'':'hidden'}>${r.workspace?'Espaço criado · primeiro acesso pelo e-mail do pedido.':`
+          <details><summary>Criar espaço para esta organização</summary><form data-provision="${r.id}">
+          ${label('Nome público da organização','name','minlength="2" maxlength="80"')}
+          <label class="consent"><input type="checkbox" name="confirm" required>Conferi os dados e autorizo o acesso de ${esc(r.email)} a este novo painel.</label>
+          <p>O responsável deve usar Primeiro acesso no painel. Este passo não envia e-mail.</p>
+          ${submit('Criar espaço e liberar primeiro acesso')}</form></details>`}</div></article>`).join('')||'<p>Nenhuma proposta recebida até agora.</p>'}</div>
         <p role="alert" id="error" class="feedback"></p></section>`;
       $('.back').onclick=reload;
+      all('[data-provision]').forEach(form=>onSubmit(form,async data=>{
+        const id=form.dataset.provision;
+        const result=await api('admin/requests/'+id+'/space',{name:data.name,confirm:data.confirm==='on'},access);
+        if(!form.isConnected)return;
+        requests.find(r=>r.id===id).workspace=result.workspace;
+        form.closest('[data-space]').textContent='Espaço criado. O responsável já pode usar Primeiro acesso no painel.';
+      }));
       all('[data-proposal]').forEach(form=>onSubmit(form,async data=>{
-        await api('admin/requests/'+form.dataset.proposal+'/stage',data,access);
+        const amount=data.amount===''?null:Math.round(Number(data.amount)*100);
+        await api('admin/requests/'+form.dataset.proposal+'/stage',{stage:data.stage,agreed_cents:amount},access);
         if(form.isConnected){
           const item=requests.find(r=>r.id===form.dataset.proposal);
-          item.stage=data.stage;
+          item.stage=data.stage;item.agreed_cents=amount;
+          $('#revenue').textContent=revenue();
+          $('[data-space="'+item.id+'"]').hidden=!item.workspace&&item.stage!=='fechada';
           $('.stats').outerHTML=metrics([['Pedidos',requests.length],['Novos',count('nova')],['Em conversa',count('conversa')],['Fechados',count('fechada')],['Conversão',pct(count('fechada'),requests.length)]]);
           form.querySelector('.feedback').textContent='Etapa salva.';
         }
@@ -182,7 +216,7 @@ function dashboard(main,demo,list){
   $('#reload').onclick=reload;window.scrollTo(0,0);
   $('#new').onclick=()=>editor();
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
-  function editor(e){editEvent(main,demo,e,access,reload);}
+  function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color);}
   all('[data-manage]').forEach(btn=>btn.onclick=()=>{
     const e=list.find(r=>r.id===btn.dataset.manage);
     const base='admin/events/'+e.id;

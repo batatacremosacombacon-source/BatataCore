@@ -12,7 +12,7 @@ export async function message(row,origin){
     qr:(await QRCode.toBuffer('BATATACORE TESTE SEM VALIDADE',{width:320})).toString('base64')
   };
   const active=row.state==='confirmed' && !row.cancelled_at;
-  const title=({promotion:'Sua vaga foi liberada',change:'Alterações no evento',
+  const title=({reminder:'Seu evento está chegando',promotion:'Sua vaga foi liberada',change:'Alterações no evento',
     cancel:'Evento cancelado',withdraw:'Inscrição cancelada'})[row.kind] ||
     (active?'Seu ingresso':'Você entrou na lista de espera');
   const simple=value=>String(value).replace(/[\r\n\t]/g,' ');
@@ -60,6 +60,27 @@ export function mailQueue(db,origin,account){
       ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.ticket_type,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
           FROM claimed q JOIN batata.registrations r ON r.id=q.registration_id
           JOIN batata.events e ON e.id=r.event_id`,[limit-codes.length]);
+      // Prioridade para acessos e avisos. Reservas nas últimas 24 h já recebem a confirmação.
+      const remaining=limit-codes.length-rows.length;
+      if(remaining>0){
+        const due=await db.query(`WITH batch AS (
+          SELECT m.id FROM batata.reminders m JOIN batata.registrations r ON r.id=m.registration_id
+          JOIN batata.events e ON e.id=r.event_id
+          WHERE m.disabled_at IS NULL AND m.sent_at IS NULL AND m.available_at<=now() AND m.attempts<4
+            AND r.state='confirmed' AND r.checked_at IS NULL AND e.published AND NOT e.sample AND e.cancelled_at IS NULL
+            AND e.starts_at>now() AND e.starts_at<=now()+interval '24 hours'
+            AND m.opted_at<=e.starts_at-interval '24 hours'
+            AND NOT EXISTS (SELECT FROM batata.outbox q WHERE q.registration_id=r.id
+              AND (q.sent_at IS NULL OR q.sent_at>now()-interval '2 hours'))
+          ORDER BY e.starts_at,m.id LIMIT $1 FOR UPDATE OF m SKIP LOCKED
+        ), claimed AS (
+          UPDATE batata.reminders m SET attempts=m.attempts+1,lease=gen_random_uuid(),
+            available_at=now()+interval '12 minutes' FROM batch b WHERE m.id=b.id RETURNING m.*
+        ) SELECT m.id,m.lease,'reminder' AS kind,r.email,r.ticket,r.ticket_type,r.state,e.published,
+          e.title,e.venue,e.city,e.starts_at,e.cancelled_at FROM claimed m JOIN batata.registrations r
+          ON r.id=m.registration_id JOIN batata.events e ON r.event_id=e.id`,[remaining]);
+        rows.push(...due.rows);
+      }
       return codes.concat(await Promise.all(rows.map(row=>message(row,origin))));
     },
     async finish(token,results){
@@ -72,8 +93,11 @@ export function mailQueue(db,origin,account){
           const {rows}=await tx.query(`UPDATE batata.outbox SET lease=null,
             sent_at=CASE WHEN $3 THEN now() END, available_at=now()+interval '5 minutes'*attempts
             WHERE id=$1 AND lease=$2 AND sent_at IS NULL RETURNING id`,[uuid(item.id),uuid(item.lease),item.ok]);
-          if(!rows.length && account && await walletStore(tx).finish(item.id,item.lease,item.ok))updated++;
-          updated+=rows.length;
+          if(rows.length || (account && await walletStore(tx).finish(item.id,item.lease,item.ok))){updated++;continue;}
+          const reminders=await tx.query(`UPDATE batata.reminders SET lease=NULL,
+            sent_at=CASE WHEN $3 THEN now() END,available_at=now()+interval '10 minutes'
+            WHERE id=$1 AND lease=$2 AND sent_at IS NULL RETURNING id`,[item.id,item.lease,item.ok]);
+          updated+=reminders.rows.length;
         }
         return {updated};
       });

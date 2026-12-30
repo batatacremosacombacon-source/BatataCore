@@ -50,7 +50,7 @@ const tile=(t,i,cert)=>`<article class="walletTile ${theme(t)}">
   <div><p class="eyebrow">${cert?'Certificado':state(t)}</p><h3>${esc(t.title)}</h3>
   <p>${date(t.starts_at)} · ${hour(t.starts_at)} · ${esc(t.city)}</p>
   <p>${esc(t.ticket_type)} · ${esc(t.organizer)}</p></div>
-  <button class="btn navy" data-open-ticket="${i}">${cert?'Ver certificado':t.state==='waiting'?'Ver posição':archived(t)?'Ver registro':'Abrir ingresso'} ${icon('arrow')}</button></article>`;
+  <button class="btn navy" data-open-ticket="${i}">${cert?'Ver certificado':t.state==='waiting'?'Ver posição':archived(t)?t.checked_at?'Ver e avaliar':'Ver registro':'Abrir ingresso'} ${icon('arrow')}</button></article>`;
 
 export async function walletPage(main,enabled,openTicket,initialTab){
   if(!enabled){

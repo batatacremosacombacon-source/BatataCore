@@ -30,4 +30,7 @@ test('assistente próprio mantém o formato e recalcula a proposta',()=>{
   assert.equal(converse('Como planejar minha primeira oficina para 20 pessoas?',state).links[0].href,'#organizar/oficina-20');
   assert.match(converse('E para 40?',state).text,/8 grupos/);
   assert.equal(converse('Tem oficina em BH?',{}),undefined);
+  const offer=converse('Quanto custa organizar 6 edições?',state);
+  assert.match(offer.text,/234/);assert.equal(offer.links[0].href,'#organizar/serie-6');
+  assert.equal(converse('Valor de 3 datas com apoio',{}).links[0].href,'#organizar/parceria-3');
 });

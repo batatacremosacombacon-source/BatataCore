@@ -1,3 +1,6 @@
+import {priceText} from './precos.js';
+import {orgMark} from './estudio.js';
+import {survey,connectSurvey} from './pesquisa.js';
 import {names} from './planos.js';
 import {burst} from './palco.js';
 import {theme,travel,calendarButton} from './evento.js';
@@ -29,7 +32,8 @@ export function ticketPage(main,demo,initial) {
       ${t.ticket_detail?`<p>${esc(t.ticket_detail)}</p>`:''}
       <p>${esc(t.name)} · ${date(t.starts_at)} · ${hour(t.starts_at)} (Brasília)</p>
       <p>${esc(t.venue)} · ${esc(t.city)}</p>
-      <p>Organização · ${esc(t.organizer)}</p>
+      <div class="orgLine ${theme({theme:t.branding?.color||t.theme})}">${orgMark(t.branding)}<div><b>${esc(t.organizer)}</b>
+      ${t.branding?.note?`<p>${esc(t.branding.note)}</p>`:''}</div></div>
       ${active?travel(t):''}
       ${notice(demo)}
       ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
@@ -39,12 +43,16 @@ export function ticketPage(main,demo,initial) {
        <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
        ${active?'<button class="btn orange" id="pdf">Baixar ingresso em PDF</button>':''}
        <button class="btn outline" id="print">Imprimir</button></div>`:''}
+      ${t.reminder&&(active||waiting)&&!t.checked_at&&Date.parse(t.starts_at)>Date.now()?`<div class="optOut"><p>Lembrete solicitado para as 24 horas antes do evento, se houver confirmação de vaga.</p><button id="stopReminder" class="textBtn">Desativar lembrete</button></div>`:''}
       ${t.checked_at?'<p class="success">Presença registrada</p>':''}
-      ${t.cert_code?`<section id="certificate"><h2>Certificado de participação</h2>
+      ${t.cert_code?`<section id="certificate" class="${theme({theme:t.branding?.color||t.theme})}">${orgMark(t.branding)}<h2>${esc(t.branding?.heading||'Certificado de participação')}</h2>
        <p>${esc(t.organizer)} certifica que <strong>${esc(t.name)}</strong> participou de ${esc(t.title)} em ${date(t.starts_at)}, com carga horária de ${t.duration} minutos.</p>
        ${t.sample?'<strong>Demonstração sem validade oficial</strong>':''}
        <p>Código de validação</p><code>${t.cert_code}</code><a href="#validar/${t.cert_code}">Verificar autenticidade</a>
+       <p>${esc(t.branding?.signature)}</p>
+       <button id="certPdf" class="btn orange">Baixar certificado em PDF</button>
        <button id="printCert" class="btn navy">Imprimir certificado</button></section>`:''}
+      ${survey(t)}
       ${(active||waiting)&&!t.checked_at?`<details class="cancel"><summary>Cancelar inscrição</summary>
         <p>Ao confirmar, você perde sua vaga ou seu lugar na fila.</p>
         <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
@@ -61,15 +69,23 @@ export function ticketPage(main,demo,initial) {
       try{const updated=await api('tickets/read',{ticket:t.ticket});if(button.isConnected)display(updated);}
       catch(err){if(button.isConnected){$('#status').textContent=err.message;button.disabled=false;}}
     };
-    if($('#pdf'))$('#pdf').onclick=async event=>{
+    connectSurvey(t);
+    if($('#stopReminder'))$('#stopReminder').onclick=async ev=>{
+      const b=ev.currentTarget;
+      b.disabled=true;
+      try{await api('tickets/reminder/stop',{ticket:t.ticket});b.parentNode.textContent='Lembrete desativado.';}
+      catch(err){b.disabled=false;if(b.isConnected)$('#status').textContent=err.message;}
+    };
+    for(const id of ['pdf','certPdf'])if($('#'+id))$('#'+id).onclick=async event=>{
+      const cert=id==='certPdf';
       const btn=event.currentTarget,status=$('#status');
-      btn.disabled=true;status.textContent='Preparando o ingresso…';
+      btn.disabled=true;status.textContent='Preparando o PDF…';
       try {
-        const res=await fetch('/api/v1/tickets/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t.ticket})});
+        const res=await fetch('/api/v1/tickets/'+(cert?'certificate':'pdf'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t.ticket})});
         if(!res.ok)throw Error((await res.json()).error);
         const url=URL.createObjectURL(await res.blob());
         const link=document.createElement('a');
-        link.href=url;link.download='Ingresso-BatataCore.pdf';
+        link.href=url;link.download=(cert?'Certificado':'Ingresso')+'-BatataCore.pdf';
         document.body.append(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         status.textContent='PDF pronto. Confira os downloads do navegador.';
@@ -117,12 +133,13 @@ export function organize(main,demo,plan) {
       <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>
     </section>
     <aside class="box"><h2>Planejar um evento</h2>${notice(demo)}
-      <p>Proposta sob consulta, sem cobrança automática.</p>
+      <p>Você recebe uma proposta antes de fechar. Não há cobrança automática.</p>
       <form>${personal()}
       <label>Plano<select name="plan">${Object.entries(names).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label>
       ${label('Edições previstas no ano','frequency','type="number" min="1" max="365" value="1"')}
       ${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
       ${label('Participantes previstos','size','type="number" min="1" max="100000"')}
+      <div class="estimate35"><strong>Estimativa de lançamento</strong><p id="offerPrice" role="status"></p></div>
       ${consent}${submit(demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
   const preset=/^([a-z]{3,14})-(\d{1,5})$/.exec(plan||'');
   if(preset && Object.hasOwn(names,preset[1])){
@@ -132,7 +149,14 @@ export function organize(main,demo,plan) {
     $('main form').elements.namedItem('type').value=preset[1];
     $('main form').elements.namedItem('size').value=preset[2];
   }
-  onSubmit($('main form'),async(input,form)=>{
+  const requestForm=$('main form');
+  function estimateNow(){
+    const count=Number(requestForm.elements.frequency.value),key=requestForm.elements.plan.value;
+    $('#offerPrice').textContent=priceText(key,count);
+    requestForm.elements.frequency.setCustomValidity(key==='encontro'&&count!==1?'Escolha Série para várias edições ou altere a quantidade para 1.':'');
+  }
+  requestForm.oninput=estimateNow;estimateNow();
+  onSubmit(requestForm,async(input,form)=>{
     await api('requests',{...input,frequency:Number(input.frequency),size:Number(input.size),consent:input.consent==='on'});
     burst(form.querySelector('button'));
     form.innerHTML=`<p role="status">${demo?'Simulação salva somente neste computador. Nenhum pedido foi enviado à equipe.':'Pedido registrado para análise da equipe.'}</p><a href="#eventos">Explorar eventos</a>`;

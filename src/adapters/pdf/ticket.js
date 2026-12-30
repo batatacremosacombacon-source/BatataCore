@@ -56,12 +56,18 @@ export async function ticketPDF(row){
   };
   const accents={oceano:rgb(.02,.33,.69),bosque:rgb(.03,.42,.32),uva:rgb(.40,.22,.68),
     cereja:rgb(.69,.1,.28),noite:navy,solar:orange};
-  const accent=accents[row.theme]||orange;
+  const brand=row.branding||{};
+  const accent=accents[brand.color||row.theme]||orange;
   rect(0,0,W,H,cream);
   rect(15,15,390,708,white);
   rect(15,15,390,5,accent);
   page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
   put(row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
+  if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:215,y:H-73,width:40,height:40});
+  if(brand.layout==='festival'){
+    for(let x=18;x<405;x+=19)page.drawCircle({x,y:H-19,size:4,color:accent});
+    rect(15,30,4,382,accent);
+  }
   rule(88);
   fit('INGRESSO  /  '+(row.ticket_type||'Geral'),99,10,1);
   rect(26,98,3,13,accent);
@@ -84,6 +90,7 @@ export async function ticketPDF(row){
   center('CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,12,bold);
   center('Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
-  center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
+  if(brand.note)fit(brand.note,694,10,1,regular);
+  else center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
   return Buffer.from(await doc.save());
 }

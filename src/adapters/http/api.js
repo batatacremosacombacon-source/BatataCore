@@ -1,4 +1,4 @@
-import {eventInput} from './banner.js';
+import {eventInput,designInput} from './banner.js';
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { timingSafeEqual } from 'node:crypto';
@@ -27,7 +27,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     res.header('Referrer-Policy','no-referrer');
     res.header('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     if(req.url.startsWith('/api/')) {
-      const publicBanner=/^\/api\/v1\/events\/[a-f0-9-]{36}\/banner(?:\?v=\d+)?$/i.test(req.url);
+      const publicBanner=/^\/api\/v1\/logos\/[a-z0-9-]{2,64}(?:\?v=\d+)?$/.test(req.url)||/^\/api\/v1\/events\/[a-f0-9-]{36}\/banner(?:\?v=\d+)?$/i.test(req.url);
       res.header('Cache-Control','no-store');
       if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || (!publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
@@ -56,7 +56,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.4.0',wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.5.0',wallet:!!account,assistant:!!assistant}));
   if(account && !preview){
     const secure=origin?.startsWith('https://')!==false;
     const cookie=secure?'__Host-bcwallet':'bcwallet';
@@ -92,7 +92,16 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const eventRoute={...privateRoute,bodyLimit:840000};
   api.post('/api/v1/admin/events/:id/edit',eventRoute,req=>service.edit(req.org,req.params.id,eventInput(req.body)));
   api.post('/api/v1/admin/events/:id/cancel',privateRoute,req=>service.withdraw(req.org,req.params.id,req.body||{}));
-  api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage));
+  api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage,req.body?.agreed_cents));
+  api.get('/api/v1/admin/space',privateRoute,req=>service.organization(req.org));
+  api.post('/api/v1/admin/space',eventRoute,req=>service.design(req.org,designInput(req.body)));
+  api.post('/api/v1/admin/requests/:id/space',privateRoute,req=>service.provision(req.org,req.params.id,req.body||{}));
+  api.get('/api/v1/logos/:org',async(req,res)=>{
+    const logo=await service.logo(req.params.org);
+    return res.type('image/jpeg').send(Buffer.from(logo.split(',')[1],'base64'));
+  });
+  api.post('/api/v1/tickets/feedback',limited,req=>service.feedback(req.body||{}));
+  api.post('/api/v1/tickets/reminder/stop',limited,req=>service.stopReminder(req.body?.ticket));
   if(auth) {
     const loginLimit={config:{rateLimit:{max:6,timeWindow:'1 minute'}}};
     api.post('/api/v1/recover',loginLimit,req=>auth.recover(req.body||{}));
@@ -120,6 +129,12 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const {ticketPDF}=await import('../pdf/ticket.js');
     const bytes=await ticketPDF(ticket);
     return reply.type('application/pdf').header('Content-Disposition','attachment; filename="Ingresso-BatataCore.pdf"').send(bytes);
+  });
+  api.post('/api/v1/tickets/certificate',limited,async(req,reply)=>{
+    const row=await service.ticket(req.body?.ticket);
+    const {certificatePDF}=await import('../pdf/certificate.js');
+    const bytes=await certificatePDF(row);
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="Certificado-BatataCore.pdf"').send(bytes);
   });
   api.post('/api/v1/tickets/read',limited,async req=>present(await service.ticket(req.body?.ticket)));
   api.post('/api/v1/tickets/cancel',limited,async req=>present(await service.cancel(req.body?.ticket)));
