@@ -17,3 +17,14 @@ export function eventInput(body={}){
     return input;
   }catch{throw new DomainError(400,'Não foi possível processar a capa. Escolha outra imagem.');}
 }
+
+export function designInput(body={}){
+  const logo=body?.logo;
+  if(logo==null)return {...body,logo:null};
+  try{
+    if(typeof logo!=='string'||logo.length>135000||!/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(logo))throw Error();
+    const img=jpeg.decode(Buffer.from(logo.split(',')[1],'base64'),{maxResolutionInMP:.2,maxMemoryUsageInMB:24,tolerantDecoding:false});
+    if(img.width!==img.height||img.width>320||img.width<64)throw Error();
+    return {...body,logo:'data:image/jpeg;base64,'+jpeg.encode(img,87).data.toString('base64')};
+  }catch{throw new DomainError(400,'A marca deve ser uma imagem quadrada válida.');}
+}

@@ -58,8 +58,8 @@ function afterList(){
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
     <section class="hostBanner"><div>${photo(gallery[2],'low')}</div><article>
       <p class="eyebrow"><span></span>Para organizadores</p><h2>Seu evento começa com uma ideia.</h2>
-      <p>Conte o que você está planejando. Vamos preparar juntos as inscrições, a lista de presença e a recepção da turma.</p>
-      <a class="btn orange" href="#organizar">Planejar meu evento ${icon('arrow')}</a></article></section></div>`;
+      <p>Organize uma edição gratuita com inscrições, check-in e certificados. Para várias datas ou apoio da equipe, simule seu orçamento.</p>
+      <div class="actions"><a class="btn orange" href="#planos">Simular preços ${icon('arrow')}</a><a class="textBtn" href="#organizar">Falar com a equipe</a></div></article></section></div>`;
 }
 
 function card(e,saved) {
@@ -164,12 +164,15 @@ export function detail(main,e,demo,showTicket) {
       <div class="detailPhoto">${image(e)}${play(e)}</div>
       <p class="eyebrow">${esc(e.category)} ${e.sample?' · Exemplo':''}</p>
       <h1>${esc(e.title)}</h1>
+      ${!e.showcase?`<div class="orgLine ${theme({theme:e.brand_color||e.theme})}">
+        ${e.has_logo?`<img class="orgMark" alt="" src="/api/v1/logos/${esc(e.org_slug)}?v=${e.brand_revision}">`:''}
+        <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div></div>`:''}
       <p class="lead eventIntro">${esc(e.description)}</p>
       <ul class="info">
         ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}
         <li>${icon('pin')} ${esc(e.venue)} · ${esc(e.city)}</li>
         <li>${icon('clock')} ${e.duration} min ${e.certificate?'· Certificado com presença':''}</li>
-        <li>${icon('users')} ${esc(e.organizer)}</li>
+        ${e.showcase?`<li>${icon('users')} ${esc(e.organizer)}</li>`:''}
       </ul>
       ${e.showcase?'':travel(e)}
       <button class="textBtn" id="share">${icon('share')} Copiar link</button>
@@ -180,7 +183,9 @@ export function detail(main,e,demo,showTicket) {
     `<aside class="box"><h2>${e.available?'Inscrição gratuita':'Lista de espera'}</h2>
       <p>${e.available?`${e.available} de ${e.capacity} ${e.capacity===1?'vaga disponível':'vagas disponíveis'}.`:'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
       ${notice(demo)}
-      <form id="book"><fieldset class="choices"><legend>Selecione o ingresso</legend>${types(e).map((t,i,items)=>`<label><input required type="radio" name="ticketType" value="${esc(t.name)}" ${i===Math.max(0,items.findIndex(x=>x.available>0))?'checked':''}><span><b>${esc(t.name)}</b>${t.detail?`<span>${esc(t.detail)}</span>`:'' }<strong>${t.available?t.available+(t.available===1?' vaga disponível':' vagas disponíveis'):'Lista de espera'}</strong></span></label>`).join('')}</fieldset><p id="choiceNote" role="status"></p>${personal()}${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
+      <form id="book"><fieldset class="choices"><legend>Selecione o ingresso</legend>${types(e).map((t,i,items)=>`<label><input required type="radio" name="ticketType" value="${esc(t.name)}" ${i===Math.max(0,items.findIndex(x=>x.available>0))?'checked':''}><span><b>${esc(t.name)}</b>${t.detail?`<span>${esc(t.detail)}</span>`:'' }<strong>${t.available?t.available+(t.available===1?' vaga disponível':' vagas disponíveis'):'Lista de espera'}</strong></span></label>`).join('')}</fieldset><p id="choiceNote" role="status"></p><p>Inscreva-se sem criar conta. Para recuperar o ingresso, use este e-mail em Minha carteira.</p>${personal()}
+      ${Date.parse(e.starts_at)-Date.now()>86400000?`<label class="consent"><input type="checkbox" name="reminder">Quero receber um lembrete por e-mail nas 24 horas antes do evento, se minha vaga estiver confirmada.</label>`:''}
+      ${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
     </aside>`}</div></div>`;
   $('#share').onclick=async ev=>{
     const btn=ev.currentTarget;
@@ -200,7 +205,7 @@ export function detail(main,e,demo,showTicket) {
   };
   $('#book').onchange();
   onSubmit($('#book'),async (input,form)=>{
-    const ticket=await api('events/'+e.id+'/registrations',{...input,consent:input.consent==='on'});
+    const ticket=await api('events/'+e.id+'/registrations',{...input,reminder:input.reminder==='on',consent:input.consent==='on'});
     if(form.isConnected)showTicket(ticket);
   });
 }

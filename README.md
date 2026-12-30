@@ -1,4 +1,20 @@
-# BatataCore 3.4
+# BatataCore 3.5
+
+## Acesso e atendimento
+
+Quem participa informa nome e e-mail sem criar uma conta. A carteira opcional usa código de uso único. Quem organiza pode pedir uma proposta antes de se cadastrar. O painel de cada organização exige uma conta individual liberada e confirmada.
+
+Na conta da equipe BatataCore, abra **Propostas recebidas**, registre o valor combinado em reais e a etapa. Após conferir o e-mail do responsável, escolha **Fechada → Salvar etapa → Criar espaço para esta organização**. O sistema cria o espaço e libera aquele e-mail sem enviar uma mensagem. Oriente o responsável a usar **Painel → Primeiro acesso**. Cada e-mail pertence a uma única organização. Mudar a etapa comercial depois da ativação mantém o acesso. O total acordado considera as propostas fechadas entre os 100 pedidos mais recentes. Controle pagamentos efetivos separadamente.
+
+## Documentos, lembretes e pesquisa
+
+No painel, **Personalizar marca e documentos** permite editar a marca, a paleta, o modelo e os textos do ingresso e do certificado com prévia ilustrativa. Os dados oficiais de presença e o QR ficam sob o controle do sistema. O modelo dos documentos fica fixo no check-in. O certificado PDF usa o endereço público de validação do BatataCore.
+
+O lembrete é opcional para inscrições com mais de 24 horas de antecedência. O remetente agendado prioriza acessos e alterações, respeita o limite de cada lote e só assume lembretes de vagas confirmadas sem presença, nas últimas 24 horas. Não envia outro aviso nas duas horas seguintes a uma mensagem da inscrição. O participante pode desativá-lo no ingresso antes do envio. Os prazos dependem da disponibilidade e da cota do remetente.
+
+Após o encerramento, quem teve a presença registrada pode abrir o ingresso para avaliar o encontro uma vez. **Ver métricas** mostra médias, intenção de retorno e até 50 comentários, sem trazer nome ou e-mail da inscrição. A resposta continua vinculada ao registro no banco para evitar duplicidade.
+
+Aplique a migração aditiva `batatacore_35` antes de implantar a API em uma instalação da versão 3.4. Confira os cenários de validação em tests/experiencia.test.js.
 
 ## Carteira do participante
 
@@ -8,7 +24,7 @@ Aplique a migração `batatacore_34` antes de publicar a API. O envio usa o mesm
 
 ## Planos para organizadores
 
-Em **Planos**, escolha o número de edições e indique se quer apoio. **Encontro** contempla uma edição. **Série** agrupa a proposta para várias datas com inscrições independentes. **Parceria** prevê uma conversa sobre a operação. O formulário encaminha plano e frequência ao painel comercial. Os valores são definidos por proposta, sem cobrança automática ou assinatura.
+Em **Planos**, escolha o número de edições e indique se quer apoio. **Encontro** contempla uma edição. **Série** agrupa a proposta para várias datas com inscrições independentes. **Parceria** prevê uma conversa sobre a operação. O formulário encaminha plano e frequência ao painel comercial. O simulador e a API usam a mesma tabela em `web/precos.js`. A estimativa fica registrada na solicitação e o valor final é negociado, sem cobrança automática ou assinatura. Consulte [o plano comercial](docs/comercial-35.md).
 
 ## Experiência interativa
 

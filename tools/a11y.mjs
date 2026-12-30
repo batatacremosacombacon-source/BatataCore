@@ -12,7 +12,7 @@ await migrate(db,true);
 const account=wallet(walletStore(db));
 const store=postgres(db),service=events({store,demo:true});
 const origin='http://127.0.0.1:3418';
-const server=await createApi({service,demo:true,origin,account});
+const server=await createApi({service,demo:true,origin,account,organizers:{estudio:'ensaio-local-estudio-35-'.repeat(2)}});
 // Massa descartável em memória. O servidor não tem remetente, conta externa nem conexão de produção.
 const person={name:'Joana Exemplo',email:'joana@example.org',consent:true};
 const [one,two]=await service.list();

@@ -28,7 +28,7 @@ export async function prepare(file,fit=false){
   }finally{bitmap.close();}
 }
 
-export function editEvent(main,demo,e,access,reload){
+export function editEvent(main,demo,e,access,reload,brandColor){
   let custom=e?.has_banner,upload,busy=false;
   main.innerHTML=`<section class="wrap page editor"><button class="back">${icon('left')} Voltar ao painel</button>
     <h1>${e?'Editar evento':'Novo evento'}</h1>${notice(demo)}
@@ -46,7 +46,7 @@ export function editEvent(main,demo,e,access,reload){
         </section>
         <section class="box"><p class="eyebrow">02 · Identidade visual</p><h2>A cara do encontro</h2>
           <fieldset class="swatches"><legend>Cor da página e do ingresso</legend>
-          ${Object.entries(themes).map(([key,title])=>`<label class="palette ${key}"><input type="radio" name="theme" value="${key}" ${(e?.theme||'solar')===key?'checked':''}><span>${title}</span></label>`).join('')}</fieldset>
+          ${Object.entries(themes).map(([key,title])=>`<label class="palette ${key}"><input type="radio" name="theme" value="${key}" ${(e?.theme||brandColor||'solar')===key?'checked':''}><span>${title}</span></label>`).join('')}</fieldset>
           <label>Imagem da coleção<select name="cover">${Object.entries(images).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label>
           <label class="fileArea">Enviar banner personalizado<input id="art" type="file" accept="image/png,image/jpeg,image/webp">
           <span>JPG, PNG ou WebP de até 6 MB. A capa tem proporção 16:9.</span></label>

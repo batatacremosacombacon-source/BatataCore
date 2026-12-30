@@ -1,3 +1,4 @@
+import {priceText} from './precos.js';
 import {normalize} from './ui.js';
 
 // Classificador de intenções por vizinhos mais próximos, com vetores TF-IDF de palavras e trigramas.
@@ -52,6 +53,16 @@ const responses={
 };
 export function converse(question,session){
   const q=normalize(question);
+  const quantity=q.match(/\b(\d{1,3})\s+(?:edicoes|edicao|datas?|eventos?)\b/);
+  if(quantity&&/preco|custa|valor|plano|serie|orcamento|parceria/.test(q)){
+    const n=Number(quantity[1]);
+    if(n>0&&n<=365){
+      const plan=/parceria|apoio/.test(q)?'parceria':n===1&&!/serie/.test(q)?'encontro':'serie';
+      const name={serie:'Série',encontro:'Encontro',parceria:'Parceria'}[plan];
+      return {text:name+' · '+priceText(plan,n)+'. Estimativa sujeita à confirmação da equipe.',links:[{label:'Pedir proposta',href:'#organizar/'+plan+'-'+n}]};
+    }
+  }
+  if(/pesquisa|avaliar|lembrete|preciso de conta|criar conta|estudio|plano|orcamento|preco|valor|certificado/.test(q))return;
   const intent=classify(q);
   const type=q.match(/\b(oficina|palestra|encontro|aula|curso|workshop|festival)\b/)?.[1];
   const n=Number(q.match(/\b\d{1,5}\b/)?.[0]);
