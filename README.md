@@ -77,7 +77,7 @@ A aplicação precisa de um servidor Node.js. Publicar somente a pasta web não 
 
 ## Operação das versões 3.1 a 3.3
 
-O comando local de migração executa a base e os incrementos em ordem. Em projetos existentes, aplique apenas as migrações pendentes antes de atualizar a API. Instalações 3.2 precisam do incremento `batatacore_33`. O site mostra atividades ilustrativas quando não há eventos reais disponíveis.
+O comando local de migração executa a base e os incrementos em ordem. Em projetos existentes, aplique apenas as migrações pendentes antes de atualizar a API. Instalações 3.2 precisam de `batatacore_33` e `batatacore_33_catalog`. O site mostra atividades ilustrativas quando não há eventos reais disponíveis.
 
 O organizador pode recuperar a senha, editar, ampliar a capacidade e cancelar eventos futuros sem presenças. A fila mantém a ordem de chegada. A equipe BatataCore acompanha as etapas das propostas e a conversão dos 100 pedidos mais recentes. Os indicadores agregam os eventos da organização, exceto os cancelados.
 

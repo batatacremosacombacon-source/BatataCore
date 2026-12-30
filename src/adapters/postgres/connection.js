@@ -40,7 +40,8 @@ export async function database({ url, directory, serverless=false, ca } = {}) {
 export async function migrate(db, demo=false) {
   const sql = file => readFile(new URL('../../../db/'+file, import.meta.url),'utf8');
   const schema = await sql('001.sql') + '\n' + await sql('../supabase/migrations/20261230151848_batatacore_31.sql') +
-    '\n' + await sql('../supabase/migrations/20261230223330_batatacore_33.sql');
+    '\n' + await sql('../supabase/migrations/20261230223330_batatacore_33.sql') +
+    '\n' + await sql('../supabase/migrations/20261230223547_batatacore_33_catalog.sql');
   const fixtures = demo ? await sql('demo.sql') : '';
   await db.transaction(async tx => {
     await tx.exec(schema);

@@ -10,7 +10,9 @@ import {calendar} from '../web/evento.js';
 import {reportCSV} from '../web/metricas.js';
 
 const db=await database();
+await db.exec('CREATE ROLE batata_catalog NOLOGIN; CREATE ROLE batata_api NOLOGIN;');
 await migrate(db,true);await migrate(db,true);
+await db.exec('SET ROLE batata_api');
 const service=events({store:postgres(db)});
 const keys={estudio:randomBytes(32).toString('hex'),coletivo:randomBytes(32).toString('hex')};
 const app=await createApi({service,organizers:keys,assets:false});
@@ -63,6 +65,17 @@ test('modalidades distintas, fila por ordem de chegada, lotação e métricas is
   assert.equal(result.groups.reduce((s,g)=>s+g.withdrawals,0),2);
   assert.ok(!JSON.stringify(result).includes('@'));
   assert.ok(!JSON.stringify(result).includes(last.ticket));
+});
+test('a prévia lê vagas por modalidade sem acessar identificação, bilhetes ou gravação',async()=>{
+  await db.exec('RESET ROLE; SET ROLE batata_catalog');
+  try{
+    const entries=await service.list();
+    assert.ok(entries.some(e=>e.ticket_types.length===2));
+    for(const key of ['name','ticket','email','cert_code']){
+      await assert.rejects(db.query('SELECT '+key+' FROM batata.registrations LIMIT 1'),e=>e.code==='42501');
+    }
+    await assert.rejects(db.query("UPDATE batata.events SET capacity=1 WHERE false"),e=>e.code==='42501');
+  }finally{await db.exec('RESET ROLE; SET ROLE batata_api');}
 });
 test('dados inconsistentes são recusados antes da publicação',async()=>{
   for(const changes of [{ticketTypes:[]},{ticketTypes:[make('VIP',1),make('vip',2)]},
