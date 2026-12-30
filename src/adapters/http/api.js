@@ -18,7 +18,7 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,preview=false,mail,assistant}) {
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
   api.addHook('onRequest',async (req,res)=>{
@@ -56,7 +56,32 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.3.0',assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.4.0',wallet:!!account,assistant:!!assistant}));
+  if(account && !preview){
+    const secure=origin?.startsWith('https://')!==false;
+    const cookie=secure?'__Host-bcwallet':'bcwallet';
+    const session=req=>req.headers.cookie?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
+    const setSession=(reply,value)=>reply.header('Set-Cookie',
+      cookie+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(value?28800:0)+(secure?'; Secure':''));
+    const codeLimit={config:{rateLimit:{max:5,timeWindow:'5 minutes'}}};
+    api.get('/api/v1/wallet',limited,req=>account.read(session(req)));
+    api.post('/api/v1/wallet/request',codeLimit,async req=>{
+      requireThat(await mail?.status(),'Envio temporariamente indisponível. Você ainda pode usar o código do ingresso.',503);
+      return account.request(req.body||{});
+    });
+    api.post('/api/v1/wallet/confirm',limited,async(req,reply)=>{
+      const token=await account.confirm(req.body||{});
+      await account.logout(session(req));
+      setSession(reply,token);
+      return {ok:true};
+    });
+    api.post('/api/v1/wallet/logout',limited,async(req,reply)=>{
+      setSession(reply,'');
+      return account.logout(session(req));
+    });
+    api.post('/api/v1/wallet/profile',limited,req=>account.update(session(req),req.body||{}));
+    api.post('/api/v1/wallet/seen',limited,req=>account.seen(session(req)));
+  }
   if(mail && !preview){
     api.post('/api/v1/mail/claim',limited,req=>mail.claim(bearer(req),req.body?.limit));
     api.post('/api/v1/mail/finish',limited,req=>mail.finish(bearer(req),req.body?.results));

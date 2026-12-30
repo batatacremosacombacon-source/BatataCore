@@ -1,3 +1,5 @@
+import {names} from './planos.js';
+import {burst} from './palco.js';
 import {theme,travel,calendarButton} from './evento.js';
 import {greet} from './movimento.js';
 import { $, icon, esc, label, cleanCode, notice, date, hour, api, goBack, onSubmit, submit, personal, consent } from './ui.js';
@@ -5,6 +7,7 @@ import { $, icon, esc, label, cleanCode, notice, date, hour, api, goBack, onSubm
 export function ticketPage(main,demo,initial) {
   main.innerHTML=`<section class="wrap page narrow">
     ${goBack()}<h1>Meu ingresso</h1>
+    <a class="textBtn" href="#carteira">${icon('ticket')} Minha carteira e recuperação por e-mail</a>
     <div id="pass"></div>
     <details class="box" ${initial?'':'open'}><summary>Consultar pelo código</summary>
       <p>Use o código que apareceu no fim da inscrição. Compartilhe somente com a recepção.</p>
@@ -47,7 +50,10 @@ export function ticketPage(main,demo,initial) {
         <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
       <p id="status" role="status"></p>
     </article>`;
-    if(active && !t.checked_at)greet($('.celebrate'),'salto');
+    if(active && !t.checked_at){
+      greet($('.celebrate'),'salto');
+      if(initial===t)requestAnimationFrame(()=>burst($('.celebrate')));
+    }
     $('#pass article').focus({preventScroll:true});
     calendarButton(t);
     if($('#recheck'))$('#recheck').onclick=async ev=>{
@@ -107,19 +113,28 @@ export function organize(main,demo,plan) {
     <div class="split"><section><p class="eyebrow">Para organizadores</p>
       <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
       <ul class="info"><li>${icon('ticket')} Inscrições gratuitas e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
+      <a class="textBtn" href="#planos">Comparar os planos ${icon('arrow')}</a>
       <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>
     </section>
     <aside class="box"><h2>Planejar um evento</h2>${notice(demo)}
-      <form>${personal()}${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
+      <p>Proposta sob consulta, sem cobrança automática.</p>
+      <form>${personal()}
+      <label>Plano<select name="plan">${Object.entries(names).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label>
+      ${label('Edições previstas no ano','frequency','type="number" min="1" max="365" value="1"')}
+      ${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
       ${label('Participantes previstos','size','type="number" min="1" max="100000"')}
       ${consent}${submit(demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
   const preset=/^([a-z]{3,14})-(\d{1,5})$/.exec(plan||'');
-  if(preset){
+  if(preset && Object.hasOwn(names,preset[1])){
+    $('main form').elements.plan.value=preset[1];
+    $('main form').elements.frequency.value=preset[2];
+  }else if(preset){
     $('main form').elements.namedItem('type').value=preset[1];
     $('main form').elements.namedItem('size').value=preset[2];
   }
   onSubmit($('main form'),async(input,form)=>{
-    await api('requests',{...input,size:Number(input.size),consent:input.consent==='on'});
+    await api('requests',{...input,frequency:Number(input.frequency),size:Number(input.size),consent:input.consent==='on'});
+    burst(form.querySelector('button'));
     form.innerHTML=`<p role="status">${demo?'Simulação salva somente neste computador. Nenhum pedido foi enviado à equipe.':'Pedido registrado para análise da equipe.'}</p><a href="#eventos">Explorar eventos</a>`;
   });
 }

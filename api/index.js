@@ -1,3 +1,5 @@
+import {wallet} from '../src/application/wallet.js';
+import {walletStore} from '../src/adapters/postgres/wallet.js';
 import { guide } from '../src/adapters/http/assistant.js';
 import { mailQueue } from '../src/adapters/postgres/mail.js';
 import { database } from '../src/adapters/postgres/connection.js';
@@ -20,7 +22,8 @@ async function start(env) {
     url:env.BC_SUPABASE_URL, key:env.BC_SUPABASE_PUBLISHABLE_KEY,
     store, origin
   });
-  const app = await createApi({service:events({store}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
+  const account=preview?undefined:wallet(walletStore(db));
+  const app = await createApi({account,service:events({store}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin,account), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
   await app.ready();
   return app;
 }

@@ -180,7 +180,7 @@ dialog::backdrop{background:#07173490}
 #ask{gap:8px}
 #ask .btn{padding:12px 16px}
 #chat small{display:block;margin-top:10px;color:var(--muted)}
-@keyframes reveal{from{opacity:.3;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes reveal{from{transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(max-width:1100px){
   .wrap{width:91%}.bar nav{gap:22px;margin:0}.right{gap:18px}.brand{width:157px}
   .feature{aspect-ratio:1.12}.featureInfo{bottom:25px;left:22px;right:113px}
@@ -225,7 +225,7 @@ dialog::backdrop{background:#07173490}
   .feature{aspect-ratio:1}.play span{display:none}.play{width:44px;justify-content:center}
   .intro h1{font-size:2.34rem}
 }
-@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){html:not(.playing) *,html:not(.playing) *::after,html:not(.playing) *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{
   header,footer,.helper,.back,details,.btn,button,#pass~*,.narrow>h1,.pass a{display:none!important}
   body,.box{background:white;box-shadow:none}.pass{text-align:center;break-inside:avoid}

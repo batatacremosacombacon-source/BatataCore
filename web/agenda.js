@@ -1,3 +1,4 @@
+import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
 import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
 import { $, all, date, hour, icon, esc, link, normalize, goBack, notice, personal, consent, submit, onSubmit, api } from './ui.js';
 
@@ -34,21 +35,22 @@ function hero(){
       <p>Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.</p>
       <div class="actions"><a class="btn orange" href="#eventos">Explorar eventos ${icon('arrow')}</a>
         <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
+      <button class="pauseMotion" data-pause>Pausar animações</button>
     </div>
     <div class="gallery" role="region" aria-label="Galeria de experiências">
       <div class="largePhoto">${photo(gallery[0],'high')}</div>
       <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
       <svg class="scribble" viewBox="0 0 108 90" aria-hidden="true"><path d="M10 45q53-25 44 12Q41 91 32 58T97 13M71 10l28 2-10 25"/></svg>
-      <a class="sunburst" href="#sobre" aria-label="Conheça a história e o mascote do BatataCore"><img src="/assets/selo.png" alt=""></a>
+      ${mascot}
       <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
-        <span id="position" aria-live="polite">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
+        <span id="position">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
     </div>
   </div></section>`;
 }
 
 function afterList(){
   return `<div class="wrap"><section id="steps" tabindex="-1"><p class="eyebrow"><span></span>Para participantes</p>
-    <h2>Da escolha à entrada</h2><div class="guideGrid">
+    <h2>Da escolha à entrada</h2>${sample}<div class="guideGrid">
     ${[['search','Escolha um evento','Encontre uma atividade na sua cidade e confira a data e as vagas.'],
       ['ticket','Reserve a sua vaga','Inscreva-se gratuitamente. Se a turma lotar, acompanhe a lista de espera pelo código.'],
       ['qr','Mostre o seu QR Code','Baixe o PDF ou mostre o QR no celular. O certificado, quando oferecido, sai após o check-in.']]
@@ -75,15 +77,29 @@ function card(e,saved) {
 
 function initGallery() {
   let index=0;
-  const advance=step=>{
+  const advance=(step,manual=true)=>{
     index=(index+step+gallery.length)%gallery.length;
-    $('.largePhoto').innerHTML=photo(gallery[index]);
+    const holder=$('.largePhoto'),old=holder.lastElementChild;
+    holder.insertAdjacentHTML('beforeend',photo(gallery[index]));
+    const next=holder.lastElementChild;
+    if(manual)$('#announce').textContent=gallery[index][1];
+    if(document.documentElement.classList.contains('still'))old.remove();
+    else{
+      old.alt='';
+      next.className=step>0?'panLeft':'panRight';
+      const done=()=>old.remove();
+      next.addEventListener('animationend',done,{once:true});
+      next.addEventListener('animationcancel',done,{once:true});
+      setTimeout(done,2400);
+    }
     $('.polaroid').innerHTML=photo(gallery[(index+1)%gallery.length]);
     $('#position').textContent='0'+(index+1)+' / 03';
   };
+  galleryMotion(advance);
+  rehearsal();
   all('[data-shift]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.shift)));
   $('.polaroid').onclick=()=>advance(1);
-  $('#how').onclick=()=>{$('#steps').focus({preventScroll:true});$('#steps').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+  $('#how').onclick=()=>{$('#steps').focus({preventScroll:true});$('#steps').scrollIntoView({behavior:document.documentElement.classList.contains('still')?'instant':'smooth'});};
   let x;
   $('.largePhoto').ontouchstart=e=>{x=e.touches[0].clientX;};
   $('.largePhoto').ontouchend=e=>{const shift=e.changedTouches[0].clientX-x;if(Math.abs(shift)>55)advance(shift<0?1:-1);};
@@ -124,6 +140,7 @@ export function agenda(main,events,home,onlySaved=false) {
     const id=btn.dataset.save;
     if(saved.has(id))saved.delete(id);else saved.add(id);
     btn.setAttribute('aria-pressed',saved.has(id));
+    if(saved.has(id))burst(btn,'heart');
     $('#announce').textContent=saved.has(id)?'Adicionado aos favoritos.':'Removido dos favoritos.';
     try{localStorage.setItem('bc-favorites',JSON.stringify([...saved]));}catch{}
     if(onlySaved){update();$('.savedLink').focus();}else count();
