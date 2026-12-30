@@ -23,7 +23,6 @@ header{border:0}
 .polaroid{position:absolute;bottom:-6%;left:-5%;width:33%;aspect-ratio:1.2;background:white;border:8px solid white;border-bottom-width:19px;transform:rotate(-9deg);transition:transform .4s;box-shadow:0 10px 24px #0c23452e;border-radius:7px;overflow:hidden}
 .polaroid:hover,.polaroid:focus-visible{transform:rotate(-3deg) scale(1.07)}
 .polaroid img{position:absolute;inset:0;object-position:68% center}
-.gallery svg.sunburst{position:absolute;width:19%;height:auto;top:-8%;right:-7%;color:var(--ink);transform:rotate(8deg)}
 .gallery svg.scribble{position:absolute;width:19%;height:auto;bottom:0;left:28%;color:#fff;stroke-width:3.5;transform:rotate(175deg)}
 .photoNav,.findBar,.city,.savedLink,.chatOptions,.chatOptions label{display:flex;align-items:center}
 .photoNav{position:absolute;bottom:6%;right:8%;color:white;background:#102343dc;backdrop-filter:blur(6px);border:1px solid #ffffff7a;border-radius:40px;padding:2px;gap:2px}
@@ -139,3 +138,37 @@ form select{font:inherit;padding:12px;border:1px solid #a5adbc;border-radius:12p
   .brand{width:132px}
 }
 @media(max-width:390px){.right{gap:7px}.brand{width:112px}.bar{gap:6px}.invite .actions{gap:13px}.invite .btn,#how{font-size:.82rem}}
+
+.brand picture,.brand img{display:block;width:100%;height:100%;object-fit:contain}
+.brand img{position:static;transform:none}
+.gallery .sunburst{position:absolute;display:block;width:23%;height:auto;top:-9%;right:-8%;transform:rotate(8deg);border-radius:50%}
+.gallery .sunburst img,.helper img{object-fit:contain;transition:transform .25s cubic-bezier(.17,.9,.4,1.65)}
+.gallery .sunburst img{filter:drop-shadow(0 4px white) drop-shadow(0 -3px white) drop-shadow(0 5px 9px #102a5338)}
+.sunburst:hover img,.helper:hover img,.sunburst:focus-visible img{transform:rotate(-14deg) scale(1.08)}
+#chatTitle{display:flex;align-items:center;gap:12px;font-size:clamp(1rem,4vw,1.28rem)}
+#hello,.celebrate{width:54px;aspect-ratio:1;object-fit:contain;border-radius:50%;background:#fffaf1}
+.celebrate{float:right;width:clamp(62px,14vw,94px);margin:0 0 12px 12px}
+.pass{border-top:5px solid var(--orange);overflow-wrap:anywhere}
+.pass .actions,.studio .actions{flex-wrap:wrap}
+.pass .actions{gap:10px}
+.pass .btn{padding:13px 16px}
+.pass .qr{clear:both}
+.mascotArt{isolation:isolate;position:relative;display:grid;place-items:center}
+.mascotArt:before{content:"";position:absolute;inset:7% 5%;background:#ffe3a5;border-radius:60% 40% 46% 54% / 50% 55% 45% 50%;z-index:-1;transform:rotate(-10deg)}
+.studio{margin-top:clamp(48px,7vw,90px);border-top:1px solid var(--line);padding-top:44px}
+.studio h2{margin:10px 0}
+.reactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-block:30px}
+.reactions article{border:1px solid var(--line);border-radius:24px;overflow:hidden;text-align:center;box-shadow:var(--shadow)}
+.reactions article>div:first-child{background:#fffaf1;display:grid;place-items:center;height:208px;margin-bottom:22px}
+.reactions img{width:88%;height:200px;object-fit:contain}
+.reactions .actions{justify-content:center;margin:16px 10px 24px}
+.reactions .btn{padding:12px 19px;min-width:100px}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes hop{0%,100%{transform:none}30%{transform:translateY(-16px) rotate(-6deg)}65%{transform:translateY(1px) rotate(3deg)}}
+  .aboutImg{animation:hop .78s .42s ease-in-out 2}
+  .reactions article{transition:transform .3s}
+  .reactions article:focus-within,.reactions article:hover{transform:translateY(-5px)}
+}
+@media(max-width:900px){.reactions{grid-template-columns:1fr}.reactions article{max-width:500px;width:100%;margin:auto}}
+@media(max-width:600px){.pass #status{padding-right:42px}}
+@media print{.celebrate{display:none}}

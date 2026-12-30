@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fffaf3">
   <meta name="description" content="Encontre encontros, palestras e oficinas. Faça sua inscrição e consulte o ingresso no BatataCore.">
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="/assets/icone.svg">
   <link rel="preload" href="/assets/fonte.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/experiencia.css">
@@ -16,7 +16,7 @@
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
   <header>
     <div class="wrap bar">
-      <a href="#inicio" class="brand"><img src="/assets/marca.png" alt="BatataCore"></a>
+      <a href="#inicio" class="brand"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/marca-estatica.svg"><img src="/assets/assinatura.svg" alt="BatataCore"></picture></a>
       <nav id="nav" aria-label="Principal">
         <a href="#inicio">Início</a>
         <a href="#eventos">Eventos</a>
@@ -37,7 +37,7 @@
     <noscript>Ative o JavaScript para consultar os eventos e gerenciar seu ingresso.</noscript>
   </main>
   <footer><div class="wrap foot">
-    <strong>BatataCore</strong>
+    <strong><a href="#inicio"><img width="159" height="36" src="/assets/marca-estatica.svg" alt="BatataCore"></a></strong>
     <a href="#sobre">Nossa história</a>
     <a href="#validar">Validar certificado</a>
     <a href="#privacidade">Privacidade</a>
@@ -45,10 +45,10 @@
     <button type="button" id="contrast" aria-pressed="false">Alto contraste</button>
   </div></footer>
   <button class="helper" id="help" aria-haspopup="dialog" aria-label="Ajuda com o assistente do BatataCore">
-    <img alt="" src="/assets/assistente.png"><span>Ajuda</span>
+    <img alt="" src="/assets/selo.png"><span>Ajuda</span>
   </button>
   <dialog id="chat" aria-labelledby="chatTitle">
-    <div class="chatBar"><h2 id="chatTitle">Assistente BatataCore</h2>
+    <div class="chatBar"><h2 id="chatTitle"><img id="hello" src="/assets/aceno.svg" alt="">Assistente BatataCore</h2>
       <button type="button" class="icon" data-close aria-label="Fechar ajuda" data-icon="x"></button>
     </div>
     <div id="history" role="log" aria-live="polite" aria-label="Conversa">

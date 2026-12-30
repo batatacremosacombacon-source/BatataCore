@@ -1,3 +1,4 @@
+import {greet} from './movimento.js';
 import {converse} from './conversa.js';
 import {normalize, date, hour,link,$,api} from './ui.js';
 
@@ -11,7 +12,7 @@ export function answer(question,events,lastId) {
   if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar uma atividade, descreva a turma e peça uma proposta.','#organizar','Organizar evento');
   if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem acesso cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
   if (/painel|leitor|escanear/.test(q))return route('Entre na conta da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
-  if (/qr|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('O QR aparece na inscrição confirmada. Digite o código em Meu ingresso para abri-lo novamente. Se perdeu o código, procure a organização. A busca pública por e-mail fica desativada para proteger seus dados.','#ingresso','Meu ingresso');
+  if (/qr|pdf|baixar|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('Após confirmar a vaga, use Baixar ingresso em PDF para guardar o QR no celular. Para baixar de novo, digite o código em Meu ingresso. Se perdeu o código, procure a organização. A busca pública por e-mail fica desativada para proteger seus dados.','#ingresso','Meu ingresso');
   if (/batata|origem|historia/.test(q))return route('O BatataCore nasceu de um projeto acadêmico para simplificar inscrições em palestras e oficinas.','#sobre','Ler a história');
   const clean=q.replace(/\bbh\b/g,'belo horizonte');
   const words=clean.split(/\W+/).filter(w=>w.length>=3 && !['tem','para','uma','dos','nos','onde','com','que','das','qual','dia','aqui','mais','por'].includes(w));
@@ -42,7 +43,7 @@ export function setupAssistant(){
   let lastId=null,context=[],busy=false,session={},cloud=false;
   api('config').then(cfg=>{cloud=cfg.assistant;}).catch(()=>{});
   $('#clearChat').onclick=()=>{if(busy)return;context=[];session={};lastId=null;history.replaceChildren();form.elements.question.focus();};
-  $('#help').onclick=()=>{chat.showModal();form.elements.question.focus();};
+  $('#help').onclick=()=>{chat.showModal();greet($('#hello'),'aceno');form.elements.question.focus();};
   function say(text,fromUser=false) {
     const p=document.createElement('p');p.textContent=text;
     if(fromUser)p.className='userMessage';
