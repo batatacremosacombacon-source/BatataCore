@@ -22,3 +22,12 @@ test('ajuda diferencia QR, desistência, validação e proposta',()=>{
   assert.equal(route('Como organizar?'),'#organizar');
   assert.equal(route('programação'),'#evento/abc');
 });
+
+import {classify,converse} from '../web/conversa.js';
+test('assistente próprio mantém o formato e recalcula a proposta',()=>{
+  const state={};
+  assert.equal(classify('Esqueci minha senha'),'password');
+  assert.equal(converse('Como planejar minha primeira oficina para 20 pessoas?',state).links[0].href,'#organizar/oficina-20');
+  assert.match(converse('E para 40?',state).text,/8 grupos/);
+  assert.equal(converse('Tem oficina em BH?',{}),undefined);
+});

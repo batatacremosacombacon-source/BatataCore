@@ -6,13 +6,13 @@ const unavailable = 'Autenticação indisponível. Tente novamente mais tarde.';
 export function supabaseAuth({url, key, store, origin, send = fetch}) {
   if (!key || !url || new URL(url).protocol !== 'https:') throw Error('Configure o Supabase Auth.');
   const base = new URL('/auth/v1/', url);
-  async function auth(path, body, token) {
+  async function auth(path, body, token, method) {
     const headers = {apikey:key, 'Content-Type':'application/json'};
     if (token) headers.Authorization = 'Bearer ' + token;
     let response;
     try {
       response = await send(new URL(path,base), {
-        headers, method:body?'POST':'GET', body:body && JSON.stringify(body),
+        headers, method:method || (body?'POST':'GET'), body:body && JSON.stringify(body),
         redirect:'error', signal:AbortSignal.timeout(8000)
       });
     } catch { throw new DomainError(503,unavailable); }
@@ -31,6 +31,19 @@ export function supabaseAuth({url, key, store, origin, send = fetch}) {
   }
   return {
     identify,
+    async recover({email}){
+      requireThat(typeof email==='string' && email.length<=254 && email.includes('@'),'Informe seu e-mail.');
+      try { await auth('recover?redirect_to='+encodeURIComponent(origin+'/'),{email:email.trim().toLowerCase()}); }
+      catch(err){ if(err.statusCode!==401) throw err; }
+      return {pending:true};
+    },
+    async reset(token,{password}){
+      requireThat(typeof password==='string' && password.length>=12 && password.length<=256,'Use de 12 a 256 caracteres.');
+      await identify(token);
+      await auth('user',{password},token,'PUT');
+      await auth('logout?scope=global',{},token).catch(()=>{});
+      return {ok:true};
+    },
     async session({email,password}, signup=false) {
       requireThat(typeof email==='string' && email.length<=254 && typeof password==='string' &&
         password.length>=1 && password.length<=256,denied,400);

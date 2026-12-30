@@ -5,12 +5,15 @@ import { setupAssistant } from './assistant.js';
 import { login, leavePanel } from './painel.js';
 import { ticketPage, checkCertificate, organize } from './participant.js';
 
-// A confirmação por e-mail pode devolver uma sessão no fragmento. O painel exige login explícito.
+// Remover credenciais do histórico antes de montar a interface.
+let resetToken='';
 if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
+  const params=new URLSearchParams(location.hash.slice(1));
+  if(params.get('type')==='recovery')resetToken=params.get('access_token')||'';
   history.replaceState(null,'',location.pathname+'#painel');
 }
 const main=$('main');
-const titles={inicio:'Início',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+const titles={inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
 let pendingTicket,version=0;
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function menu(open){
@@ -65,23 +68,24 @@ async function show(){
     pendingTicket=null;
     const [{demo,individual,preview},list]=await Promise.all([
       api('config'),
-      ['inicio','eventos','evento'].includes(route)?api('events'):Promise.resolve([])
+      ['inicio','eventos','evento','favoritos'].includes(route)?api('events'):Promise.resolve([])
     ]);
     if(version!==current)return;
     const catalog=list.length||demo?list:examples;
-    if(route==='inicio'||route==='eventos')agenda(main,catalog,route==='inicio');
+    if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos');
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
     if(route==='ingresso')ticketPage(main,demo,ticket);
     if(route==='validar')checkCertificate(main,id);
-    if(route==='organizar')organize(main,demo);
-    if(route==='painel')login(main,demo,individual);
+    if(route==='organizar')organize(main,demo,id);
+    if(route==='painel')login(main,demo,individual,false,resetToken);
+    resetToken='';
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
-      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. As perguntas do assistente ficam na página enquanto ela está aberta. A câmera do organizador processa as imagens no próprio navegador.</p>
-      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda apenas a preferência de contraste. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
+      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade e público estimado. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
+      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda a preferência de contraste e seus favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){
       const notice=document.createElement('p');
@@ -103,5 +107,8 @@ async function show(){
   }
 }
 window.addEventListener('pagehide',leavePanel);
-window.addEventListener('hashchange',show);
+window.addEventListener('hashchange',()=>{
+  if(/^#(?:access_token|error_description|error)=/.test(location.hash))location.reload();
+  else show();
+});
 show();

@@ -19,3 +19,4 @@ revisao-inscricoes.json
 __pycache__/
 dist/
 .vercel/
+supabase/.temp/

@@ -53,8 +53,14 @@ A aplicação precisa de um servidor Node.js. Publicar somente a pasta web não 
 5. Configure `BC_ORGANIZERS` como objeto JSON que associa cada slug à sua chave secreta aleatória e exclusiva de pelo menos 32 caracteres. Configure `PUBLIC_ORIGIN` com a origem HTTPS, sem barra final. Defina `PORT` conforme a hospedagem. Inicie com `npm start`.
 6. Teste duas organizações independentes, o acesso pelo celular e a restauração em um ambiente isolado. Confira o fluxo de contato, o texto de privacidade, o suporte ao participante e a gestão de chaves antes de abrir o serviço ao público.
 
-## Escopo da primeira versão
+## Operação da versão 3.1
 
-O modo local usa chaves por organização. Na Vercel, o painel tem autenticação individual e a equipe acompanha as propostas recebidas. A recuperação de acesso, o envio de ingressos por e-mail, a edição completa de eventos e a bilheteria ainda estão pendentes. O assistente usa regras locais e a agenda pública. Não recebe permissões de administração.
+Instalações novas devem aplicar `db/001.sql` e a migração incremental em `supabase/migrations`. O comando local de migração executa ambos. Em projetos 3.0 existentes, aplique somente a incremental. O site mostra atividades ilustrativas quando não há eventos reais disponíveis.
+
+O organizador pode recuperar a senha, editar, ampliar a capacidade e cancelar eventos futuros sem presenças. A fila mantém a ordem de chegada. A equipe BatataCore acompanha as etapas das propostas e a conversão dos 100 pedidos mais recentes. Os indicadores agregam os eventos da organização, exceto os cancelados.
+
+O assistente próprio classifica intenções com TF-IDF e vizinhos mais próximos, no navegador. O modo externo permanece desligado. Antes de ativá-lo, atualize o aviso de privacidade e o consentimento. O adaptador opcional usa o modelo `nvidia/nemotron-3.5-lightning-free` via Vercel AI Gateway e a identidade OIDC da função. A interface mantém até quatro mensagens de contexto, oferece limpeza da conversa e permite optar pelo guia local. Somente perguntas e fichas públicas dos eventos são usadas. Se o provedor falhar, o guia local continua disponível.
+
+Leia o [roteiro de operação do piloto](docs/piloto.md) antes de receber uma turma. A operação de e-mail exige um remetente ativo. O modo local não envia mensagens.
 
 A base anterior e seus backups contêm informações privadas. Não devem entrar nesta árvore nem ser usados como dados de demonstração. Consulte [a estrutura da aplicação e o contrato da API](docs/arquitetura.md).

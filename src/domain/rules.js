@@ -23,7 +23,7 @@ export function number(value, max = 100000) {
 export function identity(input) {
   const name = text(input.name,'Nome');
   const email = text(input.email,'E-mail',5,254).toLowerCase();
-  requireThat(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Confira seu endereço de e-mail.');
+  requireThat(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email), 'Confira seu endereço de e-mail.');
   requireThat(input.consent === true, 'Confirme que leu o aviso de privacidade.');
   return {name,email};
 }
@@ -42,6 +42,7 @@ export function newEvent(input, now) {
     title:text(input.title,'Título',3,90), category:text(input.category,'Categoria',2,40),
     venue:text(input.venue,'Local'),city:text(input.city,'Cidade'),startsAt:date,
     duration:number(input.duration,1440),capacity:number(input.capacity),
+    cover:['comunidade','encontro','producao','cafe','design','conexao'].includes(input.cover)?input.cover:'comunidade',
     certificate:input.certificate === true, description:text(input.description,'Descrição',15,1500)
   };
 }

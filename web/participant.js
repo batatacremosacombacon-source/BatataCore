@@ -13,7 +13,7 @@ export function ticketPage(main,demo,initial) {
   function display(t) {
     if(!pass.isConnected)return;
     const active=t.state==='confirmed',waiting=t.state==='waiting';
-    const title=active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
+    const title=t.cancelled_at?'Evento cancelado':active?'Inscrição confirmada':waiting?'Lista de espera':'Inscrição cancelada';
     $('main details').removeAttribute('open');
     $('#find').reset();
     pass.innerHTML=`<article class="box pass" tabindex="-1">
@@ -25,7 +25,7 @@ export function ticketPage(main,demo,initial) {
       ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
       ${waiting?'<p>Sua vaga ainda não está confirmada. Consulte este código novamente para verificar a fila.</p>':''}
       ${active||waiting?`<code>${t.ticket}</code>
-       <p>Guarde este código para consultar sua inscrição. Ele não é enviado por e-mail.</p>
+       <p>Guarde este código para consultar sua inscrição. ${t.mail?'Confira também sua caixa de entrada e o spam.':'Salve o ingresso agora. Envio por e-mail indisponível no momento.'}</p>
        <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
        <button class="btn outline" id="print">Salvar ou imprimir</button></div>`:''}
       ${t.checked_at?'<p class="success">Presença registrada</p>':''}
@@ -72,7 +72,7 @@ export function checkCertificate(main,code) {
   if(code){form.elements.code.value=code;form.requestSubmit();}
 }
 
-export function organize(main,demo) {
+export function organize(main,demo,plan) {
   main.innerHTML=`<div class="page wrap">${goBack()}
     <div class="split"><section><p class="eyebrow">Para organizadores</p>
       <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
@@ -83,6 +83,11 @@ export function organize(main,demo) {
       <form>${personal()}${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
       ${label('Participantes previstos','size','type="number" min="1" max="100000"')}
       ${consent}${submit(demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
+  const preset=/^([a-z]{3,14})-(\d{1,5})$/.exec(plan||'');
+  if(preset){
+    $('main form').elements.namedItem('type').value=preset[1];
+    $('main form').elements.namedItem('size').value=preset[2];
+  }
   onSubmit($('main form'),async(input,form)=>{
     await api('requests',{...input,size:Number(input.size),consent:input.consent==='on'});
     form.innerHTML=`<p role="status">${demo?'Simulação salva somente neste computador. Nenhum pedido foi enviado à equipe.':'Pedido registrado para análise da equipe.'}</p><a href="#eventos">Explorar eventos</a>`;
