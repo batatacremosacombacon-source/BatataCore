@@ -15,7 +15,7 @@ test('painel → inscrição → PDF → recepção, em banco privado',async t=>
   t.after(()=>db.close());
   await migrate(db,true);
   const key=randomBytes(32).toString('hex');
-  const api=await createApi({service:events({store:postgres(db)}),organizers:{estudio:key},assets:false});
+  const api=await createApi({phase:'local',service:events({store:postgres(db)}),organizers:{estudio:key},assets:false});
   t.after(()=>api.close());
   async function post(path,body,status=200,admin=false){
     const res=await api.inject({url:'/api/v1/'+path,method:'POST',payload:body,

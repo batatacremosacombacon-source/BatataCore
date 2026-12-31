@@ -26,9 +26,10 @@ async function start(env) {
     store, origin
   });
   const account=preview?undefined:wallet(walletStore(db));
-  const checkout=preview?undefined:commerce(store,mercadoPago(env));
+  const phase=!preview&&env.BC_EVENT_RELEASE==='enabled'?'live':'rehearsal';
+  const checkout=preview?undefined:commerce(store,phase==='live'?mercadoPago(env):undefined);
   const google=preview?undefined:googleLogin({url:env.BC_SUPABASE_URL,key:env.BC_SUPABASE_PUBLISHABLE_KEY,origin});
-  const app = await createApi({google,checkout,account,service:events({store,checkout}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin,account), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
+  const app = await createApi({phase,google,checkout,account,service:events({store,checkout}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin,account), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
   await app.ready();
   return app;
 }

@@ -30,7 +30,7 @@ if (demo) {
 }
 const db=demo ? await database({directory:join(root,'pg')}) : await database({url:process.env.DATABASE_URL});
 if(demo) await migrate(db,true);
-const api=await createApi({service:events({store:postgres(db),demo}),origin,demo,organizers});
+const api=await createApi({phase:demo?'local':process.env.BC_EVENT_RELEASE==='enabled'?'live':'rehearsal',service:events({store:postgres(db),demo}),origin,demo,organizers});
 api.addHook('onClose',async()=>db.close());
 await api.listen({port,host:demo?'127.0.0.1':'0.0.0.0'});
 console.log('BatataCore disponível em '+origin);

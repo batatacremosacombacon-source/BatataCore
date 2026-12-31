@@ -34,3 +34,9 @@ test('assistente próprio mantém o formato e recalcula a proposta',()=>{
   assert.match(offer.text,/234/);assert.equal(offer.links[0].href,'#organizar/serie-6');
   assert.equal(converse('Valor de 3 datas com apoio',{}).links[0].href,'#organizar/parceria-3');
 });
+
+test('modo de pré-lançamento orienta o ensaio e o simulador',()=>{
+  assert.equal(answer('Já posso me inscrever?',[],null,true).links[0].href,'#ensaio');
+  assert.equal(answer('Como contratar o plano?',[],null,true).links[0].href,'#planos');
+  assert.equal(converse('Quanto custa organizar 6 edições?',{},true).links[0].label,'Simular meu evento');
+});

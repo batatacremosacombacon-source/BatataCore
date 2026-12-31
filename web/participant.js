@@ -124,24 +124,24 @@ export function checkCertificate(main,code) {
   if(code){form.elements.code.value=code;form.requestSubmit();}
 }
 
-export function organize(main,demo,plan) {
+export function organize(main,demo,plan,prelaunch=false) {
   main.innerHTML=`<div class="page wrap">${goBack()}
     <div class="split"><section><p class="eyebrow">Para organizadores</p>
       <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
       <ul class="info"><li>${icon('ticket')} Ingressos, lotes e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
-      <a class="btn navy start36" href="#conta/organizar">Cadastrar minha organização ${icon('arrow')}</a>
+      <a class="btn navy start36" href="#${prelaunch?'ensaio':'conta/organizar'}">${prelaunch?'Testar a portaria':'Cadastrar minha organização'} ${icon('arrow')}</a>
       <a class="textBtn" href="#planos">Comparar os planos ${icon('arrow')}</a>
       <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>
     </section>
     <aside class="box"><h2>Planejar um evento</h2>${notice(demo)}
-      <p>Você recebe uma proposta antes de fechar. Não há cobrança automática.</p>
-      <form>${personal()}
+      <p>${prelaunch?'Simulação local. Ainda não recebemos pedidos de proposta.':'Você recebe uma proposta antes de fechar. Não há cobrança automática.'}</p>
+      <form>${prelaunch?'':personal()}
       <label>Plano<select name="plan">${Object.entries(names).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label>
       ${label('Edições previstas no ano','frequency','type="number" min="1" max="365" value="1"')}
       ${label('Tipo de evento','type','placeholder="Ex. Oficina de fotografia" minlength="3" maxlength="80"')}
       ${label('Participantes previstos','size','type="number" min="1" max="100000"')}
       <div class="estimate35"><strong>Estimativa de lançamento</strong><p id="offerPrice" role="status"></p></div>
-      ${consent}${submit(demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
+      ${prelaunch?'':consent}${submit(prelaunch?'Simular meu evento':demo?'Simular pedido':'Solicitar proposta')}</form></aside></div></div>`;
   const preset=/^([a-z]{3,14})-(\d{1,5})$/.exec(plan||'');
   if(preset && Object.hasOwn(names,preset[1])){
     $('main form').elements.plan.value=preset[1];
@@ -151,13 +151,24 @@ export function organize(main,demo,plan) {
     $('main form').elements.namedItem('size').value=preset[2];
   }
   const requestForm=$('main form');
+  const suggestion=(key,n)=>prelaunch&&key==='orientacao'
+    ?(n===1?'Encontro':'Série')+' · '+priceText(n===1?'encontro':'serie',n):priceText(key,n);
   function estimateNow(){
+    requestForm.querySelector('.result38')?.remove();
     const count=Number(requestForm.elements.frequency.value),key=requestForm.elements.plan.value;
-    $('#offerPrice').textContent=priceText(key,count);
+    $('#offerPrice').textContent=suggestion(key,count);
     requestForm.elements.frequency.setCustomValidity(key==='encontro'&&count!==1?'Escolha Série para várias edições ou altere a quantidade para 1.':'');
   }
   requestForm.oninput=estimateNow;estimateNow();
   onSubmit(requestForm,async(input,form)=>{
+    if(prelaunch){
+      const result=document.createElement('div');
+      result.className='result38';result.tabIndex=-1;
+      result.innerHTML=`<h3>${esc(input.type)}</h3><p>${esc(suggestion(input.plan,+input.frequency))}</p>
+        <p>Até ${(+input.frequency*+input.size).toLocaleString('pt-BR')} inscrições ao longo do ano, com ${+input.size} vagas por edição. Planeje um envio de ingresso por vaga e uma reserva para reenvios e lembretes.</p>
+        <a class="textBtn" href="#ensaio">Ensaiar a entrada ${icon('arrow')}</a>`;
+      form.querySelector('.result38')?.remove();form.append(result);result.focus();burst(result);return;
+    }
     await api('requests',{...input,frequency:Number(input.frequency),size:Number(input.size),consent:input.consent==='on'});
     burst(form.querySelector('button'));
     form.innerHTML=`<p role="status">${demo?'Simulação salva somente neste computador. Nenhum pedido foi enviado à equipe.':'Pedido registrado para análise da equipe.'}</p><a href="#eventos">Explorar eventos</a>`;

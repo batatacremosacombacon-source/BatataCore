@@ -27,7 +27,7 @@ const checkout=commerce(store,{
 });
 const service=events({store,demo:true,checkout});
 const origin='http://127.0.0.1:3418';
-const server=await createApi({service,demo:true,origin,account,checkout,google:{ready:async()=>false},organizers:{batatacore:'ensaio-local-central-36-'.repeat(2),estudio:'ensaio-local-estudio-35-'.repeat(2)}});
+const server=await createApi({service,phase:'rehearsal',demo:true,origin,account,checkout,google:{ready:async()=>false},organizers:{batatacore:'ensaio-local-central-36-'.repeat(2),estudio:'ensaio-local-estudio-35-'.repeat(2)}});
 // Massa descartável em memória. O servidor não tem remetente, conta externa nem conexão de produção.
 const person={name:'Joana Exemplo',email:'joana@example.org',consent:true};
 await service.request({...person,type:'Oficina particular',size:50,plan:'serie',frequency:6});

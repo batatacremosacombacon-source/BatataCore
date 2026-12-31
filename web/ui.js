@@ -33,7 +33,7 @@ export const consent='<label class="consent"><input type="checkbox" required nam
 export const alertArea='<p role="alert" class="feedback"></p>';
 export const submit=text=>`<button type="submit" class="btn navy">${text} ${icon('arrow')}</button>${alertArea}`;
 export const cleanCode=s=>s.trim().replace(/^BC3:/i,'');
-export async function api(path,body,token) {
+export async function api(path,body,token,binary=false) {
   const headers={};
   if(token==='@account')headers['X-BC-Access']='account';
   else if(token) headers.Authorization='Bearer '+token;
@@ -41,6 +41,7 @@ export async function api(path,body,token) {
   let res;
   try {res=await fetch('/api/v1/'+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});}
   catch { throw Error('Conexão indisponível. Tente de novo em instantes.'); }
+  if(binary&&res.ok)return res.blob();
   const data=await res.json();
   if(!res.ok) throw Error(data.error || 'Não foi possível concluir.');
   return data;

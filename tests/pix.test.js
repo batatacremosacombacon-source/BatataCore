@@ -42,7 +42,7 @@ const google=googleLogin({url:'https://test.example.org',origin,key:'local',send
   if(!JSON.parse(o.body).code_verifier)throw Error();
   return Response.json({user});
 }});
-const app=await createApi({checkout,account,google,service,organizers:{estudio:apiKey},origin,assets:false});
+const app=await createApi({phase:'local',checkout,account,google,service,organizers:{estudio:apiKey},origin,assets:false});
 after(async()=>{await app.close();await db.close();});
 const headers={cookie:'__Host-bcwallet='+await account.google(user.email)};
 const input={title:'Oficina do bairro',city:'Ipatinga',category:'Aula',venue:'Espaço de testes',startsAt:new Date(Date.now()+86400000).toISOString(),

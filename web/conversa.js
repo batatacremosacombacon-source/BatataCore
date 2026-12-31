@@ -51,7 +51,7 @@ const responses={
   saved:['Toque no coração de uma atividade para guardá-la neste navegador. Você pode removê-la tocando de novo.','favoritos','Ver favoritos'],
   delivery:['Confira o spam. Se o envio estiver ativo, a fila é consultada a cada cinco minutos. O código da tela de confirmação também abre o ingresso.','ingresso','Meu ingresso']
 };
-export function converse(question,session){
+export function converse(question,session,prelaunch=false){
   const q=normalize(question);
   const quantity=q.match(/\b(\d{1,3})\s+(?:edicoes|edicao|datas?|eventos?)\b/);
   if(quantity&&/preco|custa|valor|plano|serie|orcamento|parceria/.test(q)){
@@ -59,7 +59,7 @@ export function converse(question,session){
     if(n>0&&n<=365){
       const plan=/parceria|apoio/.test(q)?'parceria':n===1&&!/serie/.test(q)?'encontro':'serie';
       const name={serie:'Série',encontro:'Encontro',parceria:'Parceria'}[plan];
-      return {text:name+' · '+priceText(plan,n)+'. Estimativa sujeita à confirmação da equipe.',links:[{label:'Pedir proposta',href:'#organizar/'+plan+'-'+n}]};
+      return {text:name+' · '+priceText(plan,n)+'. Estimativa sujeita à confirmação da equipe.',links:[{label:prelaunch?'Simular meu evento':'Pedir proposta',href:'#organizar/'+plan+'-'+n}]};
     }
   }
   if(/pix|financeiro|seguir|seguindo|cadastrar organizacao|criar organizacao|pesquisa|avaliar|lembrete|preciso de conta|criar conta|estudio|plano|orcamento|preco|valor|certificado/.test(q))return;
@@ -73,7 +73,7 @@ export function converse(question,session){
     if(type)session.type=type;
     const kind=session.type||'evento';
     const size=session.size;
-    if(!size)return route(['Vamos planejar. Quantas pessoas você espera para a atividade?','organizar','Solicitar proposta']);
+    if(!size)return route(['Vamos planejar. Quantas pessoas você espera para a atividade?','organizar',prelaunch?'Simular meu evento':'Solicitar proposta']);
     const groups=Math.ceil(size/5);
     const tip=kind==='oficina'?'Separe os materiais para até '+groups+' grupos de cinco e reserve dez minutos para a recepção.':'Confirme a capacidade do local e teste o leitor de QR antes de abrir as portas.';
     return route(['Para '+kind+' com '+size+' pessoas, comece com '+size+' vagas e deixe a lista de espera absorver a procura extra. '+tip,'organizar/'+kind+'-'+size,'Continuar com esses dados']);

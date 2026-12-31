@@ -16,7 +16,7 @@ await db.query('INSERT INTO batata.mailer(fingerprint,last_poll) VALUES ($1,now(
 await db.exec("INSERT INTO batata.organizations(slug,name) VALUES('batatacore','Equipe');SET ROLE batata_api");
 const account=wallet(walletStore(db)),origin='https://example.test',service=events({store:postgres(db)});
 const mail=mailQueue(db,origin,account);
-const app=await createApi({service,origin,mail,account,assets:false});
+const app=await createApi({phase:'local',service,origin,mail,account,assets:false});
 after(async()=>{await app.close();await db.close();});
 async function call(path,body,status=200,cookie=''){
   const res=await app.inject({url:'/api/v1/'+path,method:body?'POST':'GET',payload:body,headers:{cookie,origin}});

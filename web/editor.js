@@ -29,10 +29,12 @@ export async function prepare(file,fit=false){
   }finally{bitmap.close();}
 }
 
-export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
+export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=null){
+  const prices=pix||!!draft;
   let custom=e?.has_banner,upload,busy=false;
   main.innerHTML=`<section class="wrap page editor"><button class="back">${icon('left')} Voltar ao painel</button>
-    <h1>${e?'Editar evento':'Novo evento'}</h1>${notice(demo)}
+    <h1>${draft?(e?.id?'Editar rascunho':'Novo rascunho'):e?'Editar evento':'Novo evento'}</h1>${notice(demo)}
+    ${draft?'<p class="lead">Só a equipe de produção pode ver esta edição. Data, cidade, endereço e descrição podem ficar para depois.</p>':''}
     <div class="editorGrid">
       <form id="compose">
         <section class="box"><p class="eyebrow">01 · Informações</p><h2>Seu evento</h2>
@@ -60,16 +62,16 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
         </section>
         <section class="box"><p class="eyebrow">03 · Inscrições e lotes</p><h2>Modalidades de ingresso</h2>
           <p>Cada lote tem vagas e datas próprias. A fila de espera vale para ingressos gratuitos. Horários de Brasília.</p>
-          ${e?'<p>Preserve os nomes das modalidades que já têm inscrições ativas.</p>':''}
-          <p>${pix?'O pagamento por Pix reserva uma vaga por 35 minutos. As vendas terminam pelo menos 36 minutos antes do evento.':'Para vender ingressos, ative o recebedor em Vendas por Pix.'}</p>
+          ${e&&!draft?'<p>Preserve os nomes das modalidades que já têm inscrições ativas.</p>':''}
+          <p>${draft?'Preços em estudo. Nenhuma cobrança será criada.':pix?'O pagamento por Pix reserva uma vaga por 35 minutos. As vendas terminam pelo menos 36 minutos antes do evento.':'Para vender ingressos, ative o recebedor em Vendas por Pix.'}</p>
           <div id="classes"></div>
-          ${pix?`<details><summary>Cupons de desconto</summary><label>Um por linha, no formato VILA10=10 para 10% de desconto<textarea id="coupons37" rows="3">${esc((e?.coupons||[]).map(c=>c.code+'='+c.percent).join('\n'))}</textarea></label><p>Até oito códigos. Válidos para todos os lotes pagos, sem limite de usos.</p></details>`:''}
+          ${prices?`<details><summary>Cupons de desconto</summary><label>Um por linha, no formato VILA10=10 para 10% de desconto<textarea id="coupons37" rows="3">${esc((e?.coupons||[]).map(c=>c.code+'='+c.percent).join('\n'))}</textarea></label><p>Até oito códigos. Válidos para todos os lotes pagos, sem limite de usos.</p></details>`:''}
           <button type="button" id="more" class="textBtn">+ Adicionar modalidade</button>
           <p id="total" role="status"></p>
         </section>
-        <p>${e?'Ao salvar, a agenda será atualizada e os inscritos receberão um aviso.':'Ao publicar, o evento ficará disponível na agenda e as inscrições serão abertas.'}</p>
+        <p>${draft?'Salvar uma alteração reinicia a lista de preparo e o ensaio.':e?'Ao salvar, a agenda será atualizada e os inscritos receberão um aviso.':'Ao publicar, o evento ficará disponível na agenda e as inscrições serão abertas.'}</p>
         <button type="button" id="peek" class="textBtn">Conferir prévia ${icon('down')}</button>
-        ${submit(e?'Salvar alterações':'Publicar na agenda')}
+        ${submit(draft?'Salvar rascunho':e?'Salvar alterações':'Publicar na agenda')}
       </form>
       <aside class="proof" tabindex="-1" aria-label="Prévia privada">
         <p class="eyebrow">Prévia privada</p>
@@ -84,10 +86,11 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
   $('.back').onclick=reload;
   $('#peek').onclick=()=>$('.proof').focus();
   $('#resume').onclick=()=>form.querySelector('[type=submit]').focus();
+  if(draft)for(const k of ['startsAt','venue','city','description'])fields[k].required=false;
   if(e){
     for(const key of ['title','category','duration','city','venue','description','cover'])fields[key].value=e[key];
     fields.certificate.checked=e.certificate;
-    fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
+    if(e.starts_at)fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
   }
   function readTypes(){
     return all('.tier').map(row=>({
@@ -113,7 +116,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
     $('#mockWhen').textContent=(fields.category.value||'Categoria')+' · '+(start?date(start+':00-03:00')+' às '+hour(start+':00-03:00'):'Data a definir');
     $('#mockPlace').textContent=[fields.venue.value,fields.city.value].filter(Boolean).join(' · ')||'Local a definir';
     $('#mockTypes').innerHTML=entries.map(t=>`<p><b>${esc(t.name||'Ingresso')}</b> · ${t.capacity} ${t.capacity===1?'vaga':'vagas'} · ${t.price?brl(t.price):'Grátis'}</p>`).join('');
-    const url=custom?(upload||coverUrl(e)):coverUrl({media:'padrao',cover:fields.cover.value});
+    const url=custom?(upload||e?.bannerUrl||coverUrl(e)):coverUrl({media:'padrao',cover:fields.cover.value});
     const img=card.querySelector('img');
     if(img.getAttribute('src')!==url)img.src=url;
     $('#restoreArt').hidden=!custom;
@@ -126,7 +129,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
       <label>Nome<input class="kind" required maxlength="32" placeholder="Ex. Estudante" value="${esc(t?.name)}"></label>
       <label>Vagas<input type="number" class="seats" required min="1" max="100000" value="${t?.capacity??10}"></label></div>
       <label>Detalhes opcionais<input class="detail" maxlength="120" value="${esc(t?.detail)}" placeholder="Ex. Apresente a carteirinha na entrada"></label>
-      <label>Preço em reais (0 para grátis)<input class="cost37" type="number" step=".01" min="0" max="100000" required value="${(t?.price||0)/100}" ${pix?'':'disabled'}></label>
+      <label>Preço em reais (0 para grátis)<input class="cost37" type="number" step=".01" min="0" max="100000" required value="${(t?.price||0)/100}" ${prices?'':'disabled'}></label>
       <div class="dates37"><label>Abertura opcional<input class="open37" type="datetime-local" value="${local(t?.opens)}"></label>
       <label>Fim opcional<input class="close37" type="datetime-local" value="${local(t?.closes)}"></label></div>
       <button type="button" class="textBtn">Remover modalidade</button>`;
@@ -166,9 +169,10 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false){
     });
     const capacity=ticketTypes.reduce((n,t)=>n+t.capacity,0);
     if(capacity>100000)throw Error('O limite total é de 100 mil vagas.');
-    await api(e?'admin/events/'+e.id+'/edit':'admin/events',{...values,coupons,ticketTypes,capacity,banner:upload,
-      revision:e?.revision,startsAt:values.startsAt+':00-03:00',duration:+values.duration,certificate:!!values.certificate},access);
-    if(form.isConnected)await reload();
+    const path=draft?'admin/drafts':'admin/events';
+    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,coupons,ticketTypes,capacity,banner:upload,
+      revision:e?.revision,startsAt:values.startsAt?values.startsAt+':00-03:00':null,duration:+values.duration,certificate:!!values.certificate},access);
+    if(form.isConnected)await (draft?draft.saved(saved.id):reload());
   });
   window.scrollTo(0,0);
 }

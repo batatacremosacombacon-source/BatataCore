@@ -2,15 +2,19 @@ import {greet} from './movimento.js';
 import {converse} from './conversa.js';
 import {normalize, date, hour,link,$,api} from './ui.js';
 
-export function answer(question,events,lastId) {
+export function answer(question,events,lastId,prelaunch=false) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
+  if (/rascunho|validacao comercial/.test(q))return route('No painel da organização, abra Rascunhos privados para preparar datas, testar a portaria e conferir o ingresso de exemplo. A pesquisa comercial fica com a administração central.','#painel','Abrir painel');
+  if (/ensaio|pre.lancamento|experimentar|testar entrada/.test(q))return route('Faça uma inscrição fictícia, confira o código na portaria e tente entrar duas vezes. O ensaio é livre e não gera cobrança ou ingresso válido.','#ensaio','Fazer o ensaio');
+  if(prelaunch&&/pix|pagar|comprar|inscr(e|i)|publicar|lancamento/.test(q))return route('Estamos em pré-lançamento. Inscrições reais, pagamentos e publicação estão fechados. Você pode testar a portaria com dados fictícios.','#ensaio','Experimentar agora');
+  if(prelaunch&&/organizar|proposta|contratar|plano|orcamento|preco|valor/.test(q))return route('Os planos estão em estudo. Simule uma edição gratuita ou uma série de datas, sem enviar dados de contato.','#planos','Simular planos');
   if (/pix|financeiro/.test(q))return route('Nas organizações com Pix habilitado, entre com o e-mail da compra. Em Pagamentos você pode retomar uma cobrança e solicitar devolução.','#conta/pagamentos','Meus pagamentos');
   if (/seguir|seguindo/.test(q))return route('Na página de um evento, abra o nome da organização e escolha Seguir organização. As próximas datas aparecem em Minha conta.','#conta','Minha conta');
   if (/cadastrar organizacao|criar organizacao|meu espaco/.test(q))return route('Entre com seu e-mail, apresente a organização e acompanhe a análise na conta. Após a aprovação, o painel fica disponível ali.','#conta/organizar','Cadastrar organização');
   if (/lembrete|lembra[r ]/.test(q))return route('Em inscrições feitas com mais de um dia de antecedência, marque o lembrete. Você pode desativá-lo no ingresso. A mensagem só vai para vagas confirmadas.','#ingresso','Consultar ingresso');
   if (/avaliar|avaliacao|pesquisa|satisfacao/.test(q))return route('Depois do encerramento, abra o ingresso com presença registrada e responda à pesquisa. Há uma resposta por ingresso.','#carteira','Ver histórico');
-  if (/criar conta|preciso de conta|cadastro/.test(q))return route('Você pode se inscrever sem cadastro. Em Criar conta, informe nome e e-mail e confirme o código recebido. Na sua conta, edite o perfil, abra a carteira e solicite seu painel.','#conta/criar','Criar conta');
+  if (/criar conta|preciso de conta|cadastro/.test(q))return route((prelaunch?'O ensaio funciona sem cadastro.':'Você pode se inscrever sem cadastro.')+' Em Criar conta, informe nome e e-mail e confirme o código recebido. Na sua conta, edite o perfil, abra a carteira e solicite seu painel.','#conta/criar','Criar conta');
   if (/logo|identidade|modelo de certificado|estudio/.test(q))return route('No painel, abra Personalizar marca e documentos para editar a logo, as cores e os textos do ingresso e do certificado.','#painel','Abrir painel');
   if (/cancel|desist/.test(q)) return route('Antes do início, abra o ingresso pelo código e escolha Cancelar inscrição. A próxima pessoa da fila recebe a vaga automaticamente. Um ingresso com presença registrada não pode ser cancelado.','#ingresso','Consultar ingresso');
   if (/minha conta|carteira|recuperar ingresso|perdi|historico|perdi meu codigo|recuperar inscricao/.test(q))return route('Entre na carteira com o mesmo e-mail da inscrição. O código de oito dígitos abre seus ingressos, histórico, avisos e certificados. Nunca envie o código pelo chat.','#carteira','Minha carteira');
@@ -52,8 +56,8 @@ export function answer(question,events,lastId) {
 
 export function setupAssistant(){
   const chat=$('#chat'),history=$('#history'),form=$('#ask');
-  let lastId=null,context=[],busy=false,session={},cloud=false;
-  api('config').then(cfg=>{cloud=cfg.assistant;}).catch(()=>{});
+  let lastId=null,context=[],busy=false,session={},cloud=false,prelaunch=true;
+  api('config').then(cfg=>{cloud=cfg.assistant;prelaunch=cfg.prelaunch;}).catch(()=>{});
   $('#clearChat').onclick=()=>{if(busy)return;context=[];session={};lastId=null;history.replaceChildren();form.elements.question.focus();};
   $('#help').onclick=()=>{chat.showModal();greet($('#hello'),'aceno');form.elements.question.focus();};
   function say(text,fromUser=false) {
@@ -71,7 +75,7 @@ export function setupAssistant(){
     try {
       const useAI=$('#allowAI').checked;
       const [list,reply]=await Promise.all([api('events'),useAI&&cloud?api('assistant',{question:q,context}).catch(()=>null):null]);
-      const result=(useAI&&converse(q,session))||answer(q,list,lastId);
+      const result=(useAI&&converse(q,session,prelaunch))||answer(q,list,lastId,prelaunch);
       if(reply?.text){
         result.text=reply.text;
         context=[...context,{role:'user',text:q},{role:'assistant',text:reply.text}].slice(-4);

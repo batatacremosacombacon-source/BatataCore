@@ -1,6 +1,12 @@
-# BatataCore 3.7
+# BatataCore 3.8
 
-A versão 3.7 adiciona calendário mensal, avisos, conquistas, lotes com preços e datas, cupons e o painel de vendas da organização. Aplique a migração `batatacore_37` antes da API. Consulte o [roteiro de homologação e ativação](docs/ativacao-37.md) para Pix e Google. Sem os provedores, a inscrição gratuita e o acesso por e-mail permanecem disponíveis.
+**Pré-lançamento.** O visitante pode fazer um [ensaio de portaria](https://batata-core.vercel.app/#ensaio) e calcular uma estimativa sem solicitar proposta. O painel guarda edições privadas, registra ensaios e produz um PDF sem validade. A administração central acompanha entrevistas sem campos de contato.
+
+Aplique a migração `batatacore_38` depois da 3.7 e antes de implantar a API. Mantenha `BC_EVENT_RELEASE` ausente. A [operação da 3.8](docs/operacao-38.md) descreve o primeiro piloto, os limites dos serviços e a futura abertura manual. As seções sobre inscrições e propostas abaixo descrevem o funcionamento após a liberação. O acesso por e-mail já funciona em pré-lançamento.
+
+## Recursos anteriores
+
+A versão 3.7 adiciona calendário mensal, avisos, conquistas, lotes com preços e datas, cupons e o painel de vendas da organização. Aplique a migração `batatacore_37` antes da API. Consulte o [roteiro de homologação e ativação](docs/ativacao-37.md) para Pix e Google. Uma vez liberado o lançamento, a inscrição gratuita funciona sem o provedor de pagamentos.
 
 ## Acesso e atendimento
 
