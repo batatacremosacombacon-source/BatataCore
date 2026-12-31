@@ -1,15 +1,11 @@
+import {statement} from './numeros.js';
 import {esc,onSubmit,submit} from './ui.js';
 import {money} from './precos.js';
 import {download} from './evento.js';
 
 const items={venue:'Espaço',staff:'Equipe',ads:'Divulgação',other:'Outros custos fixos',unit:'Por inscrição confirmada',fee:'Tarifa sobre receita (%)'};
 export function simulate(room,costs,percent){
-  const fixed=['venue','staff','ads','other'].reduce((v,k)=>v+(costs[k]||0),0);
-  const recap=(gross,count)=>{
-    const variable=(costs.unit||0)*count,fee=Math.round(gross*(costs.fee||0)/10000);
-    const expense=fixed+variable+fee,profit=gross-expense;
-    return {count,gross,fixed,variable,fee,expense,profit,margin:gross?Math.round(1000*profit/gross)/10:null};
-  };
+  const recap=(gross,count)=>statement(costs,gross,count);
   let gross=0,count=0,target=0,revenue=0,pending=0;
   const lines=room.details.ticket_types.map(t=>{
     const rows=room.passes.filter(p=>p.ticket_type===t.name);

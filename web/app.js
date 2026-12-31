@@ -1,3 +1,4 @@
+import './aparencia.js';
 import {accountPage,publicOrganization,headerAccount} from './conta.js';
 import {setupStage,resetStage,reveal} from './palco.js';
 import {walletPage} from './carteira.js';
@@ -108,7 +109,7 @@ async function show(){
       $('.ticketLink').href='#painel';
       $('#accountLabel').textContent='Área privada';
     }
-    const catalog=list.length||demo?list:examples;
+    const catalog=exclusive?examples:list.length||demo?list:examples;
     if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos',prelaunch);
     if(route==='demo'){
       const {showDemo}=await import('./sala.js');
@@ -153,7 +154,7 @@ async function show(){
       <h2>Minha carteira</h2><p>O primeiro acesso com o código enviado ao e-mail cria a conta do participante. A carteira reúne todas as inscrições desse endereço, inclusive as anteriores ao cadastro. A sessão usa um cookie de acesso restrito por até oito horas. Em um aparelho compartilhado, selecione Sair quando terminar. Os avisos na carteira registram mudanças de inscrição e de presença.</p>
       <h2>Pagamentos e login</h2><p>Para emitir um Pix, enviamos ao Mercado Pago o e-mail, valor e referência da compra. O sistema registra a confirmação, o lote, o desconto e pedidos de devolução. A organização consulta os dados financeiros de suas vendas. Quando disponível, o login pelo Google usa o Supabase para confirmar seu e-mail. A agenda e as conquistas usam as suas inscrições, presenças e organizações seguidas.</p>
       <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade, público estimado, plano e frequência. A equipe pode registrar o valor negociado, anotar recebimentos externos e liberar o acesso do responsável ao painel de sua organização. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
-      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda suas preferências de contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
+      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda suas preferências de aparência, contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){
       const notice=document.createElement('p');

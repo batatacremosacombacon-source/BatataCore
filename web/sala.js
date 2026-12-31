@@ -1,3 +1,5 @@
+import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
+import {examples,privateSample} from './exemplos.js';
 import {finances} from './resultado.js';
 import {floorPlan} from './planta.js';
 import {seal,layout} from './identidade.js';
@@ -40,11 +42,17 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.1</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.2</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
       <p class="feedback" id="error" role="alert"></p>
+      <h2>Testar outro formato</h2>
+      <p>Cada modelo cria uma edição privada e um rascunho com uma data sugerida. Sem divulgação ou cobrança.</p>
+      <div class="samples42">${examples.filter(e=>['orbita','mare','luzes'].includes(e.media)).map(e=>
+        `<article class="box"><img src="${coverUrl(e)}" alt="" loading="lazy">
+        <h3>${esc(e.title)}</h3><p>${e.capacity} vagas · ${e.media==='orbita'?'Mesas':'Camarotes'} e área acessível</p>
+        <button class="textBtn" data-model="${e.media}" aria-label="Criar edição de ${esc(e.title)}">Criar edição ${icon('arrow')}</button></article>`).join('')}</div>
       <h2>Minhas edições</h2>
       <div class="adminList">${rooms.map(r=>`<article class="box"><p class="eyebrow">${r.closed?'Encerrada':'Aberta'} · ${r.unread} avisos novos</p>
         <h3>${esc(r.title)}</h3><p>${date(r.starts_at)} · ${hour(r.starts_at)} · Brasília</p>
@@ -53,8 +61,8 @@ export function openPrivate(main,access,back,scanner,button){
     const list=()=>openPrivate(main,access,back,scanner);
     main.querySelector('#back39').onclick=back;
     for(const b of main.querySelectorAll('[data-visit]'))b.onclick=()=>visit(main,access,b.dataset.visit,list,scanner,b);
-    main.querySelector('#add39').onclick=({currentTarget:b})=>guard(main,async current=>{
-      const draft=await api('admin/drafts',example39(),access);
+    for(const button of main.querySelectorAll('#add39,[data-model]'))button.onclick=({currentTarget:b})=>guard(main,async current=>{
+      const draft=await api('admin/drafts',b.dataset.model?privateSample(b.dataset.model):example39(),access);
       if(current.isConnected)await startRoom(main,access,draft,list,scanner,b);
     },b);
     main.focus();window.scrollTo(0,0);
@@ -74,6 +82,7 @@ export function visit(main,access,id,back,scanner,b,initial='event'){
     if(!node.isConnected)return;
     stage(main,room,{back,scanner,get,initial,
       save:input=>api(url,input,access),
+      summary:()=>api(url+'/summary',{},access,true),
       qr:ticket=>api(url+'/qr',{ticket},access),
       document:(ticket,kind)=>api(url+'/document',{ticket,kind},access,true)});
   },b);
@@ -81,7 +90,7 @@ export function visit(main,access,id,back,scanner,b,initial='event'){
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
-  const labels=demo?areas:{...areas,balance:'Resultado'};
+  const labels=demo?areas:{...areas,balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas'};
   let tab='event',selected='',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
@@ -158,7 +167,27 @@ function stage(main,room,ops){
     if(tab==='tickets')walletView();
     if(tab==='news')newsView();
     if(tab==='door')doorView();
-    if(tab==='stats')charts(host,room);
+    if(!demo){
+      if(tab==='work')tasksPanel(host,room,data=>change(data,'work','Tarefas atualizadas.'));
+      if(tab==='badges')badges(host,room);
+      if(tab==='crowd')crowd(host,room);
+      const tracker=find('[data-view="work"]');
+      tracker.setAttribute('aria-live','polite');
+      monitor(host,room.tasks,tracker,'Tarefas');
+    }
+    if(tab==='stats'){
+      host.innerHTML='<div id="charts42"></div>';
+      if(!demo){
+        host.insertAdjacentHTML('afterbegin',room.closed?
+          '<p><button class="btn navy" id="pdf42">Baixar relatório executivo em PDF</button></p>':
+          '<p>Encerre a edição na Portaria para liberar o relatório executivo em PDF.</p>');
+        if(room.closed)find('#pdf42').onclick=({currentTarget:b})=>guard(main,async()=>{
+          const file=await ops.summary();
+          if(b.isConnected)download('BatataCore-Resumo.pdf',file,'application/pdf');
+        },b);
+      }
+      charts(find('#charts42'),room);
+    }
     host.setAttribute('aria-label',labels[tab]);
     const friend=host.querySelector('.buddy39');
     if(friend){

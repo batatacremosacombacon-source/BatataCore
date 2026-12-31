@@ -16,7 +16,12 @@ export function studioSettings(raw,count){
     positions.every(n=>Number.isInteger(n)&&n>=0&&n<12),'Use um espaço diferente por setor no mapa.');
   const field=(key,max)=>text(raw[key]??'','Identidade do evento',0,max).replace(/\s+/g,' ');
   const templates=['classic','festival','atlas'];
-  return {positions,stage:option('stage',['top','bottom']),motif:option('motif',['plain','rays','grid']),
+  const features=raw.features??Array(12).fill('');
+  requireThat(Array.isArray(features)&&features.length===12&&features.every((k,i)=>
+    ['','aisle','access'].includes(k)&&(!k||!positions.includes(i))),'Deixe corredores e áreas acessíveis fora dos setores.');
+  return {positions,features,ticketOrder:option('ticketOrder',['title','name']),
+    ticketAlign:option('ticketAlign',['left','center','right']),certSide:option('certSide',['right','left']),
+    stage:option('stage',['top','bottom']),motif:option('motif',['plain','rays','grid']),
     ticket:option('ticket',templates),certificate:option('certificate',templates),
     monogram:field('monogram',4),host:field('host',64),signature:field('signature',70),
     heading:field('heading',54),note:field('note',58)};
@@ -42,5 +47,5 @@ export function documentIdentity(details,org,kind){
   if(!s)return {organizer:org.name,branding:brand};
   return {organizer:s.host||org.name,branding:{...brand,color:details.theme,layout:s[kind],
     signature:s.signature||brand.signature,heading:s.heading||brand.heading,note:s.note||brand.note,
-    monogram:s.monogram}};
+    monogram:s.monogram,ticketOrder:s.ticketOrder,ticketAlign:s.ticketAlign,certSide:s.certSide}};
 }

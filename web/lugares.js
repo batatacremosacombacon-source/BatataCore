@@ -5,7 +5,10 @@ export function rowName(n){
   return s;
 }
 export function seatLabel(type,n){
-  return type?.columns&&n?rowName(Math.ceil(n/type.columns))+String((n-1)%type.columns+1).padStart(2,'0'):'';
+  if(!type?.columns||!n)return '';
+  const g=Math.ceil(n/type.columns);
+  const label={table:'Mesa '+g+' · ',box:'Camarote '+g+' · ',access:'Acessível '+rowName(g)+' · '}[type.arrangement]||rowName(g);
+  return label+String((n-1)%type.columns+1).padStart(2,'0');
 }
 export function occupied(type,passes){
   return new Set(passes.filter(p=>p.ticket_type===type.name&&p.seat&&['confirmed','pending'].includes(p.state)).map(p=>p.seat));

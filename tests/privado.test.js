@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
+import {privateSample} from '../web/exemplos.js';
 import {readCode} from '../web/leitura.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
@@ -130,7 +131,7 @@ test('mapa privado resolve disputa de cadeira, promove a fila e imprime lugar e 
   }
 });
 test('edição preserva o mapa, os PDFs e as despesas somente para o responsável',async()=>{
-  const studio={ticket:'festival',certificate:'atlas',host:'Estúdio Horizonte',positions:[7,3],
+  const studio={ticket:'festival',certificate:'atlas',certSide:'left',ticketOrder:'name',ticketAlign:'right',host:'Estúdio Horizonte',positions:[7,3],
     stage:'bottom',signature:'Coordenação',monogram:'LAB',note:'Traga sua garrafa',heading:'Participação na oficina'};
   await call('admin/drafts',{...draft,studio:{...studio,positions:[7,7]}},400);
   const record=await call('admin/drafts',{...draft,studio});
@@ -166,6 +167,50 @@ test('edição preserva o mapa, os PDFs e as despesas somente para o responsáve
   assert.equal(latest.recent.length,1);assert.equal(latest.source_revision,record.revision);
   assert.equal(latest.budget,undefined);
   assert.equal((await call('admin/drafts/'+record.id)).details.budget,undefined);
+});
+test('os três modelos criam cópias privadas com vagas individuais e fotos corretas',async()=>{
+  for(const key of ['orbita','mare','luzes']){
+    const model=privateSample(key);
+    const room=await call(await create(model));
+    assert.equal(room.details.cover,key);
+    assert.equal(room.details.ticket_types[1].arrangement,'access');
+    assert.equal(room.details.ticket_types[2].arrangement,key==='orbita'?'table':'box');
+    assert.equal(room.details.capacity,model.ticketTypes.reduce((v,t)=>v+t.capacity,0));
+    assert.equal(room.passes.length,0);
+  }
+  assert.deepEqual(await call('events'),[]);
+});
+test('tarefas e relatório final exigem a conta reservada e revisão válida',async()=>{
+  const features=Array(12).fill('');features[5]='access';features[9]='aisle';
+  const ticketTypes=[{name:'Varanda',columns:4,arrangement:'table',capacity:2}];
+  const path=await create({...draft,ticketTypes,studio:{features}});
+  assert.equal((await call(path)).details.ticket_types[0].arrangement,'table');
+  assert.deepEqual((await call(path)).details.studio.features,features);
+  const item={action:'task',title:'Conferir mesas',due:'2032-01-01T20:00:00Z',lead:15,revision:1};
+  await call(path,item,403,'outro');
+  await call(path,{...item,lead:-5},400);
+  await call(path,{...item,due:'amanhã'},400);
+  await call(path,item);
+  await call(path,item,409);
+  const {id}= (await call(path)).tasks[0];
+  await call(path,{...item,id,action:'editTask',title:'Ajustar mesas',revision:2});
+  await call(path,{action:'toggleTask',id,done:true,revision:3});
+  const list=(await call(base)).find(r=>base+'/'+r.id===path);
+  assert.equal(list.tasks[0].title,'Ajustar mesas');assert.equal(list.tasks[0].done,true);
+  await call(path+'/summary',{},409);
+  await call(path,{action:'register',name:'Participante Sigiloso',type:'Varanda',seat:1,revision:4});
+  await call(path,{action:'budget',budget:{venue:1500},revision:5});
+  await call(path,{action:'close',confirm:true,revision:6});
+  const summary=(await call(base)).find(r=>base+'/'+r.id===path);
+  assert.equal(summary.financial.profit,-1500);assert.equal(summary.financial.count,1);
+  await call(path+'/summary',{},403,'outro');
+  const input=await call(path+'/summary',{});
+  assert.equal(input.slice(0,5).toString(),'%PDF-');
+  if(process.env.BC_PDF_TEXT==='1'){
+    const out=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;pdf=PdfReader(io.BytesIO(sys.stdin.buffer.read()));assert len(pdf.pages)==1;print(pdf.pages[0].extract_text())'],{input,windowsHide:true}).toString();
+    assert.match(out,/Varanda/);assert.match(out,/Resultado simulado/);assert.match(out,/1 de 1/);
+    assert.doesNotMatch(out,/Sigiloso|Ajustar mesas|PRV-/);
+  }
 });
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
   const path=await create();

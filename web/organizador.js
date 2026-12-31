@@ -1,5 +1,6 @@
 import {date,esc,hour,icon} from './ui.js';
 import {calendar,download} from './evento.js';
+import {compare,reminders,monitor} from './operacao42.js';
 import {nextTask} from './roteiro.js';
 
 const zone='America/Sao_Paulo';
@@ -36,14 +37,21 @@ export function organizer(root,rooms,drafts,openRoom,openDraft){
   const jobs=drafts.map(r=>({r,job:nextTask(r)})).filter(o=>o.job);
   const unread=rooms.map(r=>r.unread).reduce(sum,0);
   const notes=rooms.flatMap(r=>(r.recent||[]).map(n=>({...n,room:r}))).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
-  const panels={calendar:'Calendário',news:'Avisos · '+unread,tasks:'Preparação · '+jobs.length};
+  const tasks=rooms.flatMap(room=>(room.tasks||[]).map(t=>({...t,room})));
+  const panels={compare:'Comparar edições',pending:'Tarefas',calendar:'Calendário',news:'Avisos · '+unread,tasks:'Preparação · '+jobs.length};
   let month=new Date(today.slice(0,7)+'-01T12:00:00Z'),focus='',current='',filter='all';
   root.innerHTML=`<div class="tabs38" role="group" aria-label="Minha organização">${Object.entries(panels).map(([k,v])=>
     `<button id="${k}41" data-panel="${k}" aria-pressed="false">${v}</button>`).join('')}</div>
     <section id="agenda41" class="box" tabindex="-1" aria-label="Organização privada" hidden></section>`;
   const box=root.querySelector('#agenda41');
+  const tracker=root.querySelector('#pending41');
+  tracker.setAttribute('aria-live','polite');
+  monitor(box,tasks,tracker,'Tarefas');
+  box.addEventListener('click',event=>{
+    const b=event.target.closest('[data-room]');
+    if(b)openRoom(b.dataset.room,b,b.dataset.tab||'event');
+  });
   function wire(){
-    for(const b of box.querySelectorAll('[data-room]'))b.onclick=()=>openRoom(b.dataset.room,b,b.dataset.tab||'event');
     for(const b of box.querySelectorAll('[data-draft]'))b.onclick=()=>openDraft(b.dataset.draft);
     for(const b of box.querySelectorAll('[data-export]'))b.onclick=()=>{
       const e=entries.find(x=>x.id===b.dataset.export);
@@ -105,7 +113,7 @@ export function organizer(root,rooms,drafts,openRoom,openDraft){
     current=b.dataset.panel;
     box.hidden=false;
     for(const tab of root.querySelectorAll('[data-panel]'))tab.setAttribute('aria-pressed',String(tab===b));
-    ({calendar:drawMonth,news:drawNews,tasks:drawTasks})[current]();
+    ({pending:()=>reminders(box,tasks),compare:()=>compare(box,rooms),calendar:drawMonth,news:drawNews,tasks:drawTasks})[current]();
     box.focus({preventScroll:true});root.scrollIntoView({block:'start'});
   };
 }

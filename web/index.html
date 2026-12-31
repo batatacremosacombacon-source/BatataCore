@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/v39.css">
   <link rel="stylesheet" href="/v40.css">
   <link rel="stylesheet" href="/v41.css">
+  <link rel="stylesheet" href="/v42.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/app180.png">
   <script type="module" src="/app.js"></script>
@@ -59,6 +60,7 @@
     <a href="#sobre">Nossa história</a>
     <a href="#ingresso">Meu ingresso</a>
     <a href="#planos">Planos</a>
+    <button type="button" data-look42>Aparência</button>
     <button data-pause>Pausar animações</button>
     <a href="#validar">Validar certificado</a>
     <a href="#privacidade">Privacidade</a>
@@ -71,6 +73,16 @@
   <button class="helper" id="help" aria-haspopup="dialog" aria-label="Falar com Tato, assistente do BatataCore">
     <i class="tato40"></i><span>Falar com Tato</span>
   </button>
+  <dialog id="look42" aria-labelledby="lookTitle42">
+    <form method="dialog">
+      <p class="eyebrow">BatataCore · 4.2</p><h2 id="lookTitle42">Aparência</h2>
+      <label>Tema<select id="scheme42"><option value="light">Claro</option><option value="dark">Escuro</option>
+      <option value="auto">Seguir o dispositivo</option></select></label>
+      <label>Texto<select id="size42"><option value="normal">Padrão</option><option value="large">Maior</option></select></label>
+      <p>As escolhas ficam neste navegador. O alto contraste tem prioridade sobre o tema.</p>
+      <button class="btn navy" type="submit">Concluir</button>
+    </form>
+  </dialog>
   <dialog id="chat" aria-labelledby="chatTitle">
     <div class="chatBar"><h2 id="chatTitle"><i class="tato40" id="hello"></i>Tato · Assistente</h2>
       <button type="button" class="icon" data-close aria-label="Fechar ajuda" data-icon="x"></button>
@@ -90,7 +102,7 @@
   <dialog id="movie" aria-labelledby="movieTitle">
     <div class="chatBar"><h2 id="movieTitle">Vídeo do evento</h2><button class="icon" data-close aria-label="Fechar vídeo" data-icon="x"></button></div>
     <video controls playsinline muted preload="none" aria-describedby="transcript"></video>
-    <p id="transcript"></p>
+    <p id="transcript"></p><p id="credits42"></p>
   </dialog>
   <div id="announce" class="sr" role="status"></div>
 </body>
