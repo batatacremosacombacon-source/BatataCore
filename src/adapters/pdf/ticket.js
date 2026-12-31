@@ -62,7 +62,7 @@ export async function ticketPDF(row){
   rect(15,15,390,708,white);
   rect(15,15,390,5,accent);
   page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
-  put(row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
+  put(row.private?'USO PRIVADO':row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
   if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:215,y:H-73,width:40,height:40});
   if(brand.layout==='festival'){
     for(let x=18;x<405;x+=19)page.drawCircle({x,y:H-19,size:4,color:accent});
@@ -85,11 +85,11 @@ export async function ticketPDF(row){
   fit(row.organizer,395,12,2,regular);
   for(let x=16;x<403;x+=9)rect(x,434,4,1,gray);
   for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
-  center(row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
+  center(row.private?(row.checked_at?'PRESENÇA PRIVADA REGISTRADA':'VÁLIDO SÓ NA SALA PRIVADA'):row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
   page.drawImage(qr,{x:128,y:H-630,width:164,height:164});
-  center(row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
-  center(row.ticket,648,12,bold);
-  center(row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
+  center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
+  center(row.ticket,648,row.private?10:12,bold);
+  center(row.private?'Leia o QR no painel. Sem validade comercial.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
   if(brand.note)fit(brand.note,694,10,1,regular);
   else if(!row.sample)center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
   return Buffer.from(await doc.save());

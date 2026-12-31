@@ -1,6 +1,7 @@
 import {api,esc,icon,label,onSubmit,submit,date,hour} from './ui.js';
 import {required,mailLoad} from './piloto.js';
 import {rehearse} from './ensaio.js';
+import {startRoom} from './sala.js';
 import {editEvent} from './editor.js';
 import {money} from './precos.js';
 
@@ -36,7 +37,7 @@ function capacity(d){
     <p id="volume38" role="status"></p><p>Referência de planejamento para a conta pessoal do Google Apps Script. Confira a cota disponível antes de abrir.</p></section>`;
 }
 
-export function preparation(main,demo,access,reload,actor,color){
+export function preparation(main,demo,access,reload,actor,color,scanner){
   const call=(path='',body,binary)=>api('admin/drafts'+path,body,access,binary);
   const find=sel=>main.querySelector(sel);
   async function safe(work,button){
@@ -101,13 +102,14 @@ export function preparation(main,demo,access,reload,actor,color){
         <p>${when(d)} · ${where(d)} · ${d.duration} min · ${d.capacity} vagas</p>
         <p role="status">${message}</p>
         <div class="actions">${r.archived?'':`<button id="change38" class="btn outline">Editar rascunho</button>
-        <button class="btn navy" id="run38">Ensaiar a entrada ${icon('play')}</button>
+        ${actor.owner&&complete?'<button id="open39" class="btn navy">Abrir edição privada</button>':''}
+        <button class="btn outline" id="run38">Ensaiar a entrada ${icon('play')}</button>
         ${d.starts_at&&d.city&&d.venue?'<button class="textBtn" id="pdf38">Baixar ingresso de teste em PDF</button>':''}`}
         <button id="file38" class="textBtn">${r.archived?'Restaurar':'Arquivar'}</button></div>
         ${r.archived?'':`<div class="cols38">
           <div><form class="box" id="checks38"><h2>Preparação · ${n} de ${total}</h2>
           <progress value="${n}" max="${total}" aria-label="Preparação concluída"></progress>
-          <p>${complete?'Dados preenchidos.':'Complete a descrição, o endereço, a cidade e a data futura para abrir a edição.'}
+          <p>${complete?(actor.owner?'Dados preenchidos. A edição privada usa uma cópia desta revisão, sem alterar a agenda.':'Dados preenchidos.'):'Complete a descrição, o endereço, a cidade e a data futura para abrir a edição.'}
           ${r.rehearsed_at?'Ensaio registrado em '+date(r.rehearsed_at)+'.':'Ensaio pendente.'}</p>
           ${items.map(([key,name])=>`<label class="consent"><input type="checkbox" name="${key}" ${r.checks.includes(key)?'checked':''}><span>${name}</span></label>`).join('')}
           ${submit('Salvar lista')}</form>
@@ -123,6 +125,7 @@ export function preparation(main,demo,access,reload,actor,color){
       if(r.archived)return;
       const data={...d,id,revision:r.revision,has_banner:r.has_banner,bannerUrl:r.bannerUrl};
       find('#change38').onclick=()=>edit(data);
+      if(find('#open39'))find('#open39').onclick=({currentTarget:b})=>startRoom(main,access,r,()=>room(id),scanner,b);
       find('#run38').onclick=()=>rehearse(main,data,steps=>revise('rehearse',{steps}),()=>room(id));
       if(find('#pdf38'))find('#pdf38').onclick=({currentTarget:b})=>safe(async()=>{
         const file=await call(base+'/proof',{},true);

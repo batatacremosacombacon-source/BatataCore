@@ -4,7 +4,7 @@ export function preparation(one,rows){
   return {
     template:(slug,id)=>one(`SELECT jsonb_build_object('title',title,'category',category,'duration',duration,
       'city',city,'venue',venue,'capacity',capacity,'description',description,'certificate',certificate,
-      'cover',cover,'theme',theme,'ticket_types',ticket_types) AS details,banner FROM batata.events
+      'cover',cover,'page',page,'theme',theme,'ticket_types',ticket_types) AS details,banner FROM batata.events
       WHERE org_id=${org} AND id=$2`,slug,id),
     drafts:slug=>rows(`SELECT ${summary},banner IS NOT NULL AS has_banner
       FROM batata.drafts WHERE org_id=${org} ORDER BY archived,updated_at DESC`,slug),

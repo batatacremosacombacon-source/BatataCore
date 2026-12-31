@@ -19,7 +19,7 @@ if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
 }
 const main=$('main');
 import {rehearse} from './ensaio.js';
-const titles={ensaio:'Ensaio de evento',conta:'Minha conta',organizacao:'Organização',carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+const titles={demo:'Demonstração completa',ensaio:'Ensaio de evento',conta:'Minha conta',organizacao:'Organização',carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
 let pendingTicket,certificateFocus=false,walletTab='',version=0;
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function menu(open){
@@ -96,16 +96,26 @@ async function show(){
   try {
     const ticket=pendingTicket;
     pendingTicket=null;
-    const [{demo,individual,preview,wallet,prelaunch},list]=await Promise.all([
+    const [{demo,individual,preview,wallet,prelaunch,exclusive},list]=await Promise.all([
       api('config'),
       ['inicio','eventos','evento','favoritos','organizacao'].includes(route)?api('events'):Promise.resolve([])
     ]);
     if(version!==current)return;
+    document.body.classList.toggle('exclusive39',!!exclusive);
+    if(exclusive){
+      $('.ticketLink').href='#painel';
+      $('#accountLabel').textContent='Área privada';
+    }
     const catalog=list.length||demo?list:examples;
     if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos',prelaunch);
+    if(route==='demo'){
+      const {showDemo}=await import('./sala.js');
+      if(version!==current)return;
+      showDemo(main);
+    }
     if(route==='ensaio')rehearse(main);
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';},wallet);
-    if(current===1&&wallet&&route!=='conta')api('account').then(person=>{if(current===version)headerAccount(person.connected);}).catch(()=>{});
+    if(current===1&&wallet&&!exclusive&&route!=='conta')api('account').then(person=>{if(current===version)headerAccount(person.connected);}).catch(()=>{});
     if(route==='conta')await accountPage(main,wallet,id);
     if(route==='organizacao')await publicOrganization(main,id,list,wallet);
     if(current!==version)return;
@@ -132,6 +142,7 @@ async function show(){
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
+      <p>Durante o pré-lançamento, o acesso operacional é exclusivo do responsável. A demonstração completa usa apenas a memória desta página. A sala privada salva edições, nomes de teste, presenças, avaliações e comunicados separadamente. Os comunicados ficam dentro da sala.</p>
       <p>O ensaio público usa dados fictícios. A simulação de planos no pré-lançamento acontece no navegador. A equipe pode registrar respostas de entrevistas por categorias e números, sem campos de nome ou contato.</p>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>

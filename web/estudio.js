@@ -33,7 +33,7 @@ export function studio(main,org,token,back){
     <label>Nota no ingresso<input name="note" maxlength="58" placeholder="Ex. Traga sua garrafa de água"></label>
     <label>Título do certificado<input name="heading" minlength="3" maxlength="42" placeholder="Certificado de participação"></label>
     <label>Assinatura da equipe<input name="signature" maxlength="55" placeholder="${esc(org.name)}"></label>
-    <p>Ao salvar, a marca e a apresentação ficam públicas nos seus eventos. Use uma imagem autorizada.</p>
+    <p>${document.body.classList.contains('exclusive39')?'Durante o pré-lançamento a marca fica restrita ao painel e aos documentos privados. Revise a identidade antes de abrir o site.':'Ao salvar, a marca e a apresentação ficam públicas nos seus eventos. Use uma imagem autorizada.'}</p>
     ${submit('Salvar identidade')}<p role="status" id="saved"></p></form>
     <aside class="preview35">
       <div class="actions"><button class="btn outline" data-sheet="ticket" aria-pressed="true">Ingresso</button>

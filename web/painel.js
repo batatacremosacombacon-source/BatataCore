@@ -6,6 +6,7 @@ import {money} from './precos.js';
 import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
+import {openPrivate} from './sala.js';
 import {preparation} from './preparo.js';
 import {research} from './validacao.js';
 import {editEvent} from './editor.js';
@@ -69,8 +70,9 @@ export async function login(main,demo,personal=false,activate=false,resetToken='
     return;
   }
   if(personal) {
+    const exclusive=document.body.classList.contains('exclusive39');
     main.innerHTML=`<section class="wrap page narrow">${goBack()}<h1>${activate?'Primeiro acesso':'Painel do organizador'}</h1>
-      ${activate?'':`<div class="estimate35"><a class="textBtn" href="#conta">Acessar pela minha conta ${icon('arrow')}</a>
+      ${activate?'':exclusive?`<div class="note39"><p>A operação privada usa o e-mail autorizado e a senha do painel. Se ainda não definiu sua senha, escolha Primeiro acesso e confirme o link recebido por e-mail.</p><a class="textBtn" href="#demo">Conhecer a demonstração ${icon('arrow')}</a></div>`:`<div class="estimate35"><a class="textBtn" href="#conta">Acessar pela minha conta ${icon('arrow')}</a>
         <p>Você pode usar o código por e-mail da sua organização. A equipe de administração central usa a senha abaixo.</p>
         <a class="textBtn" href="#conta/organizar">Cadastrar uma organização</a></div>`}
       <div class="box"><p>${activate?'Use o e-mail autorizado pela equipe. Crie uma senha de pelo menos 12 caracteres.':'Entre com o e-mail da sua organização e sua senha pessoal.'}</p>
@@ -134,14 +136,15 @@ function dashboard(main,demo,list){
     <div id="orgHead"></div>
     ${notice(demo)}
     ${production?`<div class="hub38">
-      <div><p class="eyebrow">Preparação · 3.8</p><h2>Antes de abrir as portas</h2>
-      <p>${actor.phase==='rehearsal'?'Pré-lançamento ativo. Publicação, inscrições e cobranças estão bloqueadas.':'Prepare o roteiro, revise o ingresso e ensaie com a equipe.'}</p></div>
-      <div class="actions"><button class="btn navy" id="drafts38">Rascunhos privados ${icon('arrow')}</button>
+      <div><p class="eyebrow">Preparação · 3.9</p><h2>Antes de abrir as portas</h2>
+      <p>${actor.phase==='rehearsal'?'Pré-lançamento ativo. A sala privada funciona separada da agenda pública e não faz cobranças reais.':'Prepare o roteiro, revise o ingresso e ensaie com a equipe.'}</p></div>
+      <div class="actions">${actor.owner?`<button class="btn navy" id="private39">Operação privada ${icon('ticket')}</button>`:''}<button class="btn outline" id="drafts38">Rascunhos privados ${icon('arrow')}</button>
       ${canReadInbox?'<button class="btn outline" id="research38">Validação comercial</button>':''}</div>
     </div>`:''}
+    ${actor.owner?'<h2>Agenda pública</h2><p>Estes números excluem as edições privadas.</p>':''}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
     <div class="actions">${production?`<button class="btn navy" id="new">${actor.phase==='local'?'Novo evento':'Novo rascunho'} ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
-      ${admin?'<button class="btn outline" data-admin="team">Equipe</button><button class="btn outline" id="sales37">Vendas por Pix</button>':''}
+      ${admin?`${actor.owner&&actor.phase==='rehearsal'?'':'<button class="btn outline" data-admin="team">Equipe</button>'}<button class="btn outline" id="sales37">Vendas por Pix</button>`:''}
       ${canReadInbox?'<button class="btn outline" data-admin="applications">Novas organizações</button><button class="btn outline" data-admin="finance">Financeiro</button>':''}
       ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="delivery" role="status"></p><p id="error" class="feedback" role="alert"></p>
@@ -164,7 +167,7 @@ function dashboard(main,demo,list){
     org=space;
     orgHead.className='orgHead '+theme({theme:space.branding.color});
     orgHead.innerHTML=`${orgMark(space.branding)}<div><p class="eyebrow">Espaço da organização</p>
-      <h2>${esc(space.name)}</h2><p>${esc(space.branding.tagline)}</p><a class="textBtn" href="#organizacao/${esc(space.slug)}" target="_blank" rel="noopener">Página pública ${icon('diagonal')}</a></div>
+      <h2>${esc(space.name)}</h2><p>${esc(space.branding.tagline)}</p>${actor.owner&&actor.phase==='rehearsal'?'<p>Identidade em modo privado</p>':`<a class="textBtn" href="#organizacao/${esc(space.slug)}" target="_blank" rel="noopener">Página pública ${icon('diagonal')}</a>`}</div>
       ${admin?`<button class="btn navy" id="studio">Personalizar marca e documentos ${icon('arrow')}</button>`:''}`;
     if(admin)$('#studio').onclick=()=>studio(main,space,access,reload);
   }).catch(()=>{orgHead.textContent='Não foi possível carregar a marca. Atualize o painel.';});
@@ -243,7 +246,9 @@ function dashboard(main,demo,list){
   all('[data-report]').forEach(btn=>btn.onclick=()=>report(main,list.find(e=>e.id===btn.dataset.report),access,reload,btn));
   $('#reload').onclick=reload;window.scrollTo(0,0);
   if(production){
-    const prep=()=>preparation(main,demo,access,reload,actor,org?.branding.color);
+    const scanner={start:camera,stop:stopScan};
+    if(actor.owner)$('#private39').onclick=({currentTarget:b})=>openPrivate(main,access,reload,scanner,b);
+    const prep=()=>preparation(main,demo,access,reload,actor,org?.branding.color,scanner);
     $('#drafts38').onclick=()=>prep().list();
     $('#new').onclick=()=>actor.phase==='local'?editor():prep().edit();
     all('[data-copy]').forEach(b=>b.onclick=()=>prep().copy(b.dataset.copy,'event',b));

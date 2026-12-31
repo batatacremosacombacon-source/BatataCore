@@ -5,6 +5,7 @@ import {normalize, date, hour,link,$,api} from './ui.js';
 export function answer(question,events,lastId,prelaunch=false) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
+  if (/demonstracao|sala privada|area privada|operacao privada/.test(q))return route('Na demonstração, escolha um lote, emita um ingresso fictício e assuma a portaria. A sala que salva os dados fica no painel exclusivo do proprietário.','#demo','Abrir demonstração');
   if (/rascunho|validacao comercial/.test(q))return route('No painel da organização, abra Rascunhos privados para preparar datas, testar a portaria e conferir o ingresso de exemplo. A pesquisa comercial fica com a administração central.','#painel','Abrir painel');
   if (/ensaio|pre.lancamento|experimentar|testar entrada/.test(q))return route('Faça uma inscrição fictícia, confira o código na portaria e tente entrar duas vezes. O ensaio é livre e não gera cobrança ou ingresso válido.','#ensaio','Fazer o ensaio');
   if(prelaunch&&/pix|pagar|comprar|inscr(e|i)|publicar|lancamento/.test(q))return route('Estamos em pré-lançamento. Inscrições reais, pagamentos e publicação estão fechados. Você pode testar a portaria com dados fictícios.','#ensaio','Experimentar agora');

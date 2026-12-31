@@ -18,7 +18,7 @@ export async function certificatePDF(row){
   const [regular,bold,mark,qr]=await Promise.all([
     ...['nunito-400.ttf','nunito-800.ttf'].map(async filename=>doc.embedFont(await asset(filename),{subset:true})),
     doc.embedPng(await asset('marca.png')),
-    QRCode.toBuffer(row.sample?'EXEMPLO SEM VALIDADE':url,{margin:4,width:384}).then(b=>doc.embedPng(b))
+    QRCode.toBuffer(row.private?'BC3-CERT-PRIVADO:'+row.cert_code:row.sample?'EXEMPLO SEM VALIDADE':url,{margin:4,width:384}).then(b=>doc.embedPng(b))
   ]);
   function line(value,y,start,font=regular,ink=navy,x=null,max=705){
     const set=new Set(font.getCharacterSet());
@@ -34,7 +34,7 @@ export async function certificatePDF(row){
   }else page.drawRectangle({x:25,y:25,width:792,height:545,borderColor:accent,borderWidth:.65});
   page.drawImage(mark,{x:64,y:500,width:160,height:35});
   if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:719,y:491,width:56,height:56});
-  line(row.sample?'DEMONSTRAÇÃO • SEM VALIDADE':'PARTICIPAÇÃO CONFIRMADA',480,10,bold,accent);
+  line(row.private?'USO PRIVADO • SEM VALIDADE EXTERNA':row.sample?'DEMONSTRAÇÃO • SEM VALIDADE':'PARTICIPAÇÃO CONFIRMADA',480,10,bold,accent);
   line(brand.heading||'Certificado de participação',419,36,bold,accent);
   line(row.organizer,378,17,bold);
   line('certifica que',353,14);
@@ -46,7 +46,7 @@ export async function certificatePDF(row){
   line(brand.signature||row.organizer,153,15,bold,accent,null,510);
   line('Organização responsável',133,10);
   page.drawImage(qr,{x:673,y:42,width:104,height:104});
-  line(row.sample?'CÓDIGO DE EXEMPLO':'VERIFIQUE EM BATATA-CORE.VERCEL.APP  /  VALIDAR CERTIFICADO',90,10,bold,accent,66,580);
+  line(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE EXEMPLO':'VERIFIQUE EM BATATA-CORE.VERCEL.APP  /  VALIDAR CERTIFICADO',90,10,bold,accent,66,580);
   line(row.cert_code,68,11,regular,navy,66);
   return Buffer.from(await doc.save());
 }

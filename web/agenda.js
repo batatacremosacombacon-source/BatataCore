@@ -1,3 +1,4 @@
+import {sections,pageClass} from './pagina.js';
 import {paid,starting,optionsHTML,purchaseForm} from './pix.js';
 import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
 import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
@@ -31,10 +32,10 @@ const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="
 function hero(prelaunch){
   return `<section class="welcome"><div class="wrap opening">
     <div class="invite">
-      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 3.8':'Eventos e experiências'}</p>
+      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 3.9':'Eventos e experiências'}</p>
       <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
-      <p>${prelaunch?'Reserve uma vaga de exemplo e assuma a portaria por um minuto. As inscrições reais ainda estão fechadas.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
-      <div class="actions"><a class="btn orange" href="#${prelaunch?'ensaio':'eventos'}">${prelaunch?'Experimentar agora':'Explorar eventos'} ${icon('arrow')}</a>
+      <p>${prelaunch?'Explore um evento por dentro, da primeira inscrição ao certificado. Experimente com dados fictícios antes da abertura ao público.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
+      <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
         <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
       <button class="pauseMotion" data-pause>Pausar animações</button>
     </div>
@@ -161,14 +162,14 @@ export function detail(main,e,demo,showTicket,wallet=false) {
     return;
   }
   main.innerHTML=`<div class="wrap page">${goBack('#eventos','Todos os eventos')}
-    <div class="split eventPage ${theme(e)}"><article>
+    <div class="split eventPage ${theme(e)} ${pageClass(e.page)}"><article>
       <div class="detailPhoto">${image(e)}${play(e)}</div>
       <p class="eyebrow">${esc(e.category)} ${e.sample?' · Exemplo':''}</p>
       <h1>${esc(e.title)}</h1>
       ${!e.showcase?`<a href="#organizacao/${esc(e.org_slug)}" class="orgLine ${theme({theme:e.brand_color||e.theme})}">
         ${e.has_logo?`<img class="orgMark" alt="" src="/api/v1/logos/${esc(e.org_slug)}?v=${e.brand_revision}">`:''}
         <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div>${icon('arrow')}</a>`:''}
-      <p class="lead eventIntro">${esc(e.description)}</p>
+      ${e.page?.subtitle?`<h2>${esc(e.page.subtitle)}</h2>`:''}<p class="lead eventIntro">${esc(e.description)}</p>${sections(e.page)}
       <ul class="info">
         ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}
         <li>${icon('pin')} ${esc(e.venue)} · ${esc(e.city)}</li>

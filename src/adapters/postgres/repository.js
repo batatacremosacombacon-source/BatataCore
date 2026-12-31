@@ -1,3 +1,4 @@
+import {privateStore} from './private.js';
 import {preparation} from './preparation.js';
 import {sales} from './sales.js';
 import {community} from './community.js';
@@ -18,6 +19,7 @@ function repository(db) {
     ...community(one,rows),
     ...sales(one,rows),
     ...preparation(one,rows),
+    ...privateStore(one,rows),
     invited: email => one('SELECT 1 FROM batata.memberships WHERE email=$1 AND enabled AND user_id IS NULL',email),
     async membership(userId,email) {
       const lookup = `SELECT o.slug AS org,o.name,m.role,m.email FROM batata.memberships m JOIN batata.organizations o ON o.id=m.org_id
@@ -36,7 +38,7 @@ function repository(db) {
       e.description,e.media,e.cover,e.capacity,e.certificate,e.sample,o.name AS organizer,
       o.slug AS org_slug,o.branding->>'color' AS brand_color,o.branding->>'tagline' AS tagline,
       o.design_revision AS brand_revision,o.branding->>'logo' IS NOT NULL AS has_logo,
-      e.theme,e.ticket_types,e.revision,e.banner IS NOT NULL AS has_banner,
+      e.theme,e.ticket_types,e.page,e.revision,e.banner IS NOT NULL AS has_banner,
       ARRAY_TO_JSON(ARRAY(SELECT row_to_json(x) FROM (
         SELECT ticket_type,count(*)::int AS n FROM batata.registrations r
         WHERE r.event_id=e.id AND r.state='confirmed' GROUP BY ticket_type) x)) AS counts,
@@ -48,9 +50,9 @@ function repository(db) {
     present: id => one('SELECT 1 FROM batata.registrations WHERE event_id=$1 AND checked_at IS NOT NULL LIMIT 1',id),
     edit: (id,e) => one(`UPDATE batata.events SET title=$2,category=$3,starts_at=$4,duration=$5,
       venue=$6,city=$7,capacity=$8,description=$9,certificate=$10,cover=$11,revision=revision+1,
-      theme=$12,ticket_types=$13::jsonb,banner=CASE WHEN $14 THEN banner ELSE $15::bytea END
+      theme=$12,ticket_types=$13::jsonb,page=$16::jsonb,banner=CASE WHEN $14 THEN banner ELSE $15::bytea END
       WHERE id=$1 RETURNING id,revision`,id,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate,e.cover,
-      e.theme,JSON.stringify(e.ticket_types),e.banner===undefined,e.banner??null),
+      e.theme,JSON.stringify(e.ticket_types),e.banner===undefined,e.banner??null,JSON.stringify(e.page||{})),
     withdrawEvent: id=>one(`UPDATE batata.events SET published=false,cancelled_at=now(),revision=revision+1
       WHERE id=$1 RETURNING id,cancelled_at`,id),
     closeBookings: id=>rows("UPDATE batata.registrations SET state='cancelled' WHERE event_id=$1 AND state<>'cancelled'",id),
@@ -103,7 +105,7 @@ function repository(db) {
     certificate: code => one(`SELECT e.title,e.duration,e.starts_at,e.sample,o.name AS organizer
       FROM batata.registrations r JOIN batata.events e ON r.event_id=e.id JOIN batata.organizations o ON o.id=e.org_id
       WHERE r.cert_code=$1 AND r.checked_at IS NOT NULL`,code),
-    eventsFor: org => rows(`SELECT e.id,(SELECT codes FROM batata.discounts WHERE event_id=e.id) AS coupons,e.ticket_types,e.theme,e.banner IS NOT NULL AS has_banner,e.title,e.starts_at,e.capacity,e.sample,e.category,e.venue,e.city,e.duration,e.description,e.certificate,e.cover,e.revision,e.cancelled_at,
+    eventsFor: org => rows(`SELECT e.id,(SELECT codes FROM batata.discounts WHERE event_id=e.id) AS coupons,e.page,e.ticket_types,e.theme,e.banner IS NOT NULL AS has_banner,e.title,e.starts_at,e.capacity,e.sample,e.category,e.venue,e.city,e.duration,e.description,e.certificate,e.cover,e.revision,e.cancelled_at,
       count(r.id) FILTER (WHERE state='cancelled')::int AS withdrawals,
       (SELECT count(*)::int FROM batata.outbox q JOIN batata.registrations x ON x.id=q.registration_id
        WHERE x.event_id=e.id AND q.sent_at IS NULL) AS pending,
@@ -128,10 +130,10 @@ function repository(db) {
       JOIN batata.organizations o ON o.id=r.org_id WHERE o.slug=$1 AND r.event_id=$2
       ORDER BY r.created_at,r.id`,org,id),
     publish: (org,e) => one(`INSERT INTO batata.events
-      (org_id,title,category,starts_at,duration,venue,city,capacity,description,media,certificate,cover,theme,ticket_types,banner)
-      SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,'padrao',$10,$11,$12,$13::jsonb,$14 FROM batata.organizations WHERE slug=$1 RETURNING id`,
+      (org_id,title,category,starts_at,duration,venue,city,capacity,description,media,certificate,cover,theme,ticket_types,banner,page)
+      SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,'padrao',$10,$11,$12,$13::jsonb,$14,$15::jsonb FROM batata.organizations WHERE slug=$1 RETURNING id`,
       org,e.title,e.category,e.startsAt,e.duration,e.venue,e.city,e.capacity,e.description,e.certificate,e.cover,
-      e.theme,JSON.stringify(e.ticket_types),e.banner??null),
+      e.theme,JSON.stringify(e.ticket_types),e.banner??null,JSON.stringify(e.page||{})),
     request: (person,type,size,plan,frequency,estimate) => one(`INSERT INTO batata.requests(name,email,event_type,size,plan,frequency,estimate_cents)
       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at,plan,frequency,estimate_cents`,person.name,person.email,type,size,plan,frequency,estimate)
   };

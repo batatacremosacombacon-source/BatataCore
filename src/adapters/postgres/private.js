@@ -1,0 +1,34 @@
+// O proprietário é fixado na migração e a autorização ativa é conferida a cada acesso.
+export function privateStore(one,rows){
+  return {
+    owner: async email=>!!(await one(`SELECT 1 FROM batata.owner_access a
+      JOIN batata.memberships m USING(email) JOIN batata.organizations o ON o.id=m.org_id
+      WHERE a.email=$1 AND m.enabled AND m.role='admin' AND o.slug='batatacore'`,email)),
+    createRoom:(email,draft)=>one(`INSERT INTO batata.private_rooms(owner_email,draft_id,source_revision,details,banner)
+      SELECT $1,id,revision,details,banner FROM batata.drafts WHERE id=$2
+      ON CONFLICT(owner_email,draft_id,source_revision) DO NOTHING RETURNING id`,email,draft.id),
+    originalRoom:(email,draft)=>one(`SELECT id FROM batata.private_rooms WHERE owner_email=$1
+      AND draft_id=$2 AND source_revision=$3`,email,draft.id,draft.revision),
+    rooms:email=>rows(`SELECT r.id,r.closed,r.created_at,r.details->>'title' AS title,
+      r.details->>'starts_at' AS starts_at,(r.details->>'capacity')::int AS capacity,
+      (SELECT count(*)::int FROM batata.private_news n WHERE n.room_id=r.id AND NOT n.seen) AS unread,
+      (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS confirmed
+      FROM batata.private_rooms r WHERE r.owner_email=$1 ORDER BY r.closed,r.created_at DESC`,email),
+    privateRoom:(email,id,lock=false)=>one(`SELECT id,revision,details,closed,created_at${lock?'':',banner'}
+      FROM batata.private_rooms WHERE owner_email=$1 AND id=$2${lock?' FOR UPDATE':' FOR SHARE'}`,email,id),
+    advanceRoom:(id,closed)=>one(`UPDATE batata.private_rooms SET revision=revision+1,closed=$2 WHERE id=$1 RETURNING revision`,id,closed),
+    passes:id=>rows(`SELECT ticket,name,ticket_type,state,cents,checked_at,score,created_at FROM batata.private_passes
+      WHERE room_id=$1 ORDER BY id`,id),
+    addPrivatePass:(id,name,type,state,cents)=>one(`INSERT INTO batata.private_passes(room_id,name,ticket_type,state,cents)
+      VALUES($1,$2,$3,$4,$5) RETURNING ticket`,id,name,type,state,cents),
+    statePrivate:(id,ticket,state)=>one(`UPDATE batata.private_passes SET state=$3 WHERE room_id=$1 AND ticket=$2 RETURNING ticket`,id,ticket,state),
+    admitPrivate:(id,ticket)=>one(`UPDATE batata.private_passes SET checked_at=now()
+      WHERE room_id=$1 AND ticket=$2 AND state='confirmed' AND checked_at IS NULL RETURNING ticket`,id,ticket),
+    scorePrivate:(id,ticket,score)=>one(`UPDATE batata.private_passes SET score=$3 WHERE room_id=$1 AND ticket=$2
+      AND score IS NULL AND checked_at IS NOT NULL RETURNING ticket`,id,ticket,score),
+    news:id=>rows(`SELECT id,category,audience,body,seen,created_at FROM batata.private_news WHERE room_id=$1 ORDER BY id DESC`,id),
+    postNews:(id,category,body,audience='team')=>one(`INSERT INTO batata.private_news(room_id,category,body,audience)
+      VALUES($1,$2,$3,$4) RETURNING id`,id,category,body,audience),
+    readNews:(id,through)=>rows(`UPDATE batata.private_news SET seen=true WHERE room_id=$1 AND id<=$2 AND NOT seen`,id,through)
+  };
+}

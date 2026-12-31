@@ -1,4 +1,5 @@
 import {$,all,esc,icon,label,notice,submit,onSubmit,api,date,hour} from './ui.js';
+import {pageEditor,readPage,sections,pageClass} from './pagina.js';
 import {brl} from './pix.js';
 import {themes,types,coverUrl} from './evento.js';
 
@@ -69,6 +70,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
           <button type="button" id="more" class="textBtn">+ Adicionar modalidade</button>
           <p id="total" role="status"></p>
         </section>
+        ${pageEditor(e?.page)}
         <p>${draft?'Salvar uma alteração reinicia a lista de preparo e o ensaio.':e?'Ao salvar, a agenda será atualizada e os inscritos receberão um aviso.':'Ao publicar, o evento ficará disponível na agenda e as inscrições serão abertas.'}</p>
         <button type="button" id="peek" class="textBtn">Conferir prévia ${icon('down')}</button>
         ${submit(draft?'Salvar rascunho':e?'Salvar alterações':'Publicar na agenda')}
@@ -77,7 +79,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
         <p class="eyebrow">Prévia privada</p>
         <div class="box" id="proofCard"><img alt=""><div>
           <p id="mockWhen"></p><h2></h2><p id="mockPlace"></p>
-          <div id="mockTypes"></div>
+          <div id="mockTypes"></div><div id="mockSections"></div>
         </div></div>
         <button type="button" id="resume" class="textBtn">Voltar ao formulário</button>
       </aside>
@@ -110,7 +112,9 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       row.querySelector('legend').textContent='Modalidade '+(i+1);
       row.querySelector('button').hidden=entries.length===1;
     });
-    card.className='box palette '+fields.theme.value;
+    const page=readPage(form);
+    card.className='box palette '+fields.theme.value+' '+pageClass(page);
+    $('#mockSections').innerHTML=`<p>${esc(page.subtitle)}</p>${sections(page)}`;
     card.querySelector('h2').textContent=fields.title.value||'Título do evento';
     const start=fields.startsAt.value;
     $('#mockWhen').textContent=(fields.category.value||'Categoria')+' · '+(start?date(start+':00-03:00')+' às '+hour(start+':00-03:00'):'Data a definir');
@@ -170,7 +174,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     const capacity=ticketTypes.reduce((n,t)=>n+t.capacity,0);
     if(capacity>100000)throw Error('O limite total é de 100 mil vagas.');
     const path=draft?'admin/drafts':'admin/events';
-    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,coupons,ticketTypes,capacity,banner:upload,
+    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,page:readPage(form),coupons,ticketTypes,capacity,banner:upload,
       revision:e?.revision,startsAt:values.startsAt?values.startsAt+':00-03:00':null,duration:+values.duration,certificate:!!values.certificate},access);
     if(form.isConnected)await (draft?draft.saved(saved.id):reload());
   });
