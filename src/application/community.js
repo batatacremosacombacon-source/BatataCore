@@ -77,11 +77,13 @@ export function communityService(store,clock){
         const user=actor.email||'local';
         if(input.action==='void'){
           requireThat(input.confirm===true&&previous&&previous.id===input.receipt,'Confira o registro atual.',409);
+          requireThat(!await tx.linkedPayment(previous.id),'Recebimento Pix. Confira a devolução no provedor.',409);
           return tx.reverse(id,previous.id,user);
         }
         requireThat(!previous,'O recebimento já está registrado.',409);
         if(input.action==='simulate')return pixRehearsal(row,clock());
         requireThat(input.action==='record'&&input.confirm===true&&input.cents===row.agreed_cents,'Confirme o valor integral recebido fora da plataforma.',409);
+        requireThat(!await tx.committed(id),'Há um Pix em andamento para esta proposta.',409);
         const result=await tx.record(id,row.agreed_cents,user);
         requireThat(result,'Recebimento já registrado.',409);
         return result;

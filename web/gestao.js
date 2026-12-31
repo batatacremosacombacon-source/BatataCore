@@ -45,7 +45,7 @@ function finance({total:t,plans,items}){
     <div class="stats">${[['Recebido',money(t.paid)],['A receber',money(t.due)],['Acordado',money(t.agreed)],['Fechadas',t.closed+' de '+t.requests],['Conversão',ratio(t)]].map(([k,v])=>`<div><p>${k}</p><strong>${v}</strong></div>`).join('')}</div>
     <h2>Por plano</h2>${Object.entries(plans).map(([plan,s])=>`<div class="planRow36"><b>${esc(names[plan])}</b><span>${s.closed} de ${s.requests} · ${ratio(s)}</span>
       <span>${money(s.agreed)} acordados</span><strong>${money(s.paid)} recebidos</strong></div>`).join('')||'<p>Nenhuma proposta até agora.</p>'}
-    <div class="estimate35"><b>Pix em simulação</b><p>Confira o identificador, o valor e o prazo de uma cobrança de exemplo. A simulação não envia dados ao banco nem registra receita.</p></div>
+    <div class="estimate35"><b>Simulador de propostas</b><p>Confira o identificador, o valor e o prazo de uma cobrança de exemplo. A simulação não envia dados ao banco nem registra receita. Com um recebedor ativo, o responsável pode pagar pela conta vinculada ao e-mail da proposta. Veja as transações em Vendas por Pix.</p></div>
     <h2>Recebimentos externos</h2><p>Marque como recebido somente após conferir o pagamento integral fora do site. Corrigir um registro não devolve dinheiro.</p>
     ${items.map((r,i)=>`<article class="box bill36"><p class="eyebrow">${esc(names[r.plan])} · ${date(r.created_at)}</p>
       <h3>${esc(r.event_type)} · ${money(r.agreed_cents)}</h3><p>${esc(r.name)} · ${r.receipt?'Recebido em '+date(r.recorded_at):'A receber'}</p>

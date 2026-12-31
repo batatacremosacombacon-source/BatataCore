@@ -1,0 +1,49 @@
+/* Agenda, conquistas e pagamentos */
+.quick37,.dates37,.agenda37{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.quick37 a,.month37 button,.grid37 button,.badgeRow37 button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:16px;font-weight:800;color:var(--ink);background:var(--cream);padding:10px;border:1px solid var(--line);text-decoration:none}
+.quick37 b,.earned span:first-child{border-radius:16px;background:var(--orange);padding:2px 7px;color:#102a53}
+.playing :is(.quick37 a,.grid37 button,.badgeRow37 button){transition:transform .23s ease}
+.playing :is(.quick37 a,.grid37 button,.badgeRow37 button):hover{transform:translateY(-3px)}
+.badges37{overflow:hidden;position:relative;margin:18px 0 26px;display:flex;gap:24px;align-items:center;padding:24px;border-radius:28px;background:radial-gradient(ellipse at 5% 120%,#ffd797,transparent 51%),#fff5dc;color:#102a53}
+.badges37 h2{font-size:clamp(1.16rem,2.3vw,1.65rem);line-height:1.3;margin:6px 0 12px}
+.badges37 p:last-child{font-size:.86rem;margin-top:8px}
+.friend37{background:transparent;border:0;width:155px;flex-shrink:0}
+.friend37 .puppet{width:100%;height:auto;display:block}
+.friend37.love :is(.leftEye,.rightEye){display:none}
+.friend37.love .love36{display:inline}
+.badgeRow37,.month37{display:flex;gap:8px;flex-wrap:wrap}
+.badgeRow37 button{font-size:.87rem;padding:6px 10px;background:var(--paper)}
+.badgeRow37 button.earned{background:#102a53;color:#fff;border-color:#102a53}
+.month37{align-items:center;justify-content:space-between;margin-bottom:20px}
+.month37 h2:first-letter{text-transform:uppercase}
+.month37 h2{font-size:clamp(1rem,2vw,1.4rem);text-transform:none;margin:0}
+.month37 button{min-width:44px}
+.agenda37{grid-template-columns:1.15fr 1fr;gap:clamp(18px,4vw,48px);align-items:start}
+.agenda37>*{min-width:0}
+.grid37{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,.5vw,9px);text-align:center}
+.grid37 button{position:relative;min-width:0;min-height:38px;aspect-ratio:1/1;padding:0;background:var(--paper);border:1px solid transparent}
+.grid37 button[aria-current]{border-color:currentColor}
+.grid37 .marked{background:#ffe0a0;color:#102a53}
+.grid37 .marked:after{content:'';position:absolute;bottom:7%;left:calc(50% - 3px);width:6px;height:6px;background:currentColor;border-radius:50%}
+.grid37 button:is([aria-pressed=true],:hover),.month37 button:hover,.quick37 a:hover{background:#102a53;color:white}
+#agendaItems37,#purchaseList,#lines37{display:grid;gap:14px;margin:20px 0;overflow-wrap:anywhere}
+#purchase37:not([hidden]),.payment37{display:grid;gap:15px;padding:18px;margin-block:12px;background:var(--cream);border-radius:18px}
+.payment37{justify-items:center;text-align:center}
+.payment37 img{max-width:100%;height:auto}
+.payment37 label{width:100%;min-width:0}
+#oauth37:not(:empty){margin-top:12px;border-top:1px solid var(--line);padding-top:18px}
+.dates37{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:6px 0}
+.dates37 input,.dates37 label{min-width:0;max-width:100%}
+.choices label:has(input:disabled){cursor:default;background:var(--cream)}
+.contrast .badges37,.contrast .friend37{background:var(--paper);color:var(--ink)}
+.playing .badges37 .puppet{animation:hello37 3.2s ease-in-out infinite;transform-origin:50% 86%}
+@keyframes hello37{0%,100%{transform:rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+@media(max-width:760px){
+  .agenda37,.quick37{grid-template-columns:1fr}
+  .quick37{gap:8px}
+  .badges37{padding:18px;display:block}
+  .friend37{float:right;width:90px}
+  .badgeRow37{clear:both;margin-top:14px}
+  .agenda37>.box{padding:12px}
+  .grid37 button{border-radius:12px}
+}

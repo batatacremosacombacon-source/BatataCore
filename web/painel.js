@@ -1,3 +1,4 @@
+import {sales} from './pix.js';
 import {managePage} from './gestao.js';
 import {roles,headerAccount} from './conta.js';
 import {studio,orgMark} from './estudio.js';
@@ -132,7 +133,7 @@ function dashboard(main,demo,list){
     ${notice(demo)}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
     <div class="actions">${production?`<button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
-      ${admin?'<button class="btn outline" data-admin="team">Equipe</button>':''}
+      ${admin?'<button class="btn outline" data-admin="team">Equipe</button><button class="btn outline" id="sales37">Vendas por Pix</button>':''}
       ${canReadInbox?'<button class="btn outline" data-admin="applications">Novas organizações</button><button class="btn outline" data-admin="finance">Financeiro</button>':''}
       ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="delivery" role="status"></p><p id="error" class="feedback" role="alert"></p>
@@ -169,6 +170,7 @@ function dashboard(main,demo,list){
     try{await api('admin/events/'+e.id+'/cancel',{confirm:true,revision:e.revision},access);if(btn.isConnected)await reload();}
     catch(err){btn.nextElementSibling.textContent=err.message;btn.disabled=false;}
   });
+  if(admin)$('#sales37').onclick=ev=>sales(main,access,reload,ev.currentTarget);
   all('[data-admin]').forEach(b=>b.onclick=()=>managePage(main,b.dataset.admin,actor,access,reload,b));
   $('#out').onclick=async()=>{
     if(access!=='@account')return login(main,demo,individual);
@@ -234,7 +236,7 @@ function dashboard(main,demo,list){
   $('#reload').onclick=reload;window.scrollTo(0,0);
   if(production)$('#new').onclick=()=>editor();
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
-  function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color);}
+  function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color,actor.pix);}
   all('[data-manage]').forEach(btn=>btn.onclick=()=>{
     const e=list.find(r=>r.id===btn.dataset.manage);
     const base='admin/events/'+e.id;

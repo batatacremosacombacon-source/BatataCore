@@ -53,7 +53,7 @@ export function ticketPage(main,demo,initial) {
        <button id="certPdf" class="btn orange">Baixar certificado em PDF</button>
        <button id="printCert" class="btn navy">Imprimir certificado</button></section>`:''}
       ${survey(t)}
-      ${(active||waiting)&&!t.checked_at?`<details class="cancel"><summary>Cancelar inscrição</summary>
+      ${active&&t.paid?'<a class="textBtn" href="#conta/pagamentos">Consultar pagamento ou solicitar devolução</a>':(active||waiting)&&!t.checked_at?`<details class="cancel"><summary>Cancelar inscrição</summary>
         <p>Ao confirmar, você perde sua vaga ou seu lugar na fila.</p>
         <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
       <p id="status" role="status"></p>
@@ -128,7 +128,7 @@ export function organize(main,demo,plan) {
   main.innerHTML=`<div class="page wrap">${goBack()}
     <div class="split"><section><p class="eyebrow">Para organizadores</p>
       <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
-      <ul class="info"><li>${icon('ticket')} Inscrições gratuitas e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
+      <ul class="info"><li>${icon('ticket')} Ingressos, lotes e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
       <a class="btn navy start36" href="#conta/organizar">Cadastrar minha organização ${icon('arrow')}</a>
       <a class="textBtn" href="#planos">Comparar os planos ${icon('arrow')}</a>
       <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>

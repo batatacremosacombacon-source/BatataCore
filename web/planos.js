@@ -13,7 +13,7 @@ export function plans(main){
     <section class="plansTop"><div><p class="eyebrow">Para organizadores</p>
       <h1>Seu evento, no seu ritmo.</h1>
       <p class="lead">Comece com uma edição gratuita. Se precisar de ajuda na preparação, simule o valor para o seu calendário.</p>
-      <p>A inscrição do participante é gratuita em todos os planos. Valores de lançamento sujeitos à confirmação, sem cobrança automática.</p></div>
+      <p>O organizador define os ingressos gratuitos ou pagos. Valores de lançamento sujeitos à confirmação, sem cobrança automática.</p></div>
       <div class="planner box"><label for="frequency">Quantas edições por ano?</label>
       <output id="qty" for="frequency">1</output>
       <input type="range" id="frequency" min="1" max="52" value="1">
