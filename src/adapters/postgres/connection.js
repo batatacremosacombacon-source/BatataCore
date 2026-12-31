@@ -51,7 +51,8 @@ export async function migrate(db, demo=false) {
     '\n' + await sql('../supabase/migrations/20261231073623_batatacore_40.sql') +
     '\n' + await sql('../supabase/migrations/20261231081917_batatacore_41.sql') +
     '\n' + await sql('../supabase/migrations/20261231090151_batatacore_42.sql') +
-    '\n' + await sql('../supabase/migrations/20261231140112_batatacore_43.sql');
+    '\n' + await sql('../supabase/migrations/20261231140112_batatacore_43.sql') +
+    '\n' + await sql('../supabase/migrations/20261231143550_batatacore_44.sql');
   const fixtures = demo ? await sql('demo.sql') : '';
   await db.transaction(async tx => {
     await tx.exec(schema);

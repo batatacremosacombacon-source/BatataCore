@@ -89,7 +89,7 @@ export function galleryMotion(advance){
   });
   gallery.onpointerleave=()=>{const p=$('.polaroid');p.style.rotate='';p.style.translate='';};
   timer=setInterval(()=>{
-    if(moving()&&!document.hidden&&gallery.isConnected&&!gallery.matches(':hover,:focus-within')&&gallery.getBoundingClientRect().bottom>0)advance(1,false);
+    if(moving()&&!document.hidden&&gallery.isConnected&&!document.querySelector('dialog[open]')&&!gallery.querySelector('.watch44:is(:focus,:hover),.photoNav:is(:focus-within,:hover),.polaroid:is(:focus,:hover),#mascot:is(:focus,:hover)')&&gallery.getBoundingClientRect().bottom>0)advance(1,false);
   },6300);
 }
 export const sample=`<section class="rehearsal" aria-label="Simular ingresso">

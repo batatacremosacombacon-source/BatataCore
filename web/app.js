@@ -6,6 +6,7 @@ import {walletPage} from './carteira.js';
 import {plans} from './planos.js';
 import {greet} from './movimento.js';
 import { icon, $, all, api, goBack } from './ui.js';
+import {sampleProfile} from './colecao44.js';
 import { examples } from './exemplos.js';
 import { agenda, detail, video } from './agenda.js';
 import { instalar } from './instalar.js';
@@ -121,7 +122,7 @@ async function show(){
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';},wallet);
     if(current===1&&wallet&&!exclusive&&route!=='conta')api('account').then(person=>{if(current===version)headerAccount(person.connected);}).catch(()=>{});
     if(route==='conta')await accountPage(main,wallet,id);
-    if(route==='organizacao')await publicOrganization(main,id,list,wallet);
+    if(route==='organizacao'&&!sampleProfile(main,id))await publicOrganization(main,id,list,wallet);
     if(current!==version)return;
     if(route==='planos')plans(main,prelaunch);
     if(route==='carteira'){

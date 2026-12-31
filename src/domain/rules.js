@@ -126,6 +126,28 @@ function lot(item){
     data[key]=new Date(item[key]).toISOString();
   }
   requireThat(!data.opens||!data.closes||data.opens<data.closes,'O fim do lote deve ser posterior à abertura.');
+  if(item.batches!==undefined){
+    requireThat(Array.isArray(item.batches)&&item.batches.length<=2,'Use até três lotes.');
+    let prevCount=0,prevTime=Date.parse(data.opens)||0;
+    data.batches=item.batches.map(b=>{
+      requireThat(b&&price&&Number.isSafeInteger(b.price)&&b.price>=100&&b.price<=10000000,
+        'Defina preços de R$ 1 a R$ 100.000 em todos os lotes.');
+      const {after,at}=b;
+      requireThat(after!=null||at,'Escolha a quantidade ou a data da virada.');
+      const step={price:b.price};
+      if(after!=null){
+        requireThat(Number.isInteger(after)&&after>prevCount&&after<item.capacity,'Use limites crescentes menores que a capacidade.');
+        step.after=prevCount=after;
+      }
+      if(at){
+        const time=Date.parse(at);
+        requireThat(typeof at==='string'&&Number.isFinite(time)&&time>prevTime&&(!data.closes||time<Date.parse(data.closes)),
+          'As viradas devem seguir a ordem dos horários dentro da venda.');
+        step.at=new Date(time).toISOString();prevTime=time;
+      }
+      return step;
+    });
+  }
   return data;
 }
 function promo(items=[]){

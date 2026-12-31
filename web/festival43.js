@@ -22,7 +22,7 @@ export function festival(now=Date.now()){
     ticketTypes:[
       {name:'Pista',capacity:84,sector:'Gramado',gate:'Pórtico principal'},
       {name:'Espaço acessível',capacity:12,sector:'Mirante',columns:4,arrangement:'access',gate:'Rampa norte',accent:'bosque'},
-      {name:'Camarote',capacity:24,price:9900,sector:'Varanda',columns:6,arrangement:'box',gate:'Entrada B',accent:'solar'}
+      {name:'Camarote',capacity:24,price:9900,batches:[{after:4,price:11900},{after:12,price:13900}],sector:'Varanda',columns:6,arrangement:'box',gate:'Entrada B',accent:'solar'}
     ],coupons:[{code:'SOL10',percent:10}],
     studio:{ticket:'aurora',host:'Coletivo Sol de Dentro',monogram:'SOL',positions:[3,5,9],
       features:['','','access','','aisle','','','aisle','','','aisle','access'],note:'Passe para os três dias. Uma entrada por dia.'},

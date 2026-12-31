@@ -1,3 +1,4 @@
+import {currentLot,batchPrice} from './lotes44.js';
 import {statement} from './numeros.js';
 import {esc,onSubmit,submit} from './ui.js';
 import {money} from './precos.js';
@@ -13,7 +14,9 @@ export function simulate(room,costs,percent){
     const sum=list=>list.reduce((v,p)=>v+p.cents,0);
     const paid=sum(ok),potential=Math.max(ok.length,Math.round(t.capacity*percent/100));
     const extra=potential-ok.length,held=Math.min(extra,due.length);
-    const projected=paid+sum(due.slice(0,held))+(extra-held)*(t.price||0);
+    const now=Date.now(),lot=currentLot(t,rows,now);
+    let projected=paid+sum(due.slice(0,held));
+    for(let i=0;i<extra-held;i++)projected+=batchPrice(t,rows.length+i,lot.batch,now).price;
     gross+=paid;count+=ok.length;target+=potential;revenue+=projected;pending+=sum(due);
     return {name:t.name,count:ok.length,gross:paid,target:potential,projected};
   });
@@ -38,7 +41,7 @@ export function finances(root,room,save){
     <h2>Resultado da edição</h2><p>As confirmações já incluem os descontos. Cancelamentos, fila e pagamentos pendentes ficam fora da receita confirmada.</p>
     <label class="filter38">Meta de ocupação por lote <output id="goal41"></output>
       <input type="range" min="0" max="100" step="1" id="target41" value="${Number(initial.goal??80)}"></label>
-    <p>O cenário preserva as confirmações, inclui pendências até a meta em ordem de reserva e preenche as demais vagas pelo preço de tabela. A meta é arredondada por lote.</p>
+    <p>O cenário preserva as confirmações, inclui pendências até a meta em ordem de reserva e aplica as viradas por quantidade às vagas restantes. Os preços por horário usam o momento da simulação. A meta é arredondada por modalidade.</p>
     <div id="numbers41" aria-live="polite"></div>
     <button class="textBtn" id="export41">Baixar relatório em CSV ↓</button></section>
     <aside class="box"><p class="eyebrow">Orçamento</p><h2>Despesas previstas</h2>

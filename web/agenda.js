@@ -1,6 +1,8 @@
 import {tato} from './tato.js';
 import {sections,pageClass} from './pagina.js';
 import {paid,starting,optionsHTML,purchaseForm} from './pix.js';
+import {profileLink} from './colecao44.js';
+import {dressed} from './tato.js';
 import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
 import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
 import { $, all, date, hour, icon, esc, link, normalize, goBack, notice, personal, consent, submit, onSubmit, api } from './ui.js';
@@ -51,7 +53,7 @@ export function video(media) {
   if(media!=='luzes')player.play().catch(()=>{});
 }
 
-const gallery=[
+const scenes=[
   ['orbita','Grupo observa o céu com telescópios na serra'],
   ['mare','Cinema ao ar livre com uma tartaruga no telão'],
   ['producao','Organizadora recebendo uma pessoa na entrada do evento'],
@@ -59,27 +61,31 @@ const gallery=[
   ['encontro','Dois amigos sorrindo em um festival ao ar livre'],
   ['comunidade','Público reunido para uma palestra em um pátio ao ar livre']
 ];
+const gallery=[scenes[0],scenes[1],scenes[3]];
+const filmTitles=['Noite de telescópios','Cinema na maré','Luzes na orla'];
 const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="${alt}" fetchpriority="${priority}">`;
 function hero(prelaunch){
-  return `<section class="welcome"><div class="wrap opening">
-    <div class="invite">
-      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.3':'Eventos e experiências'}</p>
-      <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
-      <p>${prelaunch?'Escolha seu lugar, receba um ingresso de exemplo e assuma a portaria. O Tato te acompanha nessa oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
-      <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
-        <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
-        ${prelaunch?`<button class="guide40" data-guide>Conhecer o Tato ${icon('arrow')}</button>`:''}
-      <button class="pauseMotion" data-pause>Pausar animações</button>
+  return `<section class="cinema44 gallery" aria-label="Galeria de experiências">
+    <div class="largePhoto">${photo(gallery[0],'high')}</div>
+    <div class="wrap scene44">
+      <div class="story44">
+        <p class="edition44">${prelaunch?'Pré-lançamento · 4.4':'Eventos e experiências'}</p>
+        <h1>Mais encontros.<br><em>Mais histórias.</em></h1>
+        <p>${prelaunch?'Escolha um lugar, gere um ingresso de exemplo e teste a entrada com o Tato. Tudo em uma oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
+        <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
+          <button id="how">Como funciona ${icon('down')}</button></div>
+      </div>
+      ${mascot.replace(/<svg[\s\S]*?<\/svg>/,()=>dressed({media:'orbita'}))}
+      <div class="reel44">
+        <button data-video="orbita" class="watch44">${icon('play')}<span><small>Ver filme de exemplo</small><b>${filmTitles[0]}</b></span></button>
+        <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
+          <span id="position">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
+        <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
+        <button class="pauseMotion" data-pause>Pausar animações</button>
+        <button class="ask44" data-guide>Conhecer o Tato ${icon('arrow')}</button>
+      </div>
     </div>
-    <div class="gallery" role="region" aria-label="Galeria de experiências">
-      <div class="largePhoto">${photo(gallery[0],'high')}</div>
-      <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
-      <svg class="scribble" viewBox="0 0 108 90" aria-hidden="true"><path d="M10 45q53-25 44 12Q41 91 32 58T97 13M71 10l28 2-10 25"/></svg>
-      ${mascot}
-      <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
-        <span id="position">01 / 03</span><button data-shift="1" aria-label="Próxima foto">${icon('right')}</button></div>
-    </div>
-  </div></section>`;
+  </section>`;
 }
 
 function afterList(){
@@ -90,7 +96,7 @@ function afterList(){
       ['qr','Mostre o seu QR Code','Baixe o PDF ou mostre o QR no celular. O certificado, quando oferecido, sai após o check-in.']]
       .map(([art,title,lead])=>`<article><span>${icon(art)}</span><h3>${title}</h3><p>${lead}</p></article>`).join('')}
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
-    <section class="hostBanner"><div>${photo(gallery[2],'low')}</div><article>
+    <section class="hostBanner"><div>${photo(scenes[2],'low')}</div><article>
       <p class="eyebrow"><span></span>Para organizadores</p><h2>Seu evento começa com uma ideia.</h2>
       <p>Planeje uma edição gratuita com inscrições, check-in e certificados. Para várias datas ou apoio da equipe, simule seu orçamento.</p>
       <div class="actions"><a class="btn orange" href="#planos">Simular preços ${icon('arrow')}</a><a class="textBtn" href="#organizar">Planejar uma edição</a></div></article></section></div>`;
@@ -128,6 +134,12 @@ function initGallery() {
     }
     $('.polaroid').innerHTML=photo(gallery[(index+1)%gallery.length]);
     $('#position').textContent='0'+(index+1)+' / 03';
+    const movie=$('.watch44'),media=gallery[index][0];
+    movie.dataset.video=media;
+    movie.querySelector('small').textContent=media==='luzes'?'Ver filme · contém flashes':'Ver filme de exemplo';
+    movie.querySelector('b').textContent=filmTitles[index];
+    $('#mascot svg').outerHTML=dressed({media});
+    $('#hi').textContent=['Toca aqui!','Luz, câmera…','Bora brilhar!'][index];
   };
   galleryMotion(advance);
   rehearsal();
@@ -201,7 +213,7 @@ export function detail(main,e,demo,showTicket,wallet=false) {
       <h1>${esc(e.title)}</h1>
       ${!e.showcase?`<a href="#organizacao/${esc(e.org_slug)}" class="orgLine ${theme({theme:e.brand_color||e.theme})}">
         ${e.has_logo?`<img class="orgMark" alt="" src="/api/v1/logos/${esc(e.org_slug)}?v=${e.brand_revision}">`:''}
-        <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div>${icon('arrow')}</a>`:''}
+        <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div>${icon('arrow')}</a>`:`<a class="orgLine cast44 ${theme(e)}" href="${profileLink(e)}">${dressed(e)}<div><b>${esc(e.organizer)}</b><p>Conhecer a organização</p></div>${icon('arrow')}</a>`}
       ${e.page?.subtitle?`<h2>${esc(e.page.subtitle)}</h2>`:''}<p class="lead eventIntro">${esc(e.description)}</p>${sections(e.page)}
       <ul class="info">
         ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}

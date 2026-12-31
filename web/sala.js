@@ -1,5 +1,7 @@
 import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
-import {tato} from './tato.js';
+import {controlBoard,deskView} from './desk44.js';
+import {currentLot} from './lotes44.js';
+import {tato,dressed} from './tato.js';
 import {festival,festivalView} from './festival43.js';
 import {dayCount,dayDate,entries,entryCount} from './acesso43.js';
 import {workflows} from './fluxos43.js';
@@ -47,7 +49,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.3</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.4</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -83,13 +85,16 @@ export function startRoom(main,access,row,back,scanner,b){
     if(node.isConnected)await visit(main,access,id,back,scanner);
   },b);
 }
-export function visit(main,access,id,back,scanner,b,initial='event'){
+export function visit(main,access,id,back,scanner,b,initial='event',initialTicket=''){
   return guard(main,async node=>{
     const url=space+'/'+id;
     const get=()=>api(url,null,access);
     const room=await get();
     if(!node.isConnected)return;
-    stage(main,room,{back,scanner,get,initial,
+    stage(main,room,{back,scanner,get,initial,initialTicket,
+      board:()=>api(url+'/board',null,access),
+      staff:id=>api(url+'/staff',{id},access),
+      card:id=>api(url+'/card',{id},access,true),
       save:input=>api(url,input,access),
       pulse:()=>api(url+'/pulse',null,access),
       gate:items=>api(url+'/gate',{items},access),
@@ -101,9 +106,9 @@ export function visit(main,access,id,back,scanner,b,initial='event'){
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
-  const labels=demo?areas:{...areas,balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
+  const labels=demo?areas:{...areas,desk:'Convites e equipe',live:'Ao vivo',balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
   const tour={day:1,minute:0,picks:[]};
-  let tab='event',selected='',filter='all',busy=false,sequence=0;
+  let invitation=null,tab='event',selected=ops.initialTicket||'',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
   const d=room.details;
@@ -133,6 +138,7 @@ function stage(main,room,ops){
     try{
       const result=input?await ops.save({...input,revision:room.revision}):{};
       if(result.selected)selected=result.selected;
+      if(input?.action==='register')invitation=null;
       if(!demo)room=await ops.get();
       if(!host.isConnected)return;
       if(destination==='news')filter='all';
@@ -193,6 +199,8 @@ function stage(main,room,ops){
         close:()=>change({action:'close',confirm:true},'stats','Evento encerrado. A pesquisa está disponível em Ingressos.')});
     }
     if(!demo&&tab==='festival')festivalView(host,room,tour);
+    if(!demo&&tab==='desk')deskView(host,room,ops,v=>change(v,'desk','Lista atualizada.'),item=>{invitation=item;render('event');});
+    if(!demo&&tab==='live')controlBoard(host,room,ops.board);
     if(!demo&&tab==='rules')workflows(host,room,v=>change(v,'rules','Automações atualizadas.'));
     if(!demo){
       if(tab==='work')tasksPanel(host,room,data=>change(data,'work','Tarefas atualizadas.'));
@@ -223,7 +231,7 @@ function stage(main,room,ops){
     if(friend){
       const tip=document.createElement('button');
       tip.type='button';tip.className=friend.className;
-      tip.innerHTML=puppet+'<span>Dica!</span>';tip.setAttribute('aria-label','Dica do Tato');
+      tip.innerHTML=dressed(d)+'<span>Dica!</span>';tip.setAttribute('aria-label','Dica do Tato');
       friend.replaceWith(tip);
       const hints={
         event:['Escolha o lote. Se ele tiver um preço, confirme o pagamento simulado em Ingressos.', 'A fila é por modalidade. Cancele uma reserva gratuita para promover o próximo da fila.'],
@@ -244,6 +252,8 @@ function stage(main,room,ops){
   function eventView(){
     const s=sums(room.passes,d.capacity);
     const names=['Bia Exemplo','Luca Exemplo','Duda Exemplo','Noa Exemplo','Ivo Exemplo','Cris Exemplo','Sol Exemplo'];
+    const inv=room.roster?.find(i=>i.id===invitation?.id&&i.state==='pending');
+    const lots=new Map(d.ticket_types.map(t=>[t,currentLot(t,room.passes)]));
     const used=new Set(room.passes.filter(p=>p.state!=='cancelled').map(p=>p.name));
     const coupon=d.coupons?.length?d.coupons[0].code:'';
     host.innerHTML=`<div class="scene39 ${pageClass(d.page)}"><article>
@@ -261,12 +271,16 @@ function stage(main,room,ops){
       <p>${s.confirmed} de ${s.capacity} confirmados · ${s.waiting} na fila</p>
       ${room.closed?'<button class="btn navy" data-tab="stats">Ver indicadores</button>':`
       <form id="join39">
+      ${inv?`<p>Convite de ${esc(inv.name)} · ${esc(inv.note)}</p><button type="button" class="textBtn" id="skip44">Reservar sem convite</button>`:''}
       ${demo?`<label>Nome fictício<select name="name" required>${names.filter(n=>!used.has(n)).map(n=>`<option>${n}</option>`).join('')}</select></label>`:
       label('Nome para o ingresso','name','maxlength="70" minlength="2" placeholder="Use seu nome ou um nome fictício"')}
       <fieldset><legend>Modalidade</legend>${d.ticket_types.map((t,i)=>{
+        const {batch,price,next}=lots.get(t);
+        const trigger=next?[next.after?'após '+next.after+' reservas':'',next.at?'em '+stamp(next.at)+' (Brasília)':''].filter(Boolean).join(' ou '):'';
         const free=t.capacity-room.passes.filter(p=>p.ticket_type===t.name&&['pending','confirmed'].includes(p.state)).length;
         return `<label class="lot39"><input type="radio" name="type" value="${esc(t.name)}" ${!i?'checked':''}>
-          <span><b>${esc(t.name)} · ${t.price?money(t.price):'Grátis'}</b>
+          <span><b>${esc(t.name)} · ${t.batches?.length?'Lote '+batch+' · ':''}${price?money(price):'Grátis'}</b>
+          ${next?`<small>Próximo lote · ${money(next.price)} ${trigger}</small>`:''}
           <small>${free?free+(free===1?' vaga disponível':' vagas disponíveis'):t.price?'Esgotado':'Fila de espera'} ${esc(t.detail)}</small></span></label>`;
       }).join('')}</fieldset>
       <div id="map40"></div>
@@ -275,6 +289,10 @@ function stage(main,room,ops){
       <button class="textBtn" data-tab="door">Assumir a portaria ${icon('arrow')}</button></aside></div>`;
     if(room.closed)return;
     const form=find('#join39');
+    if(inv){
+      form.elements.name.value=inv.name;form.elements.name.readOnly=true;
+      find('#skip44').onclick=()=>{invitation=null;render('event');};
+    }
     let seat=null,last;
     function price(){
       const t=d.ticket_types.find(t=>t.name===form.elements.type.value);
@@ -287,12 +305,16 @@ function stage(main,room,ops){
       form.elements.coupon.disabled=!paid||!coupon;
       const key=form.elements.coupon.value.trim().toUpperCase();
       const promo=d.coupons?.find(c=>c.code===key);
-      find('#price39').textContent=paid?'Simulação · '+money(Math.round(t.price*(100-(promo?.percent||0))/100))+
+      find('#price39').textContent=paid?'Simulação · '+money(Math.round(lots.get(t).price*(100-(promo?.percent||0))/100))+
         (promo?' com desconto':coupon?' · Experimente '+coupon:''):'Sem cobrança. Uma reserva por nome nesta edição.';
     }
     form.oninput=price;price();
     form.addEventListener('change',e=>{if(e.target.name==='type')price();});
-    onSubmit(form,v=>change({...v,seat,action:'register'},'tickets','Reserva registrada. Confira a situação do ingresso.'));
+    onSubmit(form,v=>{
+      const batch=lots.get(last).batch;
+      if(currentLot(last,room.passes).batch!==batch)throw Error('O lote virou. Atualize a sala e confira o novo preço.');
+      return change({...v,seat,action:'register',batch,invite:inv?.id},'tickets','Reserva registrada. Confira a situação do ingresso.');
+    });
   }
   function walletView(){
     const p=selectedPass();
@@ -304,14 +326,14 @@ function stage(main,room,ops){
     host.innerHTML=`<div class="scene39"><article class="box ticket39 palette ${ticketTheme(type,d)} ${layout(d.studio,'ticket')}">
       <div class="brand38">${icon('ticket')} BatataCore · ${demo?'Demonstração':'Privado'}</div>
       <p class="eyebrow">${p.checked_at?'Presença registrada':states[p.state]}</p>
-      ${seal(d.studio)}<h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
+      ${seal(d.studio)}<h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${type?.batches?.length?'Lote '+p.batch+' · ':''}${p.cents?money(p.cents):'Grátis'}</p>
       <p>${stamp(d.starts_at)} (Brasília) · ${esc(d.venue)} · ${esc(d.city)}</p>
       ${(place||type?.gate)&&['confirmed','pending'].includes(p.state)?`<div class="pass40"><strong>${esc(place||p.ticket_type)}</strong> ${esc(type.gate)}</div>`:''}
       ${dayCount(d)>1?`<div class="tabs38">${[1,2,3].map(i=>`<button data-daypass="${i}">Dia ${i} · ${entries(p).includes(i)?'Presente':date(dayDate(d,i),{day:'2-digit',month:'short'})}</button>`).join('')}</div>`:''}
       ${d.studio?.note?`<p>${esc(d.studio.note)}</p>`:''}
       ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
       <code>${code(p)}</code></div>
-      <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button>'}
+      <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button><button class="btn outline" data-doc="badge">Baixar crachá</button><button id="show44" class="textBtn" hidden>Ampliar QR</button>'}
       ${!room.closed?`<button class="btn outline" data-tab="door">Ir à portaria ${icon('qr')}</button>`:''}</div>
       ${p.checked_at&&d.certificate?`<div class="result38"><h3>Certificado de participação</h3><p>${esc(p.name)} · ${d.duration} minutos · Sem validade externa</p>
         ${demo?'':'<button class="textBtn" data-doc="certificate">Baixar certificado em PDF</button>'}</div>`:''}
@@ -332,6 +354,14 @@ function stage(main,room,ops){
     if(confirmed&&!demo)ops.qr(p.ticket).then(({qr})=>{
       if(!host.isConnected||serial!==sequence)return;
       const img=find('#qr39');img.src=qr;img.hidden=false;
+      const zoom=find('#show44');zoom.hidden=false;
+      zoom.onclick=()=>{
+        const modal=document.createElement('dialog');
+        modal.className='qr44';modal.setAttribute('aria-label','Ingresso de '+p.name);
+        modal.innerHTML=`<h3>${esc(d.title)}</h3><p>${esc(p.name)} · ${esc(p.ticket_type)}</p><form method="dialog"><button class="btn navy">Fechar</button></form>`;
+        modal.querySelector('form').before(img.cloneNode(false));modal.querySelector('img').removeAttribute('id');
+        host.append(modal);modal.onclose=()=>modal.remove();modal.showModal();
+      };
     }).catch(err=>{if(sequence===serial)message(err.message,true);});
     find('#pick39').onchange=e=>{selected=e.target.value;render('tickets');find('#pick39').focus({preventScroll:true});};
     if(find('#pay39'))find('#pay39').onclick=()=>change({action:'pay',ticket:p.ticket},'tickets','Pagamento simulado. Ingresso liberado.');
@@ -339,7 +369,7 @@ function stage(main,room,ops){
     for(const b of list('[data-rate]'))b.onclick=()=>change({action:'rate',ticket:p.ticket,score:+b.dataset.rate},'tickets','Avaliação registrada.');
     for(const b of list('[data-doc]'))b.onclick=()=>guard(main,async()=>{
       const file=await ops.document(p.ticket,b.dataset.doc);
-      if(b.isConnected)download(b.dataset.doc==='ticket'?'Ingresso-privado.pdf':'Certificado-privado.pdf',file,'application/pdf');
+      if(b.isConnected)download(b.dataset.doc==='ticket'?'Ingresso-privado.pdf':b.dataset.doc==='badge'?'Cracha-privado.pdf':'Certificado-privado.pdf',file,'application/pdf');
     },b);
   }
   function doorView(){

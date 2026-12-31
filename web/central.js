@@ -1,3 +1,4 @@
+import {collections} from './colecao44.js';
 import {organizer} from './organizador.js';
 import {guidedCreator} from './roteiro.js';
 import {api,date,esc,hour,icon} from './ui.js';
@@ -9,7 +10,7 @@ export function central(main,access,reload,scanner,prep){
   const root=document.createElement('div');
   root.className='desk40';
   root.innerHTML=`<aside class="side40" aria-label="Ferramentas do organizador">
-    <p class="eyebrow">Meu espaço · 4.3</p>
+    <p class="eyebrow">Meu espaço · 4.4</p>
     <button class="toggle40" aria-controls="tools40" aria-expanded="false">Ferramentas ${icon('menu')}</button>
     <div id="tools40"><div id="primary40"></div><div id="business40"><p>Comercial</p></div>
     <div id="extra40"><button data-look42>Aparência</button><button data-install>Instalar aplicativo ${icon('down')}</button></div></div>
@@ -19,10 +20,12 @@ export function central(main,access,reload,scanner,prep){
         <div><p class="eyebrow">Operação exclusiva</p><h2>Vamos preparar seu evento?</h2>
         <p>Suas edições ficam aqui. As cobranças são simuladas e a agenda continua fechada.</p>
         <div class="actions"><button class="btn navy" id="first40">Abrir operação privada ${icon('arrow')}</button>
+        <button class="btn outline" id="wallet44">Carteira privada ${icon('ticket')}</button>
+        <button class="textBtn" id="org44">Organizadores</button>
         <button class="textBtn" id="guided41">Criar com Tato ${icon('diagonal')}</button></div></div>
         <button class="friend40" data-guide aria-label="Pedir ajuda ao Tato">${tato}</button>
       </section>
-      <div id="organizer41"></div>
+      <section id="collection44" class="box" tabindex="-1" hidden></section><div id="organizer41"></div>
       <section id="summary40" aria-label="Resumo privado" aria-busy="true"><p>Consultando edições…</p></section>
       <details class="public40"><summary>Agenda pública</summary><p>Os totais abaixo excluem as edições privadas.</p></details>
     </div>`;
@@ -46,7 +49,8 @@ export function central(main,access,reload,scanner,prep){
   toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
   find('#first40').onclick=()=>find('#private39').click();
   find('#guided41').onclick=()=>guidedCreator(main,item=>prep().edit(item),reload);
-  const open=(id,b,tab)=>visit(main,access,id,reload,scanner,b,tab);
+  const open=(id,b,tab,ticket)=>visit(main,access,id,reload,scanner,b,tab,ticket);
+  collections(root,access,open);
   const summary=find('#summary40');
   api('admin/private',null,access).then(rooms=>{
     if(!root.isConnected)return;

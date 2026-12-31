@@ -18,7 +18,9 @@ export function identityEditor(s={}){
     ${choices('stage','Posição do palco',{top:'Acima',bottom:'Abaixo'},s.stage)}</div>
     <div class="fieldPair">${choices('ticket','Modelo do ingresso',tickets,s.ticket)}
     ${choices('certificate','Modelo do certificado',templates,s.certificate)}</div>
-    <div class="position42">
+    <label>Sobre a organização<textarea data-style="bio" rows="3" maxlength="240" placeholder="Quem organiza e o que aproxima seu público?">${esc(s.bio)}</textarea></label>
+    <div class="fieldPair">${choices('outfit','Figurino do Tato',{auto:'Pela capa do evento',sky:'Explorador espacial',director:'Diretor de cinema',show:'Estrela do festival',art:'Artista',tech:'Programador',classic:'Clássico'},s.outfit)}
+    <div id="look44"></div></div><div class="position42">
       <h3>Composição dos documentos</h3>
       <p>Ajuste os blocos e confira a prévia. O QR do ingresso mantém a área livre para leitura.</p>
       ${choices('ticketOrder','Primeiro no ingresso',{title:'Nome do evento',name:'Participante'},s.ticketOrder)}

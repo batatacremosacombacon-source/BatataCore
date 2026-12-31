@@ -1,4 +1,8 @@
-# BatataCore 4.3
+# BatataCore 4.4
+
+Consulte o [guia da versão 4.4](docs/operacao-44.md) para testar a carteira, os convites, os crachás, a equipe, a virada de lote, os perfis, os figurinos do Tato e o acompanhamento ao vivo. Aplique a migração batatacore_44 após a 4.3 e antes de atualizar a API. Mantenha o modo exclusivo e preserve a ausência de BC_EVENT_RELEASE.
+
+## Base da versão 4.3
 
 O [guia da versão 4.3](docs/operacao-43.md) apresenta o Festival Sol de Dentro, o credenciamento por dia com fila local, as automações, o editor de blocos, o zoom e os novos ingressos. Aplique `batatacore_43` sobre a 4.2 antes de atualizar a API. Preserve o acesso exclusivo e `BC_EVENT_RELEASE` ausente.
 
