@@ -25,7 +25,7 @@ const auth=supabaseAuth({store,origin,key:'teste',url:origin,send:async(url,opti
   if(url.pathname.endsWith('/token')) return Response.json({access_token:'teste',refresh_token:'privado'});
   throw Error('URL inesperada');
 }});
-const api=await createApi({service,origin,auth,assets:false});
+const api=await createApi({phase:'local',service,origin,auth,assets:false});
 const preview=await createApi({service,origin,auth,preview:true,assets:false});
 after(async()=>{await api.close();await preview.close();await db.close();});
 const get=(app,path,token)=>app.inject({url:'/api/v1/'+path,headers:token?{authorization:'Bearer '+token}:{}});

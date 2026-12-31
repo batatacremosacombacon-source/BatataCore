@@ -6,6 +6,8 @@ import {money} from './precos.js';
 import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
+import {preparation} from './preparo.js';
+import {research} from './validacao.js';
 import {editEvent} from './editor.js';
 import { $, all, api, label, submit, esc, date, hour, icon, onSubmit, goBack, notice } from './ui.js';
 
@@ -131,15 +133,21 @@ function dashboard(main,demo,list){
     <div class="listHead"><div><p class="eyebrow">${roles[actor.role]}</p><h1>Meus eventos</h1></div><button class="btn outline" id="out">Sair</button></div>
     <div id="orgHead"></div>
     ${notice(demo)}
+    ${production?`<div class="hub38">
+      <div><p class="eyebrow">Preparação · 3.8</p><h2>Antes de abrir as portas</h2>
+      <p>${actor.phase==='rehearsal'?'Pré-lançamento ativo. Publicação, inscrições e cobranças estão bloqueadas.':'Prepare o roteiro, revise o ingresso e ensaie com a equipe.'}</p></div>
+      <div class="actions"><button class="btn navy" id="drafts38">Rascunhos privados ${icon('arrow')}</button>
+      ${canReadInbox?'<button class="btn outline" id="research38">Validação comercial</button>':''}</div>
+    </div>`:''}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
-    <div class="actions">${production?`<button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
+    <div class="actions">${production?`<button class="btn navy" id="new">${actor.phase==='local'?'Novo evento':'Novo rascunho'} ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
       ${admin?'<button class="btn outline" data-admin="team">Equipe</button><button class="btn outline" id="sales37">Vendas por Pix</button>':''}
       ${canReadInbox?'<button class="btn outline" data-admin="applications">Novas organizações</button><button class="btn outline" data-admin="finance">Financeiro</button>':''}
       ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="delivery" role="status"></p><p id="error" class="feedback" role="alert"></p>
     <div class="adminList">${list.map(e=>`<article class="box eventBox ${theme(e)}"><p class="eyebrow">${e.cancelled_at?'Cancelado':Date.parse(e.starts_at)>Date.now()?'Na agenda':'Iniciado'} · ${esc(e.category)}</p>
       <h2>${esc(e.title)}</h2><p>${date(e.starts_at)} · ${hour(e.starts_at)} · ${esc(e.city)}</p>
-      ${production?`<button class="textBtn metricLink" data-report="${e.id}">Ver métricas ${icon('arrow')}</button>`:''}
+      ${production?`<button class="textBtn" data-copy="${e.id}">Copiar para rascunhos</button> <button class="textBtn metricLink" data-report="${e.id}">Ver métricas ${icon('arrow')}</button>`:''}
       ${e.cancelled_at?'':`<progress aria-label="Ocupação" max="${e.capacity}" value="${e.confirmed}"></progress>
       <p>${e.confirmed}/${e.capacity} confirmados · ${e.waiting} em espera · ${e.present} presentes</p>
       <div class="actions"><button class="textBtn" data-manage="${e.id}">Lista e check-in ${icon('arrow')}</button>
@@ -234,7 +242,13 @@ function dashboard(main,demo,list){
   }
   all('[data-report]').forEach(btn=>btn.onclick=()=>report(main,list.find(e=>e.id===btn.dataset.report),access,reload,btn));
   $('#reload').onclick=reload;window.scrollTo(0,0);
-  if(production)$('#new').onclick=()=>editor();
+  if(production){
+    const prep=()=>preparation(main,demo,access,reload,actor,org?.branding.color);
+    $('#drafts38').onclick=()=>prep().list();
+    $('#new').onclick=()=>actor.phase==='local'?editor():prep().edit();
+    all('[data-copy]').forEach(b=>b.onclick=()=>prep().copy(b.dataset.copy,'event',b));
+    if(canReadInbox)$('#research38').onclick=()=>research(main,access,reload);
+  }
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
   function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color,actor.pix);}
   all('[data-manage]').forEach(btn=>btn.onclick=()=>{

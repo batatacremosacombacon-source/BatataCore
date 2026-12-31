@@ -1,3 +1,4 @@
+import {preparationService} from './preparation.js';
 import {selling} from '../domain/sales.js';
 import {communityService} from './community.js';
 import {estimate} from '../../web/precos.js';
@@ -53,6 +54,7 @@ export function events({store, clock = () => new Date(), demo=false,checkout}) {
   }
   return {
     ...communityService(store,clock),
+    ...preparationService(store,clock,prices),
     edit:(org,id,input)=>revise(org,id,input,false),
     withdraw:(org,id,input)=>revise(org,id,input,true),
     async organization(org){

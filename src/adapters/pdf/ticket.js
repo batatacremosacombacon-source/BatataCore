@@ -87,10 +87,10 @@ export async function ticketPDF(row){
   for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
   center(row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
   page.drawImage(qr,{x:128,y:H-630,width:164,height:164});
-  center('CÓDIGO PESSOAL',632,9,bold,gray);
+  center(row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,12,bold);
-  center('Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
+  center(row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
   if(brand.note)fit(brand.note,694,10,1,regular);
-  else center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
+  else if(!row.sample)center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
   return Buffer.from(await doc.save());
 }

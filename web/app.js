@@ -18,7 +18,8 @@ if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
   history.replaceState(null,'',location.pathname+'#painel');
 }
 const main=$('main');
-const titles={conta:'Minha conta',organizacao:'Organização',carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+import {rehearse} from './ensaio.js';
+const titles={ensaio:'Ensaio de evento',conta:'Minha conta',organizacao:'Organização',carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
 let pendingTicket,certificateFocus=false,walletTab='',version=0;
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function menu(open){
@@ -95,19 +96,20 @@ async function show(){
   try {
     const ticket=pendingTicket;
     pendingTicket=null;
-    const [{demo,individual,preview,wallet},list]=await Promise.all([
+    const [{demo,individual,preview,wallet,prelaunch},list]=await Promise.all([
       api('config'),
       ['inicio','eventos','evento','favoritos','organizacao'].includes(route)?api('events'):Promise.resolve([])
     ]);
     if(version!==current)return;
     const catalog=list.length||demo?list:examples;
-    if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos');
+    if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos',prelaunch);
+    if(route==='ensaio')rehearse(main);
     if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';},wallet);
     if(current===1&&wallet&&route!=='conta')api('account').then(person=>{if(current===version)headerAccount(person.connected);}).catch(()=>{});
     if(route==='conta')await accountPage(main,wallet,id);
     if(route==='organizacao')await publicOrganization(main,id,list,wallet);
     if(current!==version)return;
-    if(route==='planos')plans(main);
+    if(route==='planos')plans(main,prelaunch);
     if(route==='carteira'){
       const section=id==='avisos'?'avisos':walletTab;walletTab='';
       await walletPage(main,wallet,(record,cert,tab)=>{
@@ -124,12 +126,13 @@ async function show(){
       certificateFocus=false;
     }
     if(route==='validar')checkCertificate(main,id);
-    if(route==='organizar')organize(main,demo,id);
+    if(route==='organizar')organize(main,demo,id,prelaunch);
     if(route==='painel')await login(main,demo,individual,false,resetToken,id==='conta'&&wallet);
     resetToken='';
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
+      <p>O ensaio público usa dados fictícios. A simulação de planos no pré-lançamento acontece no navegador. A equipe pode registrar respostas de entrevistas por categorias e números, sem campos de nome ou contato.</p>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
       <h2>Conta e organização</h2><p>A foto, os interesses e as organizações seguidas são privados. Suas preferências ajudam a mostrar eventos e a preencher a inscrição. A equipe do BatataCore recebe o pedido de organização com o e-mail confirmado. Após a aprovação, o nome da organização fica público. A administração da organização pode liberar e revogar o acesso de membros da equipe por e-mail. A recepção vê nomes e modalidades sem o endereço de e-mail.</p>

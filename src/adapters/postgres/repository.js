@@ -1,3 +1,4 @@
+import {preparation} from './preparation.js';
 import {sales} from './sales.js';
 import {community} from './community.js';
 import {workspace} from './workspace.js';
@@ -16,6 +17,7 @@ function repository(db) {
     ...workspace(one,rows),
     ...community(one,rows),
     ...sales(one,rows),
+    ...preparation(one,rows),
     invited: email => one('SELECT 1 FROM batata.memberships WHERE email=$1 AND enabled AND user_id IS NULL',email),
     async membership(userId,email) {
       const lookup = `SELECT o.slug AS org,o.name,m.role,m.email FROM batata.memberships m JOIN batata.organizations o ON o.id=m.org_id

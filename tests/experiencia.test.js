@@ -20,7 +20,7 @@ await db.query('INSERT INTO batata.mailer(fingerprint,last_poll) VALUES ($1,now(
 await db.exec("INSERT INTO batata.organizations(slug,name) VALUES('batatacore','Equipe');SET ROLE batata_api");
 const store=postgres(db),service=events({store}),mail=mailQueue(db,'https://example.org');
 const organizers={estudio:randomBytes(28).toString('hex'),batatacore:randomBytes(28).toString('hex')};
-const app=await createApi({service,mail,organizers,assets:false});
+const app=await createApi({phase:'local',service,mail,organizers,assets:false});
 after(async()=>{await app.close();await db.close();});
 async function call(path,body,status=200,org){
   const headers=org?{authorization:'Bearer '+organizers[org]}:{};

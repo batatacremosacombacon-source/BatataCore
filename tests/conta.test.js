@@ -16,7 +16,7 @@ await migrate(db,true);await migrate(db,true);
 await db.exec("INSERT INTO batata.organizations(slug,name) VALUES('batatacore','BatataCore');INSERT INTO batata.memberships(email,org_id) SELECT 'central@example.org',id FROM batata.organizations WHERE slug='batatacore'; SET ROLE batata_api");
 const store=postgres(db),service=events({store}),account=wallet(walletStore(db));
 const key=randomBytes(32).toString('hex'),origin='https://example.org';
-const app=await createApi({service,origin,organizers:{batatacore:key},account,assets:false});
+const app=await createApi({phase:'local',service,origin,organizers:{batatacore:key},account,assets:false});
 after(async()=>{await app.close();await db.close();});
 const central={authorization:'Bearer '+key};
 async function call(path,headers={},payload,status=200){

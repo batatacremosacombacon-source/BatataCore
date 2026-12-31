@@ -18,9 +18,11 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,preview=false,mail,assistant}) {
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,phase='rehearsal',preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
+  const closed=!['live','local'].includes(phase)||preview;
+  const requireLaunch=()=>requireThat(!closed,'Pré-lançamento. Esta ação ainda está fechada.',403);
   api.addHook('onRequest',async (req,res)=>{
     res.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
     res.header('X-Content-Type-Options','nosniff');
@@ -73,7 +75,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.7.0',wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.8.0',prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(account && !preview){
 
     const setSession=(reply,value)=>reply.header('Set-Cookie',
@@ -107,7 +109,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
       const withQR=async order=>order.code?{...order,qr:await QRCode.toDataURL(order.code,{width:340,margin:4})}:order;
       api.get('/api/v1/account/payments',limited,async req=>checkout.purchases(await payer(req)));
       api.post('/api/v1/pix/quote',limited,async req=>checkout.quote(await payer(req),req.body||{}));
-      api.post('/api/v1/pix/checkout',codeLimit,async req=>withQR(await checkout.checkout(await payer(req),req.body||{})));
+      api.post('/api/v1/pix/checkout',codeLimit,async req=>{requireLaunch();return withQR(await checkout.checkout(await payer(req),req.body||{}));});
       api.post('/api/v1/pix/:id/status',limited,async req=>withQR(await checkout.status(await payer(req),req.params.id)));
       api.post('/api/v1/pix/:id/refund-request',limited,async req=>checkout.refund(await payer(req),req.params.id));
       api.post('/api/v1/pix/webhook/:org',req=>checkout.webhook(req.params.org,req.query['data.id'],req.headers));
@@ -147,7 +149,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
     async req=>assistant(req.body||{},await service.list()));
   api.get('/api/v1/organizations/:slug',limited,req=>service.publicPage(req.params.slug));
-  api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,pix:!!checkout?.available(req.org)}));
+  api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,phase,pix:!!checkout?.available(req.org)}));
   api.get('/api/v1/admin/team',privateRoute,req=>service.team(req.actor));
   api.post('/api/v1/admin/team',privateRoute,req=>service.assign(req.actor,req.body||{}));
   api.get('/api/v1/admin/applications',privateRoute,req=>service.applications(req.actor));
@@ -156,6 +158,24 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/admin/finance/:id',privateRoute,req=>service.payment(req.actor,req.params.id,req.body||{}));
   api.get('/api/v1/admin/mail',productionRoute,async()=>({ready:await mail?.status()||false}));
   const eventRoute={...productionRoute,bodyLimit:840000};
+  api.get('/api/v1/admin/drafts',productionRoute,req=>service.drafts(req.org));
+  api.get('/api/v1/admin/drafts/:id',productionRoute,req=>service.draft(req.org,req.params.id));
+  api.post('/api/v1/admin/drafts',eventRoute,req=>service.newDraft(req.org,eventInput(req.body)));
+  api.post('/api/v1/admin/drafts/:id/edit',eventRoute,req=>service.editDraft(req.org,req.params.id,eventInput(req.body)));
+  api.post('/api/v1/admin/drafts/:id/copy',productionRoute,req=>service.copyDraft(req.org,req.params.id,req.body?.source));
+  api.post('/api/v1/admin/drafts/:id/prepare',productionRoute,req=>service.prepareDraft(req.org,req.params.id,req.body||{}));
+  api.post('/api/v1/admin/drafts/:id/proof',productionRoute,async(req,res)=>{
+    const ticket=await service.proof(req.org,req.params.id);
+    const {ticketPDF}=await import('../pdf/ticket.js');
+    return res.type('application/pdf').header('Content-Disposition','attachment; filename="Ensaio-BatataCore.pdf"').send(await ticketPDF(ticket));
+  });
+  api.post('/api/v1/admin/drafts/:id/release',privateRoute,req=>{
+    requireLaunch();
+    return service.release(req.org,req.params.id,req.body||{});
+  });
+  api.get('/api/v1/admin/interviews',privateRoute,req=>service.interviews(req.actor));
+  api.post('/api/v1/admin/interviews',privateRoute,req=>service.interview(req.actor,null,req.body||{}));
+  api.post('/api/v1/admin/interviews/:id',privateRoute,req=>service.interview(req.actor,req.params.id,req.body||{}));
   api.post('/api/v1/admin/events/:id/edit',eventRoute,req=>service.edit(req.org,req.params.id,eventInput(req.body)));
   api.post('/api/v1/admin/events/:id/cancel',privateRoute,req=>service.withdraw(req.org,req.params.id,req.body||{}));
   api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage,req.body?.agreed_cents));
@@ -187,6 +207,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   });
   api.get('/api/v1/admin/events/:id/report',productionRoute,req=>service.report(req.org,req.params.id));
   api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
+    requireLaunch();
     const ticket=await service.register(req.params.id,req.body||{});
     return res.code(201).send(await present(ticket));
   });
@@ -205,14 +226,17 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/tickets/read',limited,async req=>present(await service.ticket(req.body?.ticket)));
   api.post('/api/v1/tickets/cancel',limited,async req=>present(await service.cancel(req.body?.ticket)));
   api.get('/api/v1/certificates/:code',limited,async req=>service.validate(req.params.code));
-  api.post('/api/v1/requests',limited,async(req,res)=>res.code(201).send(await service.request(req.body||{})));
+  api.post('/api/v1/requests',limited,async(req,res)=>{requireLaunch();return res.code(201).send(await service.request(req.body||{}));});
   api.get('/api/v1/admin/events',venueRoute,async req=>{
     const list=await service.dashboard(req.org);
     if(req.actor.role!=='reception')return list;
     return list.map(({id,title,starts_at,city,category,theme,capacity,confirmed,waiting,present,cancelled_at})=>
       ({id,title,starts_at,city,category,theme,capacity,confirmed,waiting,present,cancelled_at}));
   });
-  api.post('/api/v1/admin/events',eventRoute,async(req,res)=>res.code(201).send(await service.publish(req.org,eventInput(req.body))));
+  api.post('/api/v1/admin/events',eventRoute,async(req,res)=>{
+    requireThat(phase==='local'&&!preview,'Prepare a edição em Rascunhos privados.',403);
+    return res.code(201).send(await service.publish(req.org,eventInput(req.body)));
+  });
   api.get('/api/v1/admin/events/:id/registrations',venueRoute,async req=>{
     const list=await service.participants(req.org,req.params.id);
     return req.actor.role==='reception'?list.map(({email,...row})=>row):list;

@@ -13,7 +13,7 @@ await migrate(db,true);
 await migrate(db,true);
 const store = postgres(db);
 const keys = { estudio:randomBytes(32).toString('hex'),coletivo:randomBytes(32).toString('hex') };
-const server=await createApi({service:events({store,demo:true}),organizers:keys,origin:'https://local.test'});
+const server=await createApi({phase:'local',service:events({store,demo:true}),organizers:keys,origin:'https://local.test'});
 after(async()=>{await server.close();await db.close();});
 async function call(path,body,key,code=200) {
   const res=await server.inject({url:'/api/v1/'+path,method:body?'POST':'GET',payload:body,

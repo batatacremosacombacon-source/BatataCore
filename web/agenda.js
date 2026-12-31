@@ -28,13 +28,13 @@ const gallery=[
   ['producao','Organizadora recebendo uma pessoa na entrada do evento']
 ];
 const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="${alt}" fetchpriority="${priority}">`;
-function hero(){
+function hero(prelaunch){
   return `<section class="welcome"><div class="wrap opening">
     <div class="invite">
-      <p class="eyebrow"><span></span> Eventos e experiências</p>
+      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 3.8':'Eventos e experiências'}</p>
       <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
-      <p>Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.</p>
-      <div class="actions"><a class="btn orange" href="#eventos">Explorar eventos ${icon('arrow')}</a>
+      <p>${prelaunch?'Reserve uma vaga de exemplo e assuma a portaria por um minuto. As inscrições reais ainda estão fechadas.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
+      <div class="actions"><a class="btn orange" href="#${prelaunch?'ensaio':'eventos'}">${prelaunch?'Experimentar agora':'Explorar eventos'} ${icon('arrow')}</a>
         <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
       <button class="pauseMotion" data-pause>Pausar animações</button>
     </div>
@@ -59,8 +59,8 @@ function afterList(){
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
     <section class="hostBanner"><div>${photo(gallery[2],'low')}</div><article>
       <p class="eyebrow"><span></span>Para organizadores</p><h2>Seu evento começa com uma ideia.</h2>
-      <p>Organize uma edição gratuita com inscrições, check-in e certificados. Para várias datas ou apoio da equipe, simule seu orçamento.</p>
-      <div class="actions"><a class="btn orange" href="#planos">Simular preços ${icon('arrow')}</a><a class="textBtn" href="#organizar">Falar com a equipe</a></div></article></section></div>`;
+      <p>Planeje uma edição gratuita com inscrições, check-in e certificados. Para várias datas ou apoio da equipe, simule seu orçamento.</p>
+      <div class="actions"><a class="btn orange" href="#planos">Simular preços ${icon('arrow')}</a><a class="textBtn" href="#organizar">Planejar uma edição</a></div></article></section></div>`;
 }
 
 function card(e,saved) {
@@ -106,14 +106,14 @@ function initGallery() {
   $('.largePhoto').ontouchend=e=>{const shift=e.changedTouches[0].clientX-x;if(Math.abs(shift)>55)advance(shift<0?1:-1);};
 }
 
-export function agenda(main,events,home,onlySaved=false) {
+export function agenda(main,events,home,onlySaved=false,prelaunch=false) {
   const cats=['Todos',...new Set(events.map(e=>e.category))];
   const cities=[...new Set(events.map(e=>e.city))].sort();
   const examples=events[0]?.showcase;
   const title=onlySaved?'Meus favoritos':examples?'Eventos de exemplo':home?'Próximos eventos':'Explorar eventos';
   let saved=new Set();
   try{saved=new Set(JSON.parse(localStorage.getItem('bc-favorites')||'[]'));}catch{}
-  main.innerHTML=`${home?hero():''}
+  main.innerHTML=`${home?hero(prelaunch):''}
     <section class="wrap list">
       <div class="listHead">${home?`<h2>${title}</h2>`:`<h1>${title}</h1>`}
         <div class="findBar"><label class="search">${icon('search')}<input type="search" placeholder="Buscar evento" aria-label="Buscar evento"></label>
@@ -178,7 +178,7 @@ export function detail(main,e,demo,showTicket,wallet=false) {
       ${e.showcase?'':travel(e)}
       <button class="textBtn" id="share">${icon('share')} Copiar link</button>
     </article>
-    ${e.showcase?`<aside class="box"><h2>Como seria o seu evento?</h2><p>Esta atividade é fictícia e não recebe inscrições. Veja o vídeo e conte o que você quer organizar.</p>
+    ${e.showcase?`<aside class="box"><h2>Como seria o seu evento?</h2><p>Esta atividade é fictícia e não recebe inscrições. Veja o vídeo ou <a class="textBtn" href="#ensaio">experimente a portaria</a>.</p>
       <label class="themeDemo">Experimente uma cor para seu evento<select id="tryTheme">${Object.entries(themes).map(([key,name])=>`<option value="${key}" ${key===e.theme?'selected':''}>${name}</option>`).join('')}</select></label>
       <a href="#organizar" class="btn navy">Planejar meu evento ${icon('arrow')}</a></aside>`:
     `<aside class="box"><h2>${paid(e)?'Ingressos':e.available?'Inscrição gratuita':'Lista de espera'}</h2>

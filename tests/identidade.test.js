@@ -15,7 +15,7 @@ await migrate(db,true);await migrate(db,true);
 await db.exec('SET ROLE batata_api');
 const service=events({store:postgres(db)});
 const keys={estudio:randomBytes(32).toString('hex'),coletivo:randomBytes(32).toString('hex')};
-const app=await createApi({service,organizers:keys,assets:false});
+const app=await createApi({phase:'local',service,organizers:keys,assets:false});
 after(async()=>{await app.close();await db.close();});
 const make=(name,capacity)=>({name,capacity,detail:'Confira os requisitos.'});
 const data={title:'Oficina de artes',category:'Cultura',venue:'Auditório',city:'São Paulo',capacity:3,
