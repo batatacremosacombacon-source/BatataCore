@@ -18,10 +18,12 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,phase='rehearsal',preview=false,mail,assistant}) {
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,phase='rehearsal',ownerCheck,preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
   const closed=!['live','local'].includes(phase)||preview;
+  const exclusive=!!ownerCheck&&closed&&!preview;
+  const permitted=email=>typeof email==='string'&&email.length<=254&&ownerCheck(email.trim().toLowerCase());
   const requireLaunch=()=>requireThat(!closed,'Pré-lançamento. Esta ação ainda está fechada.',403);
   api.addHook('onRequest',async (req,res)=>{
     res.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
@@ -67,6 +69,9 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     req.actor=await operator(req);
     requireThat(roles.includes(req.actor.role),'Sua função não permite esta ação.',403);
     req.org=req.actor.org;
+    req.owner=!!ownerCheck&&req.org==='batatacore'&&req.actor.role==='admin'&&
+      !!(await permitted(req.actor.email))&&!preview;
+    requireThat(!exclusive||req.owner,'Acesso reservado ao proprietário.',403);
   }});
   const privateRoute=withRoles('admin');
   const productionRoute=withRoles('admin','producer');
@@ -75,13 +80,26 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.8.0',prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.9.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  if(exclusive)api.addHook('preHandler',async(req,res)=>{
+    const path=req.url.slice('/api/v1/'.length).split('?')[0];
+    if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
+      return res.send({pending:true});
+    if(['login','wallet/confirm'].includes(path))requireThat(await permitted(req.body?.email),'Acesso privado. Confira os dados.',403);
+    if(['account/apply','admin/team','google/start','google/callback'].includes(path)&&req.method!=='GET')
+      throw new DomainError(403,'Novos acessos estão fechados.');
+    if(account&&session(req)&&/^(account|wallet)(\/|$)/.test(path)&&!['wallet/logout','wallet/request','wallet/confirm'].includes(path)){
+      const email=await account.email(session(req)).catch(()=>null);
+      if(email)requireThat(await permitted(email),'Acesso reservado ao proprietário.',403);
+    }
+  });
   if(account && !preview){
 
     const setSession=(reply,value)=>reply.header('Set-Cookie',
       cookie+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(value?28800:0)+(secure?'; Secure':''));
     const codeLimit={config:{rateLimit:{max:5,timeWindow:'5 minutes'}}};
-    if(google){
+    if(exclusive)api.get('/api/v1/google/status',limited,async()=>({enabled:false}));
+    if(google&&!exclusive){
       const proof='__Host-bcgoogle';
       const transient=value=>proof+'='+value+'; Max-Age='+(value?600:0)+'; SameSite=Lax; HttpOnly; Secure; Path=/';
       api.get('/api/v1/google/status',limited,async()=>({enabled:await google.ready()}));
@@ -148,8 +166,31 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   }
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
     async req=>assistant(req.body||{},await service.list()));
-  api.get('/api/v1/organizations/:slug',limited,req=>service.publicPage(req.params.slug));
-  api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,phase,pix:!!checkout?.available(req.org)}));
+  api.get('/api/v1/organizations/:slug',limited,async req=>{
+    const data=await service.publicPage(req.params.slug);
+    return exclusive||preview?{slug:data.slug,name:data.name,design_revision:0,tagline:'',color:'solar',has_logo:false}:data;
+  });
+  api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,phase,owner:req.owner,pix:!!checkout?.available(req.org)}));
+  const ownerRoute={...privateRoute,preHandler:async req=>{
+    await privateRoute.preHandler(req);
+    requireThat(req.owner,'Operação privada indisponível.',403);
+  }};
+  const inside='/api/v1/admin/private';
+  api.get(inside,ownerRoute,req=>service.privateList(req.actor.email));
+  api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
+  api.get(inside+'/:id',ownerRoute,req=>service.privateRoom(req.actor.email,req.params.id));
+  api.post(inside+'/:id',ownerRoute,req=>service.privateAction(req.actor.email,req.params.id,req.body||{}));
+  api.post(inside+'/:id/document',ownerRoute,async(req,reply)=>{
+    const doc=await service.privateDocument(req.actor.email,req.params.id,req.body||{});
+    const cert=req.body.kind==='certificate';
+    const bytes=cert?await (await import('../pdf/certificate.js')).certificatePDF(doc):
+      await (await import('../pdf/ticket.js')).ticketPDF(doc);
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Privado.pdf"').send(bytes);
+  });
+  api.post(inside+'/:id/qr',ownerRoute,async req=>{
+    const doc=await service.privateDocument(req.actor.email,req.params.id,{ticket:req.body?.ticket,kind:'ticket'});
+    return {qr:await QRCode.toDataURL('BC3:'+doc.ticket,{width:312,margin:4,errorCorrectionLevel:'M'})};
+  });
   api.get('/api/v1/admin/team',privateRoute,req=>service.team(req.actor));
   api.post('/api/v1/admin/team',privateRoute,req=>service.assign(req.actor,req.body||{}));
   api.get('/api/v1/admin/applications',privateRoute,req=>service.applications(req.actor));
@@ -183,6 +224,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/admin/space',{...privateRoute,bodyLimit:150000},req=>service.design(req.org,designInput(req.body)));
   api.post('/api/v1/admin/requests/:id/space',privateRoute,req=>service.provision(req.org,req.params.id,req.body||{}));
   api.get('/api/v1/logos/:org',async(req,res)=>{
+    requireThat(!exclusive&&!preview,'Imagem indisponível.',404);
     const logo=await service.logo(req.params.org);
     return res.type('image/jpeg').send(Buffer.from(logo.split(',')[1],'base64'));
   });

@@ -1,0 +1,111 @@
+import {uuid,text,number,requireThat,allowCheckIn,newEvent} from '../domain/rules.js';
+import {quote,selling} from '../domain/sales.js';
+
+const outdated='Esta edição mudou. Atualize a sala para ver o estado atual.';
+const code=s=>uuid(String(s||'').trim().replace(/^BC3:/i,'').replace(/^PRV-/i,''));
+function valid(row){
+  requireThat(row,'Edição privada não encontrada.',404);
+  return row;
+}
+function find(passes,input){
+  const ticket=code(input);
+  const p=passes.find(t=>t.ticket===ticket);
+  requireThat(p,'Ingresso de outra edição ou código incorreto.',404);
+  return p;
+}
+export function privateService(store,clock){
+  async function snapshot(email,id){
+    return store.atomic(async tx=>{
+      const row=valid(await tx.privateRoom(email,uuid(id)));
+      const bannerUrl=row.banner?'data:image/jpeg;base64,'+Buffer.from(row.banner).toString('base64'):null;
+      const {banner,...data}=row;
+      return {...data,bannerUrl,passes:await tx.passes(id),news:await tx.news(id)};
+    });
+  }
+  return {
+    privateList:email=>store.rooms(email),
+    privateRoom:snapshot,
+    startPrivate:(email,input)=>store.atomic(async tx=>{
+      const source=await tx.draft('batatacore',uuid(input.draft),true);
+      requireThat(source&&!source.archived&&!source.event_id&&source.revision===input.revision,outdated,409);
+      const d=source.details;
+      newEvent({...d,startsAt:d.starts_at,ticketTypes:d.ticket_types},clock());
+      const created=await tx.createRoom(email,source);
+      if(!created)return tx.originalRoom(email,source);
+      await tx.postNews(created.id,'system','Sala aberta. Inscrições visíveis só nesta área. Nenhuma mensagem ou cobrança externa.');
+      return created;
+    }),
+    privateAction:(email,id,input)=>store.atomic(async tx=>{
+      const row=valid(await tx.privateRoom(email,uuid(id),true)),d=row.details;
+      requireThat(row.revision===input.revision,outdated,409);
+      const action=input.action;
+      requireThat(!row.closed||['message','seen','rate'].includes(action),'Esta edição já foi encerrada.',409);
+      const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
+      let selected;
+      if(action==='seen'){
+        await tx.readNews(id,number(Number(input.through),Number.MAX_SAFE_INTEGER));
+      }else if(action==='message'){
+        requireThat(['all','confirmed','present','waiting'].includes(input.audience),'Escolha um público.');
+        await notify('message',text(input.body,'Mensagem',2,500),input.audience);
+      }else{
+        const passes=await tx.passes(id);
+        if(action==='register'){
+          const name=text(input.name,'Nome de demonstração',2,70);
+          const type=d.ticket_types.find(t=>t.name===input.type);
+          requireThat(type,'Escolha uma modalidade.');
+          selling(type,clock());
+          const active=passes.filter(p=>p.state!=='cancelled');
+          requireThat(!active.some(p=>p.name.toLowerCase()===name.toLowerCase()),'Esse nome já está na lista. Use outro nome de teste.',409);
+          const full=active.filter(p=>p.ticket_type===type.name&&p.state!=='waiting').length>=type.capacity;
+          requireThat(!(full&&type.price),'Lote pago esgotado.',409);
+          requireThat(type.price||!input.coupon,'Este lote é gratuito.');
+          const cents=type.price?quote(type,d.coupons,input.coupon).cents:0;
+          const state=full?'waiting':cents?'pending':'confirmed';
+          selected=(await tx.addPrivatePass(id,name,type.name,state,cents)).ticket;
+          await notify('booking',name+(full?' entrou na fila de espera.':cents?' aguarda pagamento simulado.':' confirmou a inscrição.'));
+        }else if(action==='close'){
+          requireThat(input.confirm===true,'Confirme o encerramento.');
+          requireThat(!passes.some(p=>p.state==='pending'),'Resolva as reservas de pagamento pendentes antes de encerrar.',409);
+          row.closed=true;
+          await notify('system','Edição encerrada. A pesquisa está disponível para quem esteve presente.','present');
+        }else{
+          const pass=find(passes,input.ticket);
+          selected=pass.ticket;
+          if(action==='pay'){
+            requireThat(pass.state==='pending'&&pass.cents>0,'Não há pagamento pendente.',409);
+            await tx.statePrivate(id,selected,'confirmed');
+            await notify('booking','Pagamento simulado de '+pass.name+' confirmado. Ingresso disponível.');
+          }else if(action==='cancel'){
+            requireThat(!pass.checked_at&&pass.state!=='cancelled','Este ingresso não pode ser cancelado.',409);
+            await tx.statePrivate(id,selected,'cancelled');
+            await notify('booking',pass.name+' cancelou a reserva.'+(pass.cents&&pass.state==='confirmed'?' Estorno simulado.':''));
+            const next=passes.find(p=>p.state==='waiting'&&p.ticket_type===pass.ticket_type);
+            if(pass.state==='confirmed'&&next){
+              await tx.statePrivate(id,next.ticket,'confirmed');
+              await notify('booking',next.name+' saiu da fila e ganhou a vaga.');
+            }
+          }else if(action==='check'){
+            allowCheckIn({...pass,starts_at:d.starts_at,duration:d.duration},clock(),true);
+            requireThat(await tx.admitPrivate(id,selected),'Presença já registrada.',409);
+            await notify('entry',pass.name+' entrou no evento.'+(d.certificate?' Certificado privado liberado.':''));
+          }else if(action==='rate'){
+            requireThat(row.closed&&await tx.scorePrivate(id,selected,number(input.score,5)),'Avaliação indisponível ou já registrada.',409);
+            await notify('system','Uma avaliação foi registrada nesta edição.');
+          }else requireThat(false,'Ação inválida.');
+        }
+      }
+      return {...await tx.advanceRoom(id,row.closed),selected};
+    }),
+    async privateDocument(email,id,input){
+      const r=await snapshot(email,id);
+      const p=find(r.passes,input.ticket);
+      requireThat(p.state==='confirmed','A reserva ainda não foi confirmada.',409);
+      const cert=input.kind==='certificate';
+      requireThat(cert||input.kind==='ticket','Documento inválido.');
+      requireThat(!cert||(r.details.certificate&&p.checked_at),'Certificado indisponível.',409);
+      const org=await store.organization('batatacore');
+      return {...r.details,...p,organizer:org.name,branding:org.branding,private:true,sample:true,
+        ticket:'PRV-'+p.ticket,cert_code:'PRV-'+p.ticket};
+    }
+  };
+}

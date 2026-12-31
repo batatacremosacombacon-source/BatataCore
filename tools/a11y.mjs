@@ -27,7 +27,24 @@ const checkout=commerce(store,{
 });
 const service=events({store,demo:true,checkout});
 const origin='http://127.0.0.1:3418';
-const server=await createApi({service,phase:'rehearsal',demo:true,origin,account,checkout,google:{ready:async()=>false},organizers:{batatacore:'ensaio-local-central-36-'.repeat(2),estudio:'ensaio-local-estudio-35-'.repeat(2)}});
+// Autenticação de teste exclusiva do servidor descartável em loopback.
+const testEmail='dono@example.org';
+const testAccess=process.env.BC_PRIVATE_TEST==='1'?{
+  ownerCheck:async email=>email===testEmail,
+  auth:{
+    async session({email,password}){
+      if(email!==testEmail||password!=='oficina-interna-39')throw Error('Conta de demonstração');
+      return {token:'interno'};
+    },
+    async resolve(key){return {role:key==='interno'?'admin':'none',org:'batatacore',email:testEmail};},
+    async logout(){return {ok:true};}
+  }
+}:{};
+if(testAccess.auth){
+  await db.query("INSERT INTO batata.memberships(email,org_id) SELECT $1,id FROM batata.organizations WHERE slug='batatacore'",[testEmail]);
+  await db.query("INSERT INTO batata.owner_access(email) VALUES($1)",[testEmail]);
+}
+const server=await createApi({...testAccess,service,phase:'rehearsal',demo:true,origin,account,checkout,google:{ready:async()=>false},organizers:{batatacore:'ensaio-local-central-36-'.repeat(2),estudio:'ensaio-local-estudio-35-'.repeat(2)}});
 // Massa descartável em memória. O servidor não tem remetente, conta externa nem conexão de produção.
 const person={name:'Joana Exemplo',email:'joana@example.org',consent:true};
 await service.request({...person,type:'Oficina particular',size:50,plan:'serie',frequency:6});

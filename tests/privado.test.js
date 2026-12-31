@@ -1,0 +1,138 @@
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {PNG} from 'pngjs';
+import jsQR from 'jsqr';
+import {database,migrate} from '../src/adapters/postgres/connection.js';
+import {postgres} from '../src/adapters/postgres/repository.js';
+import {events} from '../src/application/events.js';
+import {createApi} from '../src/adapters/http/api.js';
+
+const db=await database();
+await db.exec('CREATE ROLE batata_api NOLOGIN; CREATE ROLE batata_catalog NOLOGIN;');
+await migrate(db);
+await db.exec(`INSERT INTO batata.organizations(slug,name) VALUES('batatacore','Central');
+  INSERT INTO batata.memberships(email,org_id) SELECT 'privado@example.org',id FROM batata.organizations WHERE slug='batatacore';`);
+await migrate(db);
+await db.exec(`INSERT INTO batata.memberships(email,org_id) SELECT 'outro@example.org',id FROM batata.organizations WHERE slug='batatacore';`);
+await migrate(db);
+await db.exec('SET ROLE batata_api');
+const store=postgres(db),service=events({store}),origin='https://local.test';
+let sent=0;
+const auth={resolve:async key=>({email:key+'@example.org',org:'batatacore',role:'admin'})};
+const app=await createApi({ownerCheck:store.owner,account:{request:async()=>{sent++;return {pending:true};}},
+  mail:{status:async()=>true},service,origin,auth,assets:false});
+after(async()=>{await app.close();await db.close();});
+async function call(path,body,status=200,key='privado'){
+  const r=await app.inject({url:'/api/v1/'+path,method:body?'POST':'GET',payload:body,headers:{origin,authorization:'Bearer '+key}});
+  assert.equal(r.statusCode,status,path+' '+(r.statusCode===200?'':r.body.slice(0,180)));
+  return r.headers['content-type'].startsWith('application/pdf')?r.rawPayload:r.json();
+}
+const base='admin/private';
+const draft={title:'Festival de teste',category:'Oficina',duration:90,capacity:2,certificate:true,
+  city:'BH',venue:'Pátio',description:'Encontro interno de desenho.',
+  page:{style:'poster',host:'Equipe',program:'14h | Conversa',questions:'O que levar? | Lápis.'},
+  startsAt:new Date(Date.now()+86400000).toISOString(),coupons:[{code:'ABRE10',percent:10}],
+  ticketTypes:[{name:'Livre',capacity:1},{name:'Apoio',capacity:1,price:5000}]};
+async function create(){
+  const {id,revision}=await call('admin/drafts',draft);
+  const params={draft:id,revision};
+  const room=await call(base,params);
+  assert.equal((await call(base,params)).id,room.id);
+  return base+'/'+room.id;
+}
+test('modo exclusivo restringe acesso, conta e permissões ao proprietário fixado',async()=>{
+  assert.equal((await call('config')).exclusive,true);
+  assert.equal((await call('admin/session')).owner,true);
+  for(const path of [base,'admin/drafts','admin/session','admin/interviews'])await call(path,null,403,'outro');
+  assert.equal((await call('organizations/batatacore')).design_revision,0);
+  await call('logos/batatacore',null,404);
+  await call('admin/team',{email:'outro@example.org'},403);
+  await call('wallet/request',{email:'outro@example.org'});
+  assert.equal(sent,0);
+  await call('wallet/request',{email:'privado@example.org'});
+  assert.equal(sent,1);
+  await call('admin/drafts',{...draft,page:{style:'inválido'}},400);
+  const incomplete=await call('admin/drafts',{...draft,city:''});
+  await call(base,{draft:incomplete.id,revision:1},400);
+});
+test('sala isolada com fila, promoção automática, códigos, entrada única e pesquisa pós-evento',async()=>{
+  const path=await create(),next=async(action,data={},status=200)=>call(path,{action,revision:(await call(path)).revision,...data},status);
+  assert.equal((await call(path)).details.page.host,'Equipe');
+  await call(path,null,403,'outro');
+  const a=await next('register',{type:'Livre',name:'Pessoa A'});
+  const b=await next('register',{type:'Livre',name:'Pessoa B'});
+  assert.deepEqual((await call(path)).passes.map(p=>p.state),['confirmed','waiting']);
+  await call(path+'/document',{kind:'ticket',ticket:b.selected},409);
+  await next('cancel',{ticket:a.selected});
+  const row=await call(path);
+  assert.equal(row.passes[1].state,'confirmed');
+  const pdf=await call(path+'/document',{kind:'ticket',ticket:b.selected});
+  const qr='BC3:PRV-'+b.selected;
+  assert.equal(pdf.slice(0,5).toString(),'%PDF-');
+  if(process.env.BC_RENDER_TEST==='1'){
+    const img=execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input:pdf,windowsHide:true,maxBuffer:10000000});
+    const {data,width,height}=PNG.sync.read(img);
+    assert.equal(jsQR(new Uint8ClampedArray(data),width,height)?.data,qr);
+  }
+  await call('tickets/read',{ticket:b.selected},404);
+  await call('tickets/read',{ticket:'PRV-'+b.selected},400);
+  assert.match((await call(path+'/qr',{ticket:b.selected})).qr,/^data:image/);
+  await call(path+'/document',{kind:'certificate',ticket:b.selected},409);
+  const attempt=()=>app.inject({url:'/api/v1/'+path,method:'POST',headers:{origin,authorization:'Bearer privado'},
+    payload:{action:'check',revision:row.revision,ticket:qr}});
+  const race=await Promise.all([attempt(),attempt(),attempt()]);
+  assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409,409]);
+  await next('check',{ticket:qr},409);
+  assert.equal((await call(path+'/document',{kind:'certificate',ticket:b.selected})).slice(0,5).toString(),'%PDF-');
+  await next('cancel',{ticket:b.selected},409);
+  await next('rate',{ticket:b.selected,score:5},409);
+  await next('message',{body:'A sala mudou',audience:'present'});
+  const news=(await call(path)).news;
+  assert.equal(news[0].body,'A sala mudou');
+  await next('seen',{through:news[0].id});
+  assert.ok((await call(path)).news.every(n=>n.seen));
+  await next('close',{confirm:true});
+  await next('rate',{ticket:b.selected,score:5});
+  await next('rate',{ticket:b.selected,score:2},409);
+  await next('register',{name:'Pessoa C',type:'Livre'},409);
+  assert.equal((await call(path)).passes[1].score,5);
+});
+test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
+  const path=await create();
+  const data={action:'register',name:'Paulo Exemplo',type:'Apoio',coupon:'ABRE10',cents:1,revision:1};
+  const p=await call(path,data);
+  const row=await call(path);
+  assert.equal(row.passes[0].state,'pending');
+  assert.equal(row.passes[0].cents,4500);
+  await call(path,{...data,name:'Outra pessoa',revision:2},409);
+  await call(path,{action:'close',revision:2,confirm:true},409);
+  await call(path,{action:'pay',ticket:p.selected,revision:2});
+  await call(path,{action:'pay',ticket:p.selected,revision:3},409);
+  await call(path,{action:'cancel',ticket:p.selected,revision:3});
+  assert.match((await call(path)).news[0].body,/Estorno/);
+  assert.deepEqual(await call('events'),[]);
+  for(const table of ['events','registrations','outbox','sales','notices'])assert.equal((await db.query('SELECT * FROM batata.'+table)).rows.length,0);
+  await db.exec('RESET ROLE;SET ROLE batata_catalog');
+  for(const table of ['private_rooms','private_passes','private_news','owner_access'])
+    await assert.rejects(db.query('SELECT * FROM batata.'+table),e=>e.code==='42501');
+});
+
+test('a demonstração pública reinicia sem dados do visitante e os gráficos respeitam o filtro de status',async()=>{
+  const {demo39}=await import('../web/cenario.js');
+  const {sums}=await import('../web/graficos.js');
+  const demo=demo39();
+  const {selected:ticket}=demo.act({action:'register',type:'Oficina + kit',name:'Bia Exemplo',coupon:'ARTE10'});
+  assert.equal(sums(demo.data.passes,12).total,13500);
+  demo.act({action:'pay',ticket});demo.act({action:'check',ticket});
+  const stats=sums(demo.data.passes,12);
+  assert.equal(stats.total,17550);assert.equal(stats.present,6);
+  assert.throws(()=>demo.act({action:'check',ticket}),/já registrada/);
+  assert.equal(demo39().data.passes.length,9);
+});
+test('conteúdo da página é tratado como texto na programação e nas perguntas',async()=>{
+  const {sections,pageClass}=await import('../web/pagina.js');
+  const html=sections({program:'12h | <b>Início</b>',questions:'Onde? | <a>Ali</a>',host:'Ana & Pedro'});
+  assert.match(html,/&lt;b&gt;Início/);assert.match(html,/Ana &amp; Pedro/);assert.doesNotMatch(html,/<a>Ali/);
+  assert.equal(pageClass({style:'inválido'}),'layout39-classic');
+});

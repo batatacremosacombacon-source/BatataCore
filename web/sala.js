@@ -1,0 +1,300 @@
+import {api,esc,icon,label,onSubmit,submit,date,hour,goBack} from './ui.js';
+import {puppet} from './mascote.js';
+import {burst} from './palco.js';
+import {theme,coverUrl,download} from './evento.js';
+import {pageClass,sections} from './pagina.js';
+import {money} from './precos.js';
+import {demo39,example39} from './cenario.js';
+import {charts,sums} from './graficos.js';
+
+const states={confirmed:'Confirmado',waiting:'Na fila',pending:'Pagamento pendente',cancelled:'Cancelado'};
+const labels={event:'Evento',tickets:'Ingressos',door:'Portaria',news:'Avisos',stats:'Indicadores'};
+const audiences={team:'Equipe',all:'Todos',confirmed:'Confirmados',waiting:'Fila',present:'Presentes'};
+const categories={message:'Comunicado',entry:'Entrada',booking:'Inscrição',system:'Operação'};
+const stamp=t=>date(t,{day:'2-digit',month:'short'})+' · '+hour(t);
+const buttons=(items,active,attr)=>Object.entries(items).map(([key,title])=>
+  `<button data-${attr}="${key}" aria-pressed="${active===key}">${title}</button>`).join('');
+const code=p=>(p.ticket.startsWith('TESTE-')?'':'PRV-')+p.ticket;
+const space='admin/private';
+export function showDemo(main){
+  const sample=demo39();
+  stage(main,sample.data,{publicDemo:true,save:async input=>sample.act(input),restart:()=>showDemo(main)});
+}
+
+async function guard(main,work,button){
+  const node=main.firstElementChild;
+  if(button)button.disabled=true;
+  try{await work(node);}
+  catch(err){
+    const out=main.querySelector('#error');
+    if(node.isConnected&&out){out.textContent=err.message;out.scrollIntoView({block:'nearest'});}
+  }finally{if(button)button.disabled=false;}
+}
+export function openPrivate(main,access,back,scanner,button){
+  return guard(main,async node=>{
+    const rooms=await api(space,null,access);
+    if(!node.isConnected)return;
+    main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 3.9</p><h1>Operação privada</h1>
+      <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
+      <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
+      <div class="buddy39">${puppet}</div></div>
+      <p class="feedback" id="error" role="alert"></p>
+      <h2>Minhas edições</h2>
+      <div class="adminList">${rooms.map(r=>`<article class="box"><p class="eyebrow">${r.closed?'Encerrada':'Aberta'} · ${r.unread} avisos novos</p>
+        <h3>${esc(r.title)}</h3><p>${date(r.starts_at)} · ${hour(r.starts_at)} · Brasília</p>
+        <p>${r.confirmed} de ${r.capacity} vagas confirmadas</p>
+        <button class="textBtn" data-visit="${r.id}">Abrir edição ${icon('arrow')}</button></article>`).join('')||'<p>Comece pela oficina de exemplo ou use Rascunhos privados no painel.</p>'}</div></section>`;
+    const list=()=>openPrivate(main,access,back,scanner);
+    main.querySelector('#back39').onclick=back;
+    for(const b of main.querySelectorAll('[data-visit]'))b.onclick=()=>visit(main,access,b.dataset.visit,list,scanner,b);
+    main.querySelector('#add39').onclick=({currentTarget:b})=>guard(main,async current=>{
+      const draft=await api('admin/drafts',example39(),access);
+      if(current.isConnected)await startRoom(main,access,draft,list,scanner,b);
+    },b);
+    main.focus();window.scrollTo(0,0);
+  },button);
+}
+export function startRoom(main,access,row,back,scanner,b){
+  return guard(main,async node=>{
+    const {id}=await api(space,{draft:row.id,revision:row.revision},access);
+    if(node.isConnected)await visit(main,access,id,back,scanner);
+  },b);
+}
+function visit(main,access,id,back,scanner,b){
+  return guard(main,async node=>{
+    const url=space+'/'+id;
+    const get=()=>api(url,null,access);
+    const room=await get();
+    if(!node.isConnected)return;
+    stage(main,room,{back,scanner,get,
+      save:input=>api(url,input,access),
+      qr:ticket=>api(url+'/qr',{ticket},access),
+      document:(ticket,kind)=>api(url+'/document',{ticket,kind},access,true)});
+  },b);
+}
+
+function stage(main,room,ops){
+  const demo=ops.publicDemo;
+  let tab='event',selected='',filter='all',busy=false,sequence=0;
+  const find=s=>main.querySelector(s);
+  const list=s=>main.querySelectorAll(s);
+  const d=room.details;
+  main.innerHTML=`<section class="wrap page room39 ${theme(d)}">
+    <div class="tool39">${demo?goBack():`<button class="back" id="back39">${icon('left')} Voltar</button>`}
+    <button class="textBtn" id="restart39">${demo?'Reiniciar demonstração':'Atualizar sala'}</button></div>
+    <p class="eyebrow">${demo?'Demonstração · Dados fictícios':'Operação privada · Só você'}</p>
+    <h1>${esc(d.title)}</h1>
+    <p>${demo?'Experimente como participante e organizador. Tudo se apaga ao sair.':'Esta cópia é independente do rascunho e da agenda pública.'} Pagamentos simulados e avisos internos.</p>
+    <div id="nav39" role="group" aria-label="Áreas do evento"></div>
+    <p id="success39" role="status"></p><p id="error" class="feedback" role="alert"></p>
+    <div id="body39" role="region" tabindex="-1" aria-label="Área selecionada"></div>
+    ${demo?`<div class="actions"><a class="textBtn" href="#ensaio">Ensaio guiado ${icon('play')}</a><a class="textBtn" href="#planos">Simular um plano ${icon('arrow')}</a></div>`:''}
+  </section>`;
+  const host=find('#body39');
+  if(!demo)find('#back39').onclick=()=>{ops.scanner.stop();ops.back();};
+  find('#restart39').onclick=()=>demo?ops.restart():change(null,tab,'Dados atualizados.');
+  const selectedPass=()=>room.passes.find(p=>p.ticket===selected);
+  const message=(s,bad=false)=>{
+    if(!host.isConnected)return;
+    const p=find(bad?'#error':'#success39');p.textContent=s;
+    if(bad)p.scrollIntoView({block:'nearest'});
+  };
+  async function change(input,destination,note){
+    if(busy||!host.isConnected)return;
+    busy=true;
+    try{
+      const result=input?await ops.save({...input,revision:room.revision}):{};
+      if(result.selected)selected=result.selected;
+      if(!demo)room=await ops.get();
+      if(!host.isConnected)return;
+      if(destination==='news')filter='all';
+      render(destination);message(note);
+      if(['check','pay','register','rate'].includes(input?.action))burst(find('.buddy39')||find('#success39'));
+    }catch(err){message(err.message,true);}
+    finally{busy=false;}
+  }
+  function render(next,focus=true){
+    ops.scanner?.stop();
+    tab=next;sequence++;
+    message('');find('#error').textContent='';
+    const unread=room.news.filter(n=>!n.seen).length;
+    const nav=find('#nav39');
+    nav.innerHTML=buttons({...labels,news:'Avisos'+(unread?' ('+unread+')':'')},tab,'view');
+    for(const b of list('[data-view]'))b.onclick=()=>render(b.dataset.view);
+    if(!selectedPass())selected=room.passes.at(-1)?.ticket||'';
+    if(tab==='event')eventView();
+    if(tab==='tickets')walletView();
+    if(tab==='news')newsView();
+    if(tab==='door')doorView();
+    if(tab==='stats')charts(host,room);
+    host.setAttribute('aria-label',labels[tab]);
+    const friend=host.querySelector('.buddy39');
+    if(friend){
+      const tip=document.createElement('button');
+      tip.type='button';tip.className=friend.className;
+      tip.innerHTML=puppet+'<span>Dica!</span>';tip.setAttribute('aria-label','Dica do mascote');
+      friend.replaceWith(tip);
+      const hints={
+        event:['Escolha o lote. Se ele tiver um preço, confirme o pagamento simulado em Ingressos.', 'A fila é por modalidade. Cancele uma reserva gratuita para promover o próximo da fila.'],
+        tickets:['Selecione a reserva e vá à Portaria para conferir o ingresso.','Abra Avisos e envie um recado para aparecer aqui.'],
+        door:['Use a busca por nome para preencher o código da reserva.','O mesmo ingresso só entra uma vez. A pesquisa fica disponível após encerrar o evento.']
+      };
+      let n=0;
+      tip.onclick=()=>{
+        message(hints[tab][n%2]);
+        tip.classList.toggle('love39');burst(tip,'heart');n++;
+        find('#success39').scrollIntoView({block:'nearest'});
+      };
+    }
+    for(const b of list('[data-tab]'))b.onclick=()=>render(b.dataset.tab);
+    if(focus){host.focus({preventScroll:true});nav.scrollIntoView({block:'start',behavior:'instant'});}
+  }
+  function eventView(){
+    const s=sums(room.passes,d.capacity);
+    const names=['Bia Exemplo','Luca Exemplo','Duda Exemplo','Noa Exemplo','Ivo Exemplo','Cris Exemplo','Sol Exemplo'];
+    const used=new Set(room.passes.filter(p=>p.state!=='cancelled').map(p=>p.name));
+    const coupon=d.coupons?.length?d.coupons[0].code:'';
+    host.innerHTML=`<div class="scene39 ${pageClass(d.page)}"><article>
+      <div class="photo39"><img alt="" src="${esc(room.bannerUrl||coverUrl({media:'padrao',cover:d.cover}))}">
+      <span>${esc(d.category)} · ${d.duration} min</span></div>
+      <div class="copy39"><p class="eyebrow">${date(d.starts_at)} · ${hour(d.starts_at)} · Brasília</p>
+      <h2>${esc(d.page?.subtitle||d.title)}</h2>
+      <p>${icon('pin')} ${esc(d.venue)} · ${esc(d.city)}</p>
+      <p>${esc(d.description)}</p>${sections(d.page)}</div></article>
+      <aside class="box booking39"><div class="buddy39">${puppet}</div>
+      <p class="eyebrow">${room.closed?'Encerrado':'Participante'}</p>
+      <h2>${room.closed?'Veja como foi':'Escolha seu ingresso'}</h2>
+      <p>${s.confirmed} de ${s.capacity} confirmados · ${s.waiting} na fila</p>
+      ${room.closed?'<button class="btn navy" data-tab="stats">Ver indicadores</button>':`
+      <form id="join39">
+      ${demo?`<label>Nome fictício<select name="name" required>${names.filter(n=>!used.has(n)).map(n=>`<option>${n}</option>`).join('')}</select></label>`:
+      label('Nome para o ingresso','name','maxlength="70" minlength="2" placeholder="Use seu nome ou um nome fictício"')}
+      <fieldset><legend>Modalidade</legend>${d.ticket_types.map((t,i)=>{
+        const free=t.capacity-room.passes.filter(p=>p.ticket_type===t.name&&['pending','confirmed'].includes(p.state)).length;
+        return `<label class="lot39"><input type="radio" name="type" value="${esc(t.name)}" ${!i?'checked':''}>
+          <span><b>${esc(t.name)} · ${t.price?money(t.price):'Grátis'}</b>
+          <small>${free?free+(free===1?' vaga disponível':' vagas disponíveis'):t.price?'Esgotado':'Fila de espera'} ${esc(t.detail)}</small></span></label>`;
+      }).join('')}</fieldset>
+      <label id="coupon39" hidden>Cupom opcional<input name="coupon" maxlength="24" placeholder="${esc(coupon)}"></label>
+      <p id="price39" role="status"></p>${submit('Reservar ingresso')}</form>`}
+      <button class="textBtn" data-tab="door">Assumir a portaria ${icon('arrow')}</button></aside></div>`;
+    if(room.closed)return;
+    const form=find('#join39');
+    function price(){
+      const t=d.ticket_types.find(t=>t.name===form.elements.type.value);
+      const paid=!!t?.price;
+      find('#coupon39').hidden=!paid||!coupon;
+      form.elements.coupon.disabled=!paid||!coupon;
+      const key=form.elements.coupon.value.trim().toUpperCase();
+      const promo=d.coupons?.find(c=>c.code===key);
+      find('#price39').textContent=paid?'Simulação · '+money(Math.round(t.price*(100-(promo?.percent||0))/100))+
+        (promo?' com desconto':coupon?' · Experimente '+coupon:''):'Sem cobrança. Uma reserva por nome nesta edição.';
+    }
+    form.oninput=price;price();
+    onSubmit(form,v=>change({...v,action:'register'},'tickets','Reserva registrada. Confira a situação do ingresso.'));
+  }
+  function walletView(){
+    const p=selectedPass();
+    if(!p){host.innerHTML='<div class="box"><h2>Nenhuma reserva</h2><button class="textBtn" data-tab="event">Escolher ingresso</button></div>';return;}
+    const confirmed=p.state==='confirmed';
+    const updates=room.news.filter(n=>n.category==='message'&&(n.audience==='all'||n.audience===p.state||(n.audience==='present'&&p.checked_at)));
+    host.innerHTML=`<div class="scene39"><article class="box ticket39">
+      <div class="brand38">${icon('ticket')} BatataCore · ${demo?'Demonstração':'Privado'}</div>
+      <p class="eyebrow">${p.checked_at?'Presença registrada':states[p.state]}</p>
+      <h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
+      <p>${stamp(d.starts_at)} (Brasília) · ${esc(d.venue)} · ${esc(d.city)}</p>
+      ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
+      <code>${code(p)}</code></div>
+      <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button>'}
+      ${!room.closed?`<button class="btn outline" data-tab="door">Ir à portaria ${icon('qr')}</button>`:''}</div>
+      ${p.checked_at&&d.certificate?`<div class="result38"><h3>Certificado de participação</h3><p>${esc(p.name)} · ${d.duration} minutos · Sem validade externa</p>
+        ${demo?'':'<button class="textBtn" data-doc="certificate">Baixar certificado em PDF</button>'}</div>`:''}
+      ${p.checked_at&&room.closed?(p.score?`<p>Nota registrada · ${p.score}/5</p>`:`<p>Como foi o evento?</p><div class="tabs38">${[1,2,3,4,5].map(x=>`<button data-rate="${x}" aria-label="Nota ${x} de 5">${x}</button>`).join('')}</div>`):''}`:
+      p.state==='pending'?`<p>Nenhum Pix será enviado ao banco. A confirmação libera o ingresso aqui.</p>
+        <button class="btn navy" id="pay39">Simular pagamento de ${money(p.cents)}</button>`:
+        p.state==='waiting'?'<p>A primeira pessoa na fila desta modalidade assume a próxima vaga liberada.</p>':'<p>Reserva encerrada.</p>'}
+      ${p.state!=='cancelled'&&!p.checked_at&&!room.closed?`<details><summary>Cancelar reserva</summary>
+        <p>O ingresso perderá a validade. A fila será atualizada.</p><button id="cancel39" class="textBtn">Confirmar cancelamento</button></details>`:''}
+      </article>
+      <aside class="box"><h2>Carteira da edição</h2>
+        <label class="filter38">Ver outra reserva<select id="pick39">${room.passes.map(t=>`<option value="${t.ticket}" ${t===p?'selected':''}>${esc(t.name)} · ${states[t.state]}</option>`).join('')}</select></label>
+        <button class="textBtn" data-tab="event">Voltar ao evento ${icon('arrow')}</button>
+        <h3>Recados para ${esc(p.name)}</h3>${updates.map(n=>`<p>${esc(n.body)}</p>`).join('')||'<p>Nenhum comunicado para esta reserva.</p>'}
+        <div class="buddy39 smile39">${puppet}</div>
+      </aside></div>`;
+    const serial=sequence;
+    if(confirmed&&!demo)ops.qr(p.ticket).then(({qr})=>{
+      if(!host.isConnected||serial!==sequence)return;
+      const img=find('#qr39');img.src=qr;img.hidden=false;
+    }).catch(err=>{if(sequence===serial)message(err.message,true);});
+    find('#pick39').onchange=e=>{selected=e.target.value;render('tickets');find('#pick39').focus({preventScroll:true});};
+    if(find('#pay39'))find('#pay39').onclick=()=>change({action:'pay',ticket:p.ticket},'tickets','Pagamento simulado. Ingresso liberado.');
+    if(find('#cancel39'))find('#cancel39').onclick=()=>change({action:'cancel',ticket:p.ticket},'tickets','Cancelamento registrado.');
+    for(const b of list('[data-rate]'))b.onclick=()=>change({action:'rate',ticket:p.ticket,score:+b.dataset.rate},'tickets','Avaliação registrada.');
+    for(const b of list('[data-doc]'))b.onclick=()=>guard(main,async()=>{
+      const file=await ops.document(p.ticket,b.dataset.doc);
+      if(b.isConnected)download(b.dataset.doc==='ticket'?'Ingresso-privado.pdf':'Certificado-privado.pdf',file,'application/pdf');
+    },b);
+  }
+  function doorView(){
+    const p=selectedPass(),s=sums(room.passes,d.capacity);
+    host.innerHTML=`<div class="cols38"><div class="box"><p class="eyebrow">Portaria</p>
+      <h2>Presenças · ${s.present} de ${s.confirmed}</h2>
+      ${!room.closed?`<p>${demo?'Use o código da reserva selecionada.':'O QR privado funciona aqui, mesmo antes do horário agendado.'}</p>
+      ${demo?'':'<button class="textBtn" id="scan39">Ler QR com a câmera '+icon('qr')+'</button><video id="camera39" muted playsinline hidden></video>'}
+      <form id="gate39">${label('Código de entrada','ticket',`autocomplete="off" maxlength="70" value="${p?.state==='confirmed'?code(p):''}"`)}
+      ${submit('Confirmar entrada')}</form>`:'<p>A portaria foi encerrada.</p>'}
+      ${p?`<p><b>${esc(p.name)}</b> · ${p.checked_at?'Presença registrada':states[p.state]}</p>
+      <button class="textBtn" data-tab="tickets">${p.checked_at&&d.certificate?'Ver ingresso e certificado':'Ver ingresso'} ${icon('arrow')}</button>`:''}
+      <div class="buddy39 ${p?.checked_at?'smile39':''}">${puppet}</div></div>
+      <div class="box"><h2>Lista de participantes</h2><p>Selecione uma reserva para conferir na entrada.</p>
+        <label class="filter38">Buscar por nome<input type="search" id="search39"></label>
+        <div class="list39">${room.passes.map(t=>`<button data-pick="${t.ticket}" aria-pressed="${t===p}">
+          <span>${esc(t.name)}</span><small>${t.checked_at?'Presente':states[t.state]}</small></button>`).join('')||'<p>Aguardando reservas.</p>'}</div>
+        ${room.closed?'':`<details><summary>Encerrar evento</summary><p>As reservas e a portaria serão fechadas. A pesquisa ficará disponível na carteira de quem participou.</p>
+          <button class="textBtn" id="finish39">Confirmar encerramento</button></details>`}</div></div>`;
+    find('#search39').oninput=e=>{
+      const q=e.target.value.trim().toLowerCase();
+      for(const b of list('[data-pick]'))b.hidden=!b.querySelector('span').textContent.toLowerCase().includes(q);
+    };
+    for(const b of list('[data-pick]'))b.onclick=()=>{selected=b.dataset.pick;render('door');};
+    if(room.closed)return;
+    const form=find('#gate39');
+    if(!demo)find('#scan39').onclick=async({currentTarget:b})=>{
+      const video=find('#camera39');
+      if(!video.hidden){ops.scanner.stop();video.hidden=true;b.textContent='Ler QR com a câmera';return;}
+      try{
+        b.disabled=true;
+        await ops.scanner.start(video,value=>{
+          ops.scanner.stop();
+          if(!video.isConnected)return;
+          video.hidden=true;b.textContent='Ler QR com a câmera';
+          form.elements.ticket.value=value;form.querySelector('button').focus();
+          message('Código lido. Confirme para registrar a entrada.');
+        });
+        b.textContent='Parar câmera';
+      }catch{ops.scanner.stop();message('Câmera indisponível. Digite o código ou selecione a reserva na lista.',true);}
+      finally{b.disabled=false;}
+    };
+    onSubmit(form,({ticket})=>change({action:'check',ticket},'door','Entrada confirmada. Confira o nome na lista.'));
+    find('#finish39').onclick=()=>change({action:'close',confirm:true},'stats','Evento encerrado. A pesquisa está disponível em Ingressos.');
+  }
+  function newsView(){
+    const items=room.news.filter(n=>filter==='all'||(filter==='unread'?!n.seen:n.category===filter));
+    const unread=room.news.some(n=>!n.seen);
+    host.innerHTML=`<div class="scene39"><article class="box"><h2>Central de avisos</h2>
+      <div class="tabs38">${buttons({all:'Todos',unread:'Não lidos',message:'Comunicados',booking:'Inscrições',entry:'Entradas'},filter,'filter')}</div>
+      ${unread?'<button class="textBtn" id="read39">Marcar todos como lidos</button>':''}
+      <div class="feed39">${items.map(n=>`<div class="${n.seen?'seen39':''}"><small>${n.seen?'':'Novo · '}${categories[n.category]} · ${stamp(n.created_at)} · ${audiences[n.audience]}</small><p>${esc(n.body)}</p></div>`).join('')||'<p>Sem avisos neste filtro.</p>'}</div></article>
+      <form class="box" id="post39"><h2>Novo comunicado</h2><p>O recado aparece na carteira das reservas que correspondem ao grupo. Sem envio externo.</p>
+        <label>Quem vê o recado<select name="audience">${Object.entries(audiences).slice(1).map(([k,title])=>`<option value="${k}">${title}</option>`).join('')}</select></label>
+        <label>Mensagem<textarea name="body" required minlength="2" maxlength="500" rows="5" placeholder="A recepção abre 15 minutos antes.">${demo?'A oficina mudou para a sala azul. Até já!':''}</textarea></label>
+        ${submit('Publicar na carteira')}</form></div>`;
+    for(const b of list('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;render('news',false);find('[data-filter="'+filter+'"]').focus({preventScroll:true});};
+    if(unread)find('#read39').onclick=()=>change({action:'seen',through:room.news[0].id},'news','Avisos marcados como lidos.');
+    onSubmit(find('#post39'),v=>change({...v,action:'message'},'news','Comunicado salvo na carteira da edição.'));
+  }
+  render('event',false);
+  if(!demo){main.focus();window.scrollTo(0,0);}
+}

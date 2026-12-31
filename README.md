@@ -1,4 +1,10 @@
-# BatataCore 3.8
+# BatataCore 3.9
+
+**Pré-lançamento com operação exclusiva.** Em [Área privada](https://batata-core.vercel.app/#painel) use o primeiro acesso do administrador original e abra **Operação privada**. A sala preserva edições e reservas, com pagamentos simulados e avisos dentro do painel. O [passeio público](https://batata-core.vercel.app/#demo) usa um cenário descartável no navegador.
+
+Após a migração `batatacore_38`, aplique `batatacore_39` antes de subir a API. Verifique a identidade autorizada no banco e mantenha `BC_EVENT_RELEASE` ausente. Consulte o [guia de operação da 3.9](docs/operacao-39.md). Os recursos de propostas e inscrições públicas abaixo continuam fechados até a decisão de lançamento.
+
+## Base da versão 3.8
 
 **Pré-lançamento.** O visitante pode fazer um [ensaio de portaria](https://batata-core.vercel.app/#ensaio) e calcular uma estimativa sem solicitar proposta. O painel guarda edições privadas, registra ensaios e produz um PDF sem validade. A administração central acompanha entrevistas sem campos de contato.
 

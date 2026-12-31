@@ -54,6 +54,14 @@ function ticketTypes(items,capacity){
   return types;
 }
 
+function eventPage(raw={}){
+  requireThat(raw&&typeof raw==='object'&&!Array.isArray(raw),'Confira os dados da página.');
+  const style=raw.style??'classic';
+  requireThat(['classic','poster','studio'].includes(style),'Estilo inválido.');
+  const field=(key,max)=>text(raw[key]??'','Conteúdo do evento',0,max);
+  return {style,subtitle:field('subtitle',90),host:field('host',120),access:field('access',300),
+    program:field('program',700),questions:field('questions',600)};
+}
 export function newEvent(input, now) {
   const date = new Date(input.startsAt);
   requireThat(typeof input.startsAt === 'string' && Number.isFinite(date.getTime()) && date > now,
@@ -61,7 +69,7 @@ export function newEvent(input, now) {
   const theme=input.theme??'solar';
   requireThat(['solar','oceano','bosque','uva','cereja','noite'].includes(theme),'Paleta inválida.');
   return {
-    theme,banner:input.banner,coupons:promo(input.coupons),ticket_types:ticketTypes(input.ticketTypes,input.capacity),
+    theme,page:eventPage(input.page),banner:input.banner,coupons:promo(input.coupons),ticket_types:ticketTypes(input.ticketTypes,input.capacity),
     title:text(input.title,'Título',3,90), category:text(input.category,'Categoria',2,40),
     venue:text(input.venue,'Local'),city:text(input.city,'Cidade'),startsAt:date,
     duration:number(input.duration,1440),capacity:number(input.capacity),

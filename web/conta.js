@@ -12,6 +12,7 @@ const avatar=user=>user.avatar?`<img class="avatar36" src="${esc(user.avatar)}" 
 const mark=org=>org.has_logo?`<img class="orgMark" src="/api/v1/logos/${esc(org.slug)}?v=${org.design_revision}" alt="">`:
   `<span class="monogram36" aria-hidden="true">${esc([...org.name][0])}</span>`;
 export function headerAccount(active){
+  if(document.body.classList.contains('exclusive39'))return;
   const label=$('#accountLabel');
   if(label)label.innerHTML=active?'Minha conta':'Entrar<span class="create36"> ou criar conta</span>';
 }
@@ -31,7 +32,7 @@ export function access(main,done,mode=''){
       <a class="textBtn" href="#painel">Acesso com senha da organização ${icon('arrow')}</a></div></div>`;
   const entry=$('#entry');
   function start(create,email=''){
-    entry.innerHTML=`<div class="switch36"><button aria-pressed="${!create}" id="signIn">Entrar</button>
+    entry.innerHTML=`${document.body.classList.contains('exclusive39')?'<p class="note39">Pré-lançamento. Só o endereço autorizado recebe códigos. <a href="#demo">Explorar a demonstração</a></p>':''}<div class="switch36"><button aria-pressed="${!create}" id="signIn">Entrar</button>
       <button aria-pressed="${create}" id="signUp">Criar conta</button></div>
       <h2>${create?'Vamos começar?':'Entre pelo e-mail'}</h2>
       <p>${create?'Uma conta para participar e organizar. Você recebe um código por e-mail, sem precisar criar senha.':'Use o endereço das suas inscrições. No primeiro acesso, o código também cria sua conta.'}</p>
