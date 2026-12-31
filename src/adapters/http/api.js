@@ -80,7 +80,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.3.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.4.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -178,6 +178,14 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const inside='/api/v1/admin/private';
   api.get(inside,ownerRoute,req=>service.privateList(req.actor.email));
   api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
+  api.post(inside+'/wallet',ownerRoute,req=>service.privateWallet(req.actor.email,req.body||{}));
+  api.get(inside+'/:id/board',ownerRoute,req=>service.privateBoard(req.actor.email,req.params.id));
+  api.post(inside+'/:id/staff',ownerRoute,req=>service.privateStaff(req.actor.email,req.params.id,req.body||{}));
+  api.post(inside+'/:id/card',ownerRoute,async(req,reply)=>{
+    const row=await service.privateCard(req.actor.email,req.params.id,req.body||{});
+    const {cardPDF}=await import('../pdf/cards44.js');
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore.pdf"').send(await cardPDF(row));
+  });
   api.get(inside+'/:id',ownerRoute,req=>service.privateRoom(req.actor.email,req.params.id));
   api.post(inside+'/:id',ownerRoute,req=>service.privateAction(req.actor.email,req.params.id,req.body||{}));
   api.get(inside+'/:id/pulse',ownerRoute,req=>service.privatePulse(req.actor.email,req.params.id));
@@ -190,7 +198,8 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post(inside+'/:id/document',ownerRoute,async(req,reply)=>{
     const doc=await service.privateDocument(req.actor.email,req.params.id,req.body||{});
     const cert=req.body.kind==='certificate';
-    const bytes=cert?await (await import('../pdf/certificate.js')).certificatePDF(doc):
+    const bytes=req.body.kind==='badge'?await (await import('../pdf/cards44.js')).cardPDF({
+      kind:'badge',name:doc.name,role:doc.ticket_type,event:doc,note:doc.organizer,code:doc.ticket}):cert?await (await import('../pdf/certificate.js')).certificatePDF(doc):
       await (await import('../pdf/ticket.js')).ticketPDF(doc);
     return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Privado.pdf"').send(bytes);
   });

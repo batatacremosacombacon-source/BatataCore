@@ -113,7 +113,7 @@ export async function ticketPDF(row){
     for(let i=0;i<3;i++)rect(337+i*16,283,11,3,i===1?foil:accent);
   }
   rule(88);
-  fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(place?'  /  '+place:''),96,10,2);
+  fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(type?.batches?.length?'  /  Lote '+(row.batch||1):'')+(place?'  /  '+place:''),96,10,2);
   rect(26,98,3,13,accent);
   const reversed=brand.ticketOrder==='name';
   fit(row.title,reversed?178:122,reversed?22:25);

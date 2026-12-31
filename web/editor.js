@@ -1,4 +1,6 @@
 import {floorPlan,slots} from './planta.js';
+import {dressed} from './tato.js';
+import {batchEditor,readBatches} from './lotes44.js';
 import {identityEditor,readIdentity,certificatePreview,layout,seal} from './identidade.js';
 import {tones,ticketTheme,position} from './lugares.js';
 import {mountMap} from './mapa.js';
@@ -130,6 +132,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
         sector:row.querySelector('.sector40').value.trim(),gate:row.querySelector('.gate40').value.trim(),
         accent:row.querySelector('.accent40').value}:{}),
       name:row.querySelector('.kind').value.trim(),capacity:+row.querySelector('.seats').value,
+      ...(draft?{batches:readBatches(row)}:{}),
       price:Math.round(Number(row.querySelector('.cost37').value)*100),
       opens:row.querySelector('.open37').value?row.querySelector('.open37').value+'-03:00':null,
       closes:row.querySelector('.close37').value?row.querySelector('.close37').value+'-03:00':null,
@@ -146,6 +149,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     for(const i of positions)features[i]='';
     const s=draft?readIdentity(form,positions,features):{};
     if(draft){
+      $('#look44').innerHTML=dressed({studio:s,cover:fields.cover.value});
       floorPlan($('#floor41'),entries,s,fields.theme.value,{move:next=>{positions=next;draw();},
         tool:$('#tool42').value,paint:(n,k)=>{features[n]=k;draw();}});
       $('#seal41').innerHTML=seal(s);
@@ -200,6 +204,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       <label>Vagas<input type="number" class="seats" required min="1" max="100000" value="${t?.capacity??10}"></label></div>
       <label>Detalhes opcionais<input class="detail" maxlength="120" value="${esc(t?.detail)}" placeholder="Ex. Apresente a carteirinha na entrada"></label>
       <label>Preço em reais (0 para grátis)<input class="cost37" type="number" step=".01" min="0" max="100000" required value="${(t?.price||0)/100}" ${prices?'':'disabled'}></label>
+      ${draft?batchEditor(t,local):''}
       <div class="dates37"><label>Abertura opcional<input class="open37" type="datetime-local" value="${local(t?.opens)}"></label>
       <label>Fim opcional<input class="close37" type="datetime-local" value="${local(t?.closes)}"></label></div>
       ${draft?`<div class="area40"><div class="fieldPair">

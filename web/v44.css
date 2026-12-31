@@ -1,0 +1,130 @@
+/* Galeria de filmes */
+.cinema44.gallery{margin:0 auto;width:100%;background:#081831;color:white;position:relative;isolation:isolate;overflow:hidden}
+.cinema44.gallery:before{display:none}
+.cinema44 .largePhoto,.cinema44 .largePhoto:after{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;background:#081831}
+.cinema44 .largePhoto img{object-position:60% 49%}
+.cinema44 .largePhoto:after{content:"";background:linear-gradient(90deg,#071933f5 0%,#071933ba 34%,#07193330 70%),linear-gradient(0deg,#041229f7,transparent 46%)}
+.cinema44 .scene44{position:relative;pointer-events:none;display:grid;align-content:space-between;min-height:clamp(520px,73vh,790px);padding-block:clamp(62px,9vh,132px) 28px;gap:4.5rem}
+.scene44 :is(a,button){pointer-events:auto}
+.cinema44 .story44{width:68%;text-wrap:pretty}
+.cinema44 h1{font:800 clamp(3.2rem,5.8vw,5.7rem)/1.07 var(--heading);letter-spacing:-.065em;margin:1.1rem 0;color:white}
+.cinema44 h1 em{font-style:normal;color:#ffba53}
+.story44>p{font-size:clamp(1.04rem,1.37vw,1.25rem);max-width:45ch;color:#f2f7ff;line-height:1.5;margin:0}
+.cinema44 .edition44{display:flex;align-items:center;gap:12px;font:800 .77rem var(--heading);letter-spacing:.15em;text-transform:uppercase;color:#ffe1ab}
+.edition44:before{content:"";width:2.5rem;height:3px;background:#ffb953;border-radius:4px}
+.story44 .actions{gap:1.55rem;margin-top:1.65rem}
+#how,.ask44{display:inline-flex;align-items:center;gap:.55rem;font-weight:800;min-height:44px;color:white}
+#how svg,.ask44 svg{width:18px;height:18px}
+.cinema44 #mascot{inset:auto 0 25% auto;width:clamp(140px,16vw,250px)}
+.cinema44 #mascot:before{background:#ffd780ed;border:3px solid #fff}
+.cinema44 #hi{color:#102a53;border-color:#102a53}
+.reel44{border-top:1px solid #fff5;display:flex;align-items:center;gap:clamp(1rem,2vw,2rem);padding-top:22px}
+.cinema44 .photoNav,.cinema44 .polaroid{position:relative;inset:auto;flex-shrink:0}
+.cinema44 .polaroid{width:88px;aspect-ratio:1.72;border:2px solid #ffffffa8;border-radius:9px;transform:none;animation:none;background:none}
+.cinema44 .polaroid:hover{transform:scale(1.1)}
+.cinema44 .photoNav{background:#07193385;border-color:#ffffff7a}
+.watch44{display:flex;align-items:center;text-align:left;gap:14px;min-width:16rem;line-height:1.3}
+.watch44 small{font-size:.82rem;display:block;color:#ffe1ab;font-weight:700}
+.watch44 b{font-size:1.1rem}
+.watch44 svg{width:52px;height:52px;border:1px solid #fffc;border-radius:50%;padding:14px;flex-shrink:0}
+.watch44:hover svg{color:#081831;background:#ffc471}
+.reel44 .pauseMotion{margin-left:auto}
+.playing .cinema44 .pauseMotion{color:white}
+.cinema44 button:focus-visible,.cinema44 a:focus-visible{outline:3px solid #ffd564;outline-offset:4px}
+.contrast .cinema44 .largePhoto:after{background:#000d}
+.contrast .cinema44 .story44 *:not(.btn,.btn *){color:white}
+@media(prefers-reduced-motion:no-preference){
+ .playing .cinema44 .largePhoto img:last-child{animation:sweep44 7s ease-out both}
+ .playing .cinema44 .largePhoto img.panRight:last-child{animation-name:back44}
+ .playing .glint44{animation:shine44 2s ease-in-out infinite}
+ .playing .story44>*{animation:title44 .66s ease-out backwards}
+ .playing .story44>h1{animation-delay:.08s}
+ .playing .story44>.actions{animation-delay:.19s}
+ .playing .pass44{animation:title44 .3s ease-out both}
+}
+@keyframes title44{from{opacity:0;transform:translateY(14px)}}
+@keyframes shine44{50%{opacity:.45;transform:translateX(2px)}}
+@keyframes sweep44{0%{opacity:0;transform:scale(1.08) translateX(3%)}12%{opacity:1}100%{transform:scale(1.01)}}
+@keyframes back44{0%{opacity:0;transform:scale(1.08) translateX(-3%)}12%{opacity:1}100%{transform:scale(1.01)}}
+
+/* Carteira, perfil e operação */
+#collection44{margin:1rem 0;scroll-margin-top:104px}
+#collection44 h2{margin-block:.5rem}
+.wallet44,.numbers44{display:flex;align-items:flex-end;flex-wrap:wrap;gap:1rem}
+.wallet44>label{flex:1 1 12rem;margin:0}
+.wallet44>.feedback{flex-basis:100%}
+.grid44{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:1rem;margin:1rem 0}
+.grid44>*,.card44,.profile44,.board44,.qr44{min-width:0;overflow-wrap:anywhere}
+.pass44.box{padding:0;overflow:hidden;margin:0;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.pass44>img{display:block;object-fit:cover;width:100%;height:clamp(116px,15vw,190px)}
+.pass44>div{padding:1.4rem}
+.pass44 h3,.grid44 .box h3{margin:.45rem 0;font-size:1.3rem}
+.pass44 p,.grid44 article p{margin:.6rem 0}
+.pass44 svg{width:20px;vertical-align:middle}
+.pass44:is(:hover,:focus-within){border-color:var(--tone,var(--ink));box-shadow:var(--shadow)}
+.grid44.compact{grid-template-columns:1fr;gap:.6rem}
+.compact .pass44>div{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;padding:1rem}
+.compact .pass44>div>*{margin:0}
+:is(.compact,.color) .pass44>img{display:none}
+.color .pass44{border-top:10px solid var(--tone)}
+.color .pass44 h3{border-bottom:2px dashed var(--line);padding-bottom:1rem}
+.profile44{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:clamp(1.2rem,4vw,3rem);border-radius:24px;background:var(--cream);border-left:6px solid var(--tone);margin:1.2rem 0 2rem}
+.profile44 p{max-width:55ch}
+.profile44 h1{margin:.5rem 0}
+.profile44 button{width:min(26%,194px);flex-shrink:0}
+a.orgLine.cast44 svg.puppet{width:84px;height:auto;flex-shrink:0}
+#look44 svg{width:148px;max-width:100%}
+.steps44{grid-column:1/-1}
+.steps44 fieldset{display:grid;gap:.5rem;min-width:0;border:1px solid var(--line);border-radius:12px;margin:.6rem 0;padding:12px}
+.card44{padding:1.5rem;text-align:center;border:2px dashed var(--line);background:var(--cream);margin:1rem 0;border-radius:20px}
+.card44 h3{font-size:1.7rem;margin:.6rem auto}
+#video44{width:100%}
+#list44 code{display:block;font-size:.8rem;user-select:all;white-space:normal;overflow-wrap:anywhere}
+.board44{background:var(--paper);color:var(--ink);padding:clamp(1rem,2vw,2rem);border-radius:20px;border:1px solid var(--line)}
+.board44:fullscreen{overflow:auto;border:0;border-radius:0}
+.board44 progress{width:100%;accent-color:var(--tone);height:18px}
+.numbers44{margin:1rem 0;align-items:stretch;gap:.65rem}
+.numbers44 div{flex:1 1 136px;padding:1.1rem;border-radius:18px;background:var(--cream);font-weight:700}
+.numbers44 strong{display:block;font:800 clamp(1.2rem,2vw,2rem)/1.1 var(--heading);margin-top:.7rem}
+.qr44{padding:1rem;max-width:min(94vw,560px);text-align:center;background:var(--paper);color:var(--ink)}
+.qr44 img{display:block;width:min(75vw,56vh,460px);margin:1rem auto;image-rendering:pixelated;background:white}
+.qr44::backdrop{background:#071933de}
+
+@media(max-width:1020px){
+ .reel44 .polaroid{display:none}
+ .reel44{gap:1rem}
+ .cinema44 .story44{width:70%}
+ .cinema44 #mascot{bottom:26%;right:-1%}
+ .cinema44 #hi{right:40%;top:-10%}
+}
+@media(max-width:850px){
+ .cinema44 .ask44{display:none}
+ .cinema44 .scene44{min-height:auto;padding-block:50px 22px;gap:3rem}
+ .cinema44 .story44{width:79%}
+ .story44>p{max-width:35ch}
+ .cinema44 #mascot{width:128px;bottom:30%}
+ .watch44{min-width:0}
+}
+@media(max-width:660px){
+ .cinema44 .scene44{padding-block:clamp(162px,48vw,236px) 16px;gap:1.4rem}
+ .cinema44 .largePhoto img{height:64%;object-position:54% center}
+ .cinema44 .largePhoto:after{background:linear-gradient(0deg,#071933 37%,#071933eb 52%,#071933ba 69%,#07193300 89%)}
+ .cinema44 .story44{width:100%}
+ .story44>p{font-size:.99rem;max-width:41ch}
+ .story44 .actions{margin-top:1.1rem;gap:.4rem 1rem}
+ .story44 .btn.orange{padding-inline:16px}
+ #how{font-size:.91rem}
+ .cinema44 h1{font-size:clamp(2rem,9.6vw,3.6rem);margin-block:.7rem}
+ .cinema44 #mascot{inset:4% -3% auto auto;width:clamp(105px,30vw,162px)}
+ .cinema44 #hi{top:17%;right:82%}
+ .cinema44 .edition44{font-size:.68rem;text-shadow:0 1px 4px #03142d}
+ .reel44{flex-wrap:wrap;gap:.65rem;padding-top:14px;justify-content:space-between}
+ .watch44{gap:6px;flex:1 1 164px}
+ .watch44 svg{width:37px;height:37px;padding:8px}
+ .watch44 b{font-size:.92rem}
+ .watch44 small{font-size:.73rem}
+ .cinema44 .ask44{display:flex;font-size:.82rem}
+ .reel44 .pauseMotion{margin:0}
+ .profile44{flex-direction:column-reverse;align-items:flex-start}
+ .profile44 button{width:110px}
+}

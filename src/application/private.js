@@ -1,3 +1,5 @@
+import {editRoster,rosterItem,boardSnapshot} from './desk44.js';
+import {currentLot} from '../../web/lotes44.js';
 import {automate,configure} from './automation.js';
 import {dayCount,hasEntered} from '../../web/acesso43.js';
 import {randomUUID} from 'node:crypto';
@@ -37,6 +39,28 @@ export function privateService(store,clock){
       return r;
     },
     privateRoom:snapshot,
+    privateWallet:async(email,{q='',status='all',offset=0})=>{
+      requireThat(['all','confirmed','waiting','pending','cancelled'].includes(status)&&Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000,'Filtro inválido.');
+      const rows=await store.wallet(email,text(q,'Busca',0,90),status,offset);
+      return {items:rows.slice(0,12),more:rows.length>12};
+    },
+    privateBoard:(email,id)=>store.atomic(async tx=>{
+      const row=valid(await tx.boardInfo(email,uuid(id)));
+      return boardSnapshot(tx,row,email,clock());
+    }),
+    privateStaff:async(email,id,input)=>{
+      const row=await store.staffInfo(email,uuid(id),uuid(input.id));
+      if(!row)return {state:'unknown'};
+      if(row.closed)return {state:'closed'};
+      if(row.state!=='active')return {state:'revoked'};
+      return {state:'active',name:row.name,role:row.role,note:row.note};
+    },
+    privateCard:(email,id,input)=>store.atomic(async tx=>{
+      const row=valid(await tx.privateRoom(email,uuid(id),false,true));
+      const card=rosterItem(row,input.id);
+      requireThat(!row.closed&&['pending','active'].includes(card.state),'Documento encerrado ou revogado.',409);
+      return {...card,event:row.details};
+    }),
     privatePulse:async(email,id)=>valid(await store.pulse(email,uuid(id))),
     privateGate:(email,id,{items})=>store.atomic(async tx=>{
       const row=valid(await tx.privateRoom(email,uuid(id),true));
@@ -81,7 +105,9 @@ export function privateService(store,clock){
       requireThat(!row.closed||['message','seen','rate','budget','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(action==='automations'){
+      if(['issue','respond'].includes(action)){
+        await editRoster(tx,row,input);
+      }else if(action==='automations'){
         await tx.saveAutomation(id,configure(row.automations,input));
       }else if(['task','toggleTask','editTask'].includes(action)){
         const tasks=row.tasks,old=tasks.find(t=>t.id===input.id);
@@ -113,7 +139,16 @@ export function privateService(store,clock){
           const name=text(input.name,'Nome de demonstração',2,70);
           const type=d.ticket_types.find(t=>t.name===input.type);
           requireThat(type,'Escolha uma modalidade.');
-          selling(type,clock());
+          const now=clock();
+          selling(type,now);
+          const lot=currentLot(type,passes,+now);
+          if(type.batches?.length)requireThat(lot.batch===input.batch,'O lote virou. Confira o novo preço antes de reservar.',409);
+          if(input.invite!==undefined){
+            const item=rosterItem(row,input.invite);
+            requireThat(item.kind==='invite'&&item.state==='pending'&&item.name===name,'Convite indisponível ou nome diferente.',409);
+            item.state='accepted';
+            await tx.saveRoster(id,row.roster);
+          }
           const active=passes.filter(p=>p.state!=='cancelled');
           requireThat(!active.some(p=>p.name.toLowerCase()===name.toLowerCase()),'Esse nome já está na lista. Use outro nome de teste.',409);
           const full=active.filter(p=>p.ticket_type===type.name&&p.state!=='waiting').length>=type.capacity;
@@ -125,9 +160,9 @@ export function privateService(store,clock){
             requireThat(!occupied(type,passes).has(input.seat),'Lugar já reservado. Escolha outro.',409);
             seat=input.seat;
           }else requireThat(input.seat==null,'Esta reserva não permite escolher um lugar.');
-          const cents=type.price?quote(type,d.coupons,input.coupon).cents:0;
+          const cents=type.price?quote({...type,price:lot.price},d.coupons,input.coupon).cents:0;
           const state=full?'waiting':cents?'pending':'confirmed';
-          selected=(await tx.addPrivatePass(id,name,type.name,state,cents,seat)).ticket;
+          selected=(await tx.addPrivatePass(id,name,type.name,state,cents,seat,lot.batch)).ticket;
           await notify('booking',name+(full?' entrou na fila de espera.':cents?' aguarda pagamento simulado.':' confirmou a inscrição.')+(seat?' '+position(type,seat)+'.':''));
         }else if(action==='close'){
           requireThat(input.confirm===true,'Confirme o encerramento.');
@@ -168,7 +203,7 @@ export function privateService(store,clock){
       const p=find(r.passes,input.ticket);
       requireThat(p.state==='confirmed','A reserva ainda não foi confirmada.',409);
       const cert=input.kind==='certificate';
-      requireThat(cert||input.kind==='ticket','Documento inválido.');
+      requireThat(cert||input.kind==='ticket'||input.kind==='badge','Documento inválido.');
       requireThat(!cert||(r.details.certificate&&p.checked_at),'Certificado indisponível.',409);
       const org=await store.organization('batatacore');
       return {...r.details,...p,...documentIdentity(r.details,org,input.kind),private:true,sample:true,

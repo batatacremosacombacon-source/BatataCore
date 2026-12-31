@@ -19,7 +19,8 @@ export function studioSettings(raw,count){
   const features=raw.features??Array(12).fill('');
   requireThat(Array.isArray(features)&&features.length===12&&features.every((k,i)=>
     ['','aisle','access'].includes(k)&&(!k||!positions.includes(i))),'Deixe corredores e áreas acessíveis fora dos setores.');
-  return {positions,features,ticketOrder:option('ticketOrder',['title','name']),
+  return {positions,features,outfit:option('outfit',['auto','sky','director','show','art','tech','classic']),
+    bio:field('bio',240),ticketOrder:option('ticketOrder',['title','name']),
     ticketAlign:option('ticketAlign',['left','center','right']),certSide:option('certSide',['right','left']),
     stage:option('stage',['top','bottom']),motif:option('motif',['plain','rays','grid']),
     ticket:option('ticket',[...templates,'aurora','orbit']),certificate:option('certificate',templates),

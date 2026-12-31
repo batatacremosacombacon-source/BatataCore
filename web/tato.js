@@ -16,6 +16,8 @@ export function guidance(q,area,data={}){
   if(area==='room'){
     const closed=String(data.closed)==='true';
     if(data.private==='true'){
+      if(/convite|credencial|equipe|staff/.test(text))return hint('Crie um convite ou uma credencial e verifique o código de equipe. O QR de participante vai na Portaria.','desk44','Convites e equipe');
+      if(/ao vivo|painel|ocupacao|monitor|virada/.test(text))return hint('Confira ocupação, lotes e receita simulada por setor. Os totais são atualizados a cada cinco segundos.','live','Abrir ao vivo');
       if(/automa|regra/.test(text))return hint('Configure avisos e tarefas por edição. Cada regra é executada uma vez, sem e-mails.','rules','Ver automações');
       if(/offline|sem (rede|conexao|internet)|sincron/.test(text))return hint('Abra a portaria com internet e mantenha a aba aberta. As entradas provisórias precisam de sincronização antes do encerramento.','door','Abrir portaria');
       if(/festival|palco|atrac/.test(text)&&data.festival==='true')return hint('Escolha o dia e deslize o relógio para ver os palcos. Uma entrada por passe em cada dia.','festival','Ver programação');
@@ -57,6 +59,8 @@ export function guidance(q,area,data={}){
     return hint('A prévia muda junto com o formulário. Você pode salvar o rascunho incompleto e voltar depois. Complete os dados antes de abrir a edição privada.','preview','Conferir prévia');
   }
   if(area==='desk'){
+    if(/carteira|ingresso|cracha/.test(text))return hint('Encontre ingressos de qualquer edição por nome ou evento. Abra um ingresso confirmado para baixar o crachá.','wallet44','Abrir carteira');
+    if(/organizacao|organizador/.test(text))return hint('O perfil usa o nome e a apresentação da edição mais recente. Edite a identidade do rascunho antes de criar uma edição.','org44','Ver organizadores');
     if(/comparar|financeir|saldo/.test(text))return hint('Compare o saldo, a receita, as despesas e a ocupação das edições privadas.','compare','Comparar edições');
     if(/lembrete|prazo|central de tarefas/.test(text))return hint('Aqui ficam as tarefas em aberto de todas as edições, em ordem de prazo.','pending','Ver tarefas');
     if(/calendario|agenda|datas/.test(text))return hint('Consulte eventos e rascunhos com data no calendário. Você também pode baixar a data para seu aplicativo de agenda.','calendar','Abrir calendário');
@@ -75,7 +79,7 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+const controls={live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
   stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
@@ -100,4 +104,32 @@ export function localGuide(){
     panel:'Posso te orientar no painel exclusivo.'};
   return {area,prompts:prompts[area],intro:intros[area],answer:q=>guidance(q,area,nav?.dataset||{task:task?.textContent}),
     target:key=>Object.hasOwn(controls,key)?document.querySelector('main '+controls[key]):null};
+}
+
+const costumes={
+  sky:`<path fill="#eaf7ff" d="M-36 20Q0 46 36 20L31 33Q0 49-31 33Z"/>
+    <ellipse rx="38" ry="22" cy="-3" fill="#49cdff" fill-opacity=".2" stroke="#f1f7ff" stroke-width="4"/>
+    <path d="M-29-9q5-9 18-10m4 0h3" stroke="white"/><rect x="-11" y="29" width="22" height="11" rx="4" fill="#2670d8"/>
+    <circle class="glint44" cx="4" cy="34" r="2.5" stroke="none" fill="#7dffd0"/>`,
+  director:`<path fill="#14264e" d="M-34 21Q0 36 34 21L17 36H-17Z"/>
+    <path fill="#ff524e" d="M0 32L-13 25Q-21 24-16 42L0 35L16 42Q21 25 13 25Z"/>
+    <circle fill="#ffd040" cy="33" r="5"/><path fill="#253b73" d="M-30-28Q-18-58 18-45L30-29Z"/>
+    <path fill="#f5b340" d="M-29-30Q29-38 41-26Q18-17-29-30Z"/>`,
+  show:`<path d="M-33 23Q1 42 33 23L23 36Q0 44-23 36Z" fill="#ff4494"/>
+    <path fill="#322270" d="M-33-7H-2Q-2 14-18 12Q-30 12-33-7M33-7H2Q2 14 18 12Q30 12 33-7M-2-3H2"/>
+    <path class="glint44" stroke="#ffc052" d="M-22-3l-4 5m12-5l-6 9M23-3l-6 9M15-3l-4 5"/>
+    <path fill="#ffe347" d="M0 25l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1Z"/>`,
+  art:`<path fill="#e23754" d="M-32-25Q-52-38-15-47L-14-52L-6-54L-5-48Q32-47 30-33Z"/>
+    <path fill="#0746b0" d="M-28 25Q0 34 28 25L19 38Q-4 41-28 31L-39 43L-46 34Z"/>
+    <path stroke="#faf4ff" d="M-12 30v6M3 31v6M17 30v5"/>`,
+  tech:`<path fill="#14be98" d="M-37 18L-9 28L0 35L10 28L37 18L23 36Q0 46-23 36Z"/>
+    <path stroke="white" d="M-10 30v7m20-7v7"/>
+    <g fill="none" stroke-width="3.6"><rect x="-33" y="-9" width="28" height="21" rx="8"/>
+    <rect x="5" y="-9" width="28" height="21" rx="8"/><path d="M-5-2H5"/></g>`
+};
+export function dressed(event){
+  const choice=event.studio?.outfit;
+  const key=choice&&choice!=='auto'?choice:({orbita:'sky',mare:'director',luzes:'show',conexao:'tech',design:'art',cafe:'tech',encontro:'show',producao:'director',comunidade:'art'})[event.cover||event.media];
+  if(!Object.hasOwn(costumes,key))return tato;
+  return tato.replace(headset,`<g class="outfit44 ${key}" stroke="#071e46" stroke-width="2.7">${costumes[key]}</g>`+headset);
 }

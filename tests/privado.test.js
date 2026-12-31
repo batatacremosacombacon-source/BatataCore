@@ -269,6 +269,93 @@ test('fila de espera cria tarefa interna e o ingresso Órbita mantém o QR utili
     assert.equal(readCode(jsQR,new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+ticket);
   }
 });
+function checkDocument(input,code,pattern){
+  assert.equal(input.subarray(0,4).toString(),'%PDF');
+  if(process.env.BC_PDF_TEXT==='1'){
+    const body=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;print(PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[0].extract_text())'],{input,windowsHide:true}).toString();
+    assert.match(body,pattern);
+  }
+  if(process.env.BC_RENDER_TEST==='1'&&code){
+    const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input,windowsHide:true,maxBuffer:10000000}));
+    assert.equal(readCode(jsQR,new Uint8ClampedArray(img.data),img.width,img.height)?.data,code);
+  }
+}
+test('convite nominal, falha sem consumo, credencial revogável, QR separado e crachá de participante',async()=>{
+  const path=await create(),run=async(action,v,status)=>call(path,{action,...v,revision:(await call(path)).revision},status);
+  const name='Mila Exemplo',before=sent;
+  await run('issue',{kind:'invite',name,note:'A primeira fila espera por você.'});
+  const {id}= (await call(path)).roster[0];
+  await call(path+'/card',{id},403,'outro');
+  checkDocument(await call(path+'/card',{id}),null,/A primeira fila espera/);
+  await run('register',{name:'Troca de nome',type:'Livre',invite:id},409);
+  await run('register',{name,type:'Livre',invite:id,seat:90},400);
+  assert.equal((await call(path)).roster[0].state,'pending');
+  const {selected:ticket}=await run('register',{name,type:'Livre',invite:id});
+  await run('register',{name,type:'Livre',invite:id},409);
+  await call(path+'/card',{id},409);
+  checkDocument(await call(path+'/document',{ticket,kind:'badge'}),'BC3:PRV-'+ticket,/Mila Exemplo/);
+  await run('issue',{kind:'staff',name,role:'Produção',note:'Bastidores'});
+  const staff=(await call(path)).roster[1],code='BC3:STAFF-'+staff.id;
+  checkDocument(await call(path+'/card',{id:staff.id}),code,/Bastidores/);
+  const credential={id:staff.id};
+  await call(path+'/staff',credential,403,'outro');
+  assert.deepEqual(await call(path+'/staff',credential),{state:'active',name,role:'Produção',note:'Bastidores'});
+  assert.deepEqual(await call(path+'/staff',{id}),{state:'unknown'});
+  assert.deepEqual(await call((await create())+'/staff',credential),{state:'unknown'});
+  await run('check',{ticket:code},400);
+  await run('respond',{id:staff.id,state:'declined'},400);
+  await run('respond',{id:staff.id,state:'revoked'});
+  assert.deepEqual(await call(path+'/staff',credential),{state:'revoked'});
+  await call(path+'/card',{id:staff.id},409);
+  await run('issue',{kind:'invite',name:'Beatriz Exemplo'});
+  const declined=(await call(path)).roster[2];
+  await run('respond',{id:declined.id,state:'declined'});
+  await run('register',{name:declined.name,type:'Livre',invite:declined.id},409);
+  assert.equal(sent,before);
+});
+test('lote cumulativo, preço e desconto do servidor, perfil, carteira e painel sem dados pessoais',async()=>{
+  const model={...draft,capacity:3,studio:{host:'Órbita Teste',bio:'Um festival.',outfit:'show'},
+    ticketTypes:[{name:'Arena',capacity:3,price:1300,batches:[{after:1,price:2000},{after:2,price:2400}]}]};
+  const path=await create(model),wallet=base+'/wallet';
+  const run=async(action,v,status)=>call(path,{action,...v,revision:(await call(path)).revision},status);
+  const profile=(await call(base)).find(r=>path.endsWith(r.id));
+  assert.equal(profile.organizer,'Órbita Teste');assert.equal(profile.bio,'Um festival.');
+  await call(wallet,{},403,'outro');await call(path+'/board',null,403,'outro');
+  await call(wallet,{offset:-1},400);await call(wallet,{status:'any'},400);
+  const entry={name:'Privada Única',type:'Arena',batch:1,cents:1};
+  const a=await run('register',entry);
+  await call(path+'/document',{ticket:a.selected,kind:'badge'},409);
+  await run('cancel',{ticket:a.selected});
+  await run('register',entry,409);
+  const b=await run('register',{...entry,batch:2,coupon:'ABRE10'});
+  await run('pay',{ticket:b.selected});
+  const result=await call(wallet,{q:'Privada',status:'confirmed'});
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].batch,2);assert.equal(result.items[0].cents,1800);
+  assert.equal(result.items[0].ticket,b.selected);
+  const board=await call(path+'/board');
+  assert.equal(board.sectors[0].batch,3);assert.equal(board.sectors[0].price,2400);
+  assert.equal(board.sectors[0].gross,1800);assert.equal(board.sectors[0].confirmed,1);
+  assert.doesNotMatch(JSON.stringify(board),/Privada Única|PRV-|ticket|@/);
+  assert.deepEqual(await call('events'),[]);
+});
+test('paginação e busca privada respeitam o filtro por evento e não repetem ingressos',async()=>{
+  const path=await create({...draft,title:'Expedição reservada'});
+  for(let i=1;i<=13;i++)await call(path,{action:'register',name:'Nome '+i,type:'Livre',revision:i});
+  const page=offset=>call(base+'/wallet',{q:'expedição',offset});
+  const a=await page(0),b=await page(12);
+  assert.equal(a.more,true);assert.equal(a.items.length,12);
+  assert.equal(b.more,false);assert.equal(b.items.length,1);
+  assert.equal(new Set([...a.items,...b.items].map(p=>p.ticket)).size,13);
+  assert.equal((await call(base+'/wallet',{q:'expedição',status:'waiting'})).items.length,12);
+});
+test('a data já vencida exige confirmação do novo lote no servidor',async()=>{
+  const at=new Date(Date.now()-10000).toISOString();
+  const path=await create({...draft,ticketTypes:[{name:'Praça',price:300,capacity:2,batches:[{at,price:700}]}]});
+  const data={action:'register',name:'Rui Simulado',type:'Praça',revision:1};
+  await call(path,{...data,batch:1},409);await call(path,{...data,batch:2});
+  assert.equal((await call(path)).passes[0].cents,700);
+});
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
   const path=await create();
   const data={action:'register',name:'Paulo Exemplo',type:'Apoio',coupon:'ABRE10',cents:1,revision:1};
