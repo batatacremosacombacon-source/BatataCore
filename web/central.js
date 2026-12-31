@@ -10,7 +10,7 @@ export function central(main,access,reload,scanner,prep){
   const root=document.createElement('div');
   root.className='desk40';
   root.innerHTML=`<aside class="side40" aria-label="Ferramentas do organizador">
-    <p class="eyebrow">Meu espaço · 4.4</p>
+    <p class="eyebrow">Meu espaço · 4.5</p>
     <button class="toggle40" aria-controls="tools40" aria-expanded="false">Ferramentas ${icon('menu')}</button>
     <div id="tools40"><div id="primary40"></div><div id="business40"><p>Comercial</p></div>
     <div id="extra40"><button data-look42>Aparência</button><button data-install>Instalar aplicativo ${icon('down')}</button></div></div>
@@ -64,6 +64,8 @@ export function central(main,access,reload,scanner,prep){
        <h3>${esc(r.title)}</h3><p>${date(r.starts_at)} · ${hour(r.starts_at)} · ${esc(r.venue)}</p>
        <p>${r.confirmed} de ${r.capacity} confirmados · ${r.present} presenças</p></div>
        <div><button class="textBtn" data-room="${r.id}">Abrir edição ${icon('arrow')}</button>
+       <button class="textBtn" data-room="${r.id}" data-tab="rehearsal">Ensaio geral</button>
+       <button class="textBtn" data-room="${r.id}" data-tab="business">Estudo comercial</button>
        <button class="textBtn" data-room="${r.id}" data-tab="balance">Ver resultado</button></div></article>`).join('')||
        `<p>Para testar a primeira reserva, abra a operação privada e escolha Criar oficina de exemplo.</p>`}`;
     for(const b of summary.querySelectorAll('[data-room]'))b.onclick=()=>open(b.dataset.room,b,b.dataset.tab);

@@ -1,3 +1,4 @@
+import {photoReader} from './leitor45.js';
 import {esc,icon,hour,date,label,onSubmit,submit,normalize} from './ui.js';
 import {dayCount,dayDate,hasEntered,prepareEntry,pendingQueue} from './acesso43.js';
 import {position} from './lugares.js';
@@ -34,12 +35,14 @@ export function liveGate(host,initial,ops,callbacks){
     <details id="pendingItems43" hidden><summary>Conferir fila local</summary><ul></ul></details>
     <p class="feedback" id="network43" role="alert"></p>
     <div id="reader43"><button class="textBtn" id="scan39">Ler QR com a câmera ${icon('qr')}</button>
-    <video id="camera39" muted playsinline hidden></video>
+    <div id="photo45"></div><video id="camera39" muted playsinline hidden></video>
     <form id="gate39">${label('Código de entrada','ticket','autocomplete="off" maxlength="70"')}
     <p id="holder43"></p>${submit('Confirmar entrada')}</form></div>
     <div id="receipt43" role="status"></div><button class="textBtn" data-tab="tickets">Ver ingressos ${icon('arrow')}</button></div>
     <div class="box"><h2>Lista de participantes</h2><p>Selecione uma reserva para conferir o código.</p>
-    <label class="filter38">Buscar por nome<input type="search" id="search39"></label>
+    <label class="filter38">Buscar por nome ou setor<input type="search" id="search39"></label>
+    <label>Filtrar entradas<select id="state45"><option value="">Todas</option><option value="open">Confirmados a receber</option>
+    <option value="inside">Já entraram</option><option value="queue">Provisórias neste aparelho</option></select></label>
     <div class="list39"></div>
     <details id="close43"><summary>Encerrar evento</summary><p>Sincronize todos os aparelhos primeiro. Isso encerra todos os dias e libera a avaliação na carteira.</p>
     <button class="textBtn" id="finish39">Confirmar encerramento</button></details></div></div>`;
@@ -78,7 +81,13 @@ export function liveGate(host,initial,ops,callbacks){
     const byRef=new Map(room.passes.map(p=>[p.ref,p.name]));
     find('#pendingItems43 ul').innerHTML=queue.items.map(q=>`<li>${esc(byRef.get(q.ref)||'Reserva indisponível')} · Dia ${q.day}</li>`).join('');
     const term=normalize(search.value);
-    const matches=room.passes.filter(p=>normalize(p.name).includes(term));
+    const filter=find('#state45').value;
+    const matches=room.passes.filter(p=>{
+      const type=room.details.ticket_types.find(t=>t.name===p.ticket_type);
+      return normalize([p.name,p.ticket_type,type?.sector,type?.gate].join(' ')).includes(term)&&
+        (!filter||(filter==='open'&&p.state==='confirmed'&&!hasEntered(p,day)&&!local(p))||
+          (filter==='inside'&&hasEntered(p,day))||(filter==='queue'&&local(p)));
+    });
     find('.list39').innerHTML=matches.map(p=>`<button data-pick="${p.ticket}" aria-pressed="${selected===p.ticket}">
       <span>${esc(p.name)}<small>${esc(position(room.details.ticket_types.find(t=>t.name===p.ticket_type),p.seat))}</small></span>
       <small>${state(p)}</small></button>`).join('')||'<p>Nenhuma reserva nesta seleção.</p>';
@@ -132,24 +141,36 @@ export function liveGate(host,initial,ops,callbacks){
   }
   mode.onclick=()=>{paused=!paused;controls();if(!paused)update(true);};
   sync.onclick=()=>{paused=false;update(true);};
-  search.oninput=draw;
+  search.oninput=draw;find('#state45').onchange=draw;
   find('#day43').onchange=e=>{day=Number(e.target.value);callbacks.setDay(day);pick('');draw();};
   find('.list39').onclick=e=>{
     const b=e.target.closest('[data-pick]');if(!b)return;
     pick(b.dataset.pick);draw();input.focus();
   };
   input.oninput=()=>{selected='';find('#holder43').textContent='';};
+  function receive(value){
+    ops.scanner.stop();
+    if(!active())return;
+    video.hidden=true;scan.textContent='Ler QR com a câmera';input.value='';input.oninput();
+    if(/^BC3:STAFF-/i.test(value)){output.textContent='Use Convites e equipe para conferir a credencial.';return;}
+    const match=room.passes.find(p=>'BC3:PRV-'+p.ticket===value);
+    if(!match){output.textContent='Este QR não pertence à edição.';return;}
+    pick(match.ticket);draw();
+    if(match.state!=='confirmed'||hasEntered(match,day)||local(match)){
+      input.value='';output.textContent='Entrada indisponível · '+state(match);return;
+    }
+    form.querySelector('button').focus();output.textContent='Código lido. Confira o nome e confirme a entrada.';
+  }
+  function resetReading(){
+    ops.scanner.stop();video.hidden=true;scan.textContent='Ler QR com a câmera';
+    pick('');draw();output.textContent='';
+  }
+  photoReader(find('#photo45'),ops.scanner,'PRV',receive,resetReading);
   scan.onclick=async()=>{
     if(!video.hidden){ops.scanner.stop();video.hidden=true;scan.textContent='Ler QR com a câmera';return;}
-    scan.disabled=true;
+    resetReading();scan.disabled=true;
     try{
-      await ops.scanner.start(video,value=>{
-        ops.scanner.stop();
-        if(!active())return;
-        video.hidden=true;scan.textContent='Ler QR com a câmera';
-        input.value=value;input.oninput();form.querySelector('button').focus();
-        output.textContent='Código lido. Confirme a entrada.';
-      });
+      await ops.scanner.start(video,receive);
       scan.textContent='Parar câmera';
     }catch{ops.scanner.stop();video.hidden=true;output.textContent='Câmera indisponível. Digite o código ou use a lista.';}
     finally{scan.disabled=false;}

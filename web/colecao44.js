@@ -89,6 +89,7 @@ export function collections(root,access,open){
           <div><p class="eyebrow">${states[p.state]}${p.checked_at?' · Presente':''}${p.closed?' · Edição encerrada':''}</p>
           <h3>${esc(p.title)}</h3><b>${esc(p.name)}</b>
           <p>${date(p.starts_at)} · ${hour(p.starts_at)} · ${esc(p.city)}</p>
+          ${p.festival==='sol43'&&p.state==='confirmed'?`<p>3 dias · ${p.itinerary.length} ${p.itinerary.length===1?'atração':'atrações'} no roteiro</p>`:''}
           <p>${esc(p.ticket_type)} · Lote ${p.batch} · ${p.cents?money(p.cents):'Grátis'}</p>
           <button class="textBtn" data-pass="${i}">Abrir ingresso ${icon('arrow')}</button></div></article>`).join('');
         for(const b of passes.querySelectorAll('button'))b.onclick=()=>{

@@ -1,4 +1,4 @@
-import test,{after} from 'node:test';
+import test,{after,beforeEach,afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
@@ -23,9 +23,12 @@ await db.exec('SET ROLE batata_api');
 const store=postgres(db),service=events({store}),origin='https://local.test';
 let sent=0;
 const auth={resolve:async key=>({email:key+'@example.org',org:'batatacore',role:'admin'})};
-const app=await createApi({ownerCheck:store.owner,account:{request:async()=>{sent++;return {pending:true};}},
-  mail:{status:async()=>true},service,origin,auth,assets:false});
-after(async()=>{await app.close();await db.close();});
+// Um servidor por cenário mantém os contadores de requisições independentes.
+let app;
+beforeEach(async()=>{app=await createApi({ownerCheck:store.owner,account:{request:async()=>{sent++;return {pending:true};}},
+  mail:{status:async()=>true},service,origin,auth,assets:false});});
+afterEach(async()=>{await app.close();});
+after(async()=>{await db.close();});
 async function call(path,body,status=200,key='privado'){
   const r=await app.inject({url:'/api/v1/'+path,method:body?'POST':'GET',payload:body,headers:{origin,authorization:'Bearer '+key}});
   assert.equal(r.statusCode,status,path+' '+(r.statusCode===200?'':r.body.slice(0,180)));
@@ -355,6 +358,80 @@ test('a data já vencida exige confirmação do novo lote no servidor',async()=>
   const data={action:'register',name:'Rui Simulado',type:'Praça',revision:1};
   await call(path,{...data,batch:1},409);await call(path,{...data,batch:2});
   assert.equal((await call(path)).passes[0].cents,700);
+});
+test('4.5 • roteiro por ingresso, horários, conflitos, revisão e movimento por dia',async()=>{
+  const path=await create(festival());
+  const {selected:ticket}=await call(path,{action:'register',type:'Pista',name:'Pessoa Agenda',revision:1});
+  const data={action:'itinerary',ticket,revision:2,picks:['2-1','0-0','0-3']};
+  await call(path,data,403,'outro');
+  for(const picks of [['0-0','0-1'],['0-2','0-2'],['x'],null])await call(path,{...data,picks},400);
+  await call(path,data);
+  await call(path,data,409);
+  const second=await call(path,{action:'register',type:'Pista',name:'Outra Agenda',revision:3});
+  const wallet=await call(base+'/wallet',{q:'Agenda',status:'confirmed'});
+  assert.deepEqual(wallet.items.find(i=>i.ticket===ticket).itinerary,['0-0','0-3','2-1']);
+  assert.deepEqual(wallet.items.find(i=>i.ticket===second.selected).itinerary,[]);
+  const items=[1,2,2,3].map(day=>({day,ticket}));
+  assert.deepEqual((await call(path+'/gate',{items})).results,['accepted','accepted','duplicate','accepted']);
+  const board=await call(path+'/board');
+  assert.deepEqual(board.flow,Array.from({length:3},()=>[0,0,0,1]));
+  assert.deepEqual(board.sectors[0].days,[1,1,1]);
+  assert.equal(board.sectors[0].present,1);
+  assert.doesNotMatch(JSON.stringify(board),/Agenda|PRV-|@|ticket/);
+  await call(path,{...data,revision:5,picks:[]});
+  assert.deepEqual((await call(path)).passes[0].itinerary,[]);
+});
+test('4.5 • proposta privada por revisão, sem dados de participantes, cobranças ou publicação',async()=>{
+  const before=sent,path=await create(),quote=path+'/quote';
+  const settings={plan:'serie',editions:6,target:87,sponsor:50000,partner:'Coletivo das Nuvens'};
+  const input={action:'proposal',settings,revision:1};
+  await call(quote,{revision:1},400);await call(path,input,403,'outro');
+  for(const v of [{editions:0},{target:101},{sponsor:-1},{target:1.5},{plan:'encontro'},{plan:'inexistente'},{partner:undefined}]){
+    await call(path,{...input,settings:{...settings,...v}},400);
+  }
+  await call(path,input);
+  assert.deepEqual((await call(path)).proposal,settings);
+  await call(path,{action:'register',type:'Livre',name:'Nome Sigiloso',revision:2});
+  await call(quote,{revision:2},409);await call(quote,{revision:3},403,'outro');
+  const file=await call(quote,{revision:3});
+  checkDocument(file,null,/Coletivo das Nuvens/);
+  if(process.env.BC_PDF_TEXT==='1'){
+    const text=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;print(PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[0].extract_text())'],{input:file,windowsHide:true}).toString();
+    assert.doesNotMatch(text,/Sigiloso|PRV-|STAFF-|@/);assert.match(text,/SEM VALIDADE COMERCIAL/);assert.match(text,/234/);
+  }
+  assert.equal(sent,before);
+  assert.deepEqual(await call('events'),[]);
+});
+test('4.5 • folhas A4 com múltiplas páginas e QR distinto para cada pessoa',async()=>{
+  const path=await create({...draft,capacity:6,ticketTypes:[{name:'Livre',capacity:6}]});
+  const url=path+'/badges';
+  for(let i=1;i<=5;i++)await call(path,{revision:i,action:'register',type:'Livre',name:'Passe '+i});
+  await call(path,{revision:6,action:'issue',name:'Equipe de Teste',role:'Recepção',kind:'staff'});
+  const room=await call(path),refs=room.passes.map(p=>p.ref);
+  const req={revision:room.revision,kind:'badge',refs};
+  await call(url,req,403,'outro');
+  await call(url,{...req,refs:[]},400);
+  await call(url,{...req,refs:[refs[0],refs[0]]},400);
+  await call(url,{...req,refs:Array.from({length:25},(_,i)=>String(i))},400);
+  await call(url,{...req,refs:['0']},409);
+  const file=await call(url,req);
+  checkDocument(file,null,/Passe 4/);
+  const staff=await call(url,{...req,kind:'staff',refs:[room.roster[0].id]});
+  checkDocument(staff,null,/Recepção/);
+  if(process.env.BC_RENDER_TEST==='1'){
+    function sheetCode(input,index){
+      const page=1+Math.floor(index/4);
+      const bytes=execFileSync('pdftoppm',['-singlefile','-f',String(page),'-l',String(page),'-png','-r','144','-'],{input,windowsHide:true,maxBuffer:10000000});
+      const img=PNG.sync.read(bytes),part=new PNG({width:510,height:766});
+      PNG.bitblt(img,part,index%2?616:64,index%4<2?56:864,510,766,0,0);
+      return readCode(jsQR,new Uint8ClampedArray(part.data),510,766)?.data;
+    }
+    room.passes.forEach((p,i)=>assert.equal(sheetCode(file,i),'BC3:PRV-'+p.ticket));
+    assert.equal(sheetCode(staff,0),'BC3:STAFF-'+room.roster[0].id);
+  }
+  await call(path,{action:'respond',state:'revoked',revision:room.revision,id:room.roster[0].id});
+  await call(url,req,409);
+  await call(url,{...req,revision:req.revision+1,kind:'staff',refs:[room.roster[0].id]},409);
 });
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
   const path=await create();

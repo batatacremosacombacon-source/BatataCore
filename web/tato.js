@@ -16,6 +16,9 @@ export function guidance(q,area,data={}){
   if(area==='room'){
     const closed=String(data.closed)==='true';
     if(data.private==='true'){
+      if(/ensaio geral|diagnostico|testar (meu )?qr|ensaio da portaria/.test(text))return hint('Confira a preparação, leia o QR de um passe sem dar entrada e acompanhe o que já foi feito.','rehearsal','Ensaio geral');
+      if(/comercial|patrocin|equilibrio|proposta|plano de venda/.test(text))return hint('Simule um plano por edição, acrescente apoio e compare a receita com as despesas. Salve o estudo para baixar a proposta.','business','Estudo comercial');
+      if(/roteiro|agenda do ingresso|minhas atracoes/.test(text))return hint('Abra um passe confirmado para baixar as datas. No festival, escolha as atrações e salve no passe.','tickets','Abrir ingressos');
       if(/convite|credencial|equipe|staff/.test(text))return hint('Crie um convite ou uma credencial e verifique o código de equipe. O QR de participante vai na Portaria.','desk44','Convites e equipe');
       if(/ao vivo|painel|ocupacao|monitor|virada/.test(text))return hint('Confira ocupação, lotes e receita simulada por setor. Os totais são atualizados a cada cinco segundos.','live','Abrir ao vivo');
       if(/automa|regra/.test(text))return hint('Configure avisos e tarefas por edição. Cada regra é executada uma vez, sem e-mails.','rules','Ver automações');
@@ -79,7 +82,7 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+const controls={rehearsal:'[data-view="rehearsal"]',business:'[data-view="business"]',live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
   stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
@@ -93,7 +96,7 @@ export function localGuide(){
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
     prep:['Próximo passo'],wizard:['Como funciona?'],
-    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas','Simular público','Tarefas','Conquistas','Relatório','Automações','Portaria offline',...(nav.dataset.festival==='true'?['Festival']:[])]:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
+    room:['Próximo passo',...(nav?.dataset.private==='true'?['Ensaio geral','Proposta comercial','Simular despesas','Simular público','Tarefas','Conquistas','Relatório','Automações','Portaria offline',...(nav.dataset.festival==='true'?['Festival']:[])]:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
     editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
     desk:['Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']

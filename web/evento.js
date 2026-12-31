@@ -26,13 +26,17 @@ function fold(s){
   }
   return str+line;
 }
-export function calendar(e){
-  const start=Date.parse(e.starts_at);
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BatataCore//Agenda//PT-BR','BEGIN:VEVENT',
-    'UID:'+(e.event_id||e.id)+'@batatacore','DTSTAMP:'+stamp(Date.now()),
+export function calendar(e){return calendarSeries([e]);}
+export function calendarSeries(events){
+  const now=stamp(Date.now());
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BatataCore//Agenda//PT-BR',...events.flatMap(e=>{
+    const start=Date.parse(e.starts_at);
+    return ['BEGIN:VEVENT',
+    'UID:'+(e.event_id||e.id)+'@batatacore','DTSTAMP:'+now,
     'DTSTART:'+stamp(start),'DTEND:'+stamp(start+Number(e.duration)*60000),
     'SUMMARY:'+field(e.title),'LOCATION:'+field(e.venue+', '+e.city),
-    'DESCRIPTION:'+field('Organização • '+e.organizer),'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
+    'DESCRIPTION:'+field('Organização • '+e.organizer),'END:VEVENT'];
+  }),'END:VCALENDAR',''].map(fold).join('\r\n');
 }
 export function download(file,content,mime){
   const link=document.createElement('a');

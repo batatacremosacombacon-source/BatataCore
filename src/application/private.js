@@ -1,3 +1,5 @@
+import {proposalData,itineraryData} from '../domain/ensaio45.js';
+import {businessCase} from '../../web/negocio45.js';
 import {editRoster,rosterItem,boardSnapshot} from './desk44.js';
 import {currentLot} from '../../web/lotes44.js';
 import {automate,configure} from './automation.js';
@@ -55,6 +57,28 @@ export function privateService(store,clock){
       if(row.state!=='active')return {state:'revoked'};
       return {state:'active',name:row.name,role:row.role,note:row.note};
     },
+    async privateQuote(email,id,input){
+      const room=await snapshot(email,id);
+      requireThat(room.revision===input.revision,outdated,409);
+      const settings=proposalData(room.proposal);
+      return {settings,report:businessCase(room,settings,+clock()),title:room.details.title,starts:room.details.starts_at};
+    },
+    async privateBadges(email,id,input){
+      const room=await snapshot(email,id);
+      requireThat(room.revision===input.revision&&!room.closed,outdated,409);
+      const {kind,refs}=input;
+      requireThat(['staff','badge'].includes(kind)&&Array.isArray(refs)&&refs.length>0&&refs.length<=24&&new Set(refs).size===refs.length,'Selecione de 1 a 24 documentos diferentes.');
+      return refs.map(ref=>{
+        if(kind==='staff'){
+          const staff=rosterItem(room,ref);
+          requireThat(staff.kind==='staff'&&staff.state==='active','Credencial indisponível.',409);
+          return {...staff,event:room.details};
+        }
+        const p=room.passes.find(p=>p.ref===ref);
+        requireThat(p&&p.state==='confirmed','Selecione ingressos confirmados da edição.',409);
+        return {kind,name:p.name,role:p.ticket_type,note:room.details.studio?.host||'BatataCore',code:'PRV-'+p.ticket,event:room.details};
+      });
+    },
     privateCard:(email,id,input)=>store.atomic(async tx=>{
       const row=valid(await tx.privateRoom(email,uuid(id),false,true));
       const card=rosterItem(row,input.id);
@@ -102,10 +126,12 @@ export function privateService(store,clock){
       const row=valid(await tx.privateRoom(email,uuid(id),true)),d=row.details;
       requireThat(row.revision===input.revision,outdated,409);
       const action=input.action;
-      requireThat(!row.closed||['message','seen','rate','budget','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
+      requireThat(!row.closed||['message','seen','rate','budget','proposal','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(['issue','respond'].includes(action)){
+      if(action==='proposal'){
+        await tx.saveProposal(id,proposalData(input.settings));
+      }else if(['issue','respond'].includes(action)){
         await editRoster(tx,row,input);
       }else if(action==='automations'){
         await tx.saveAutomation(id,configure(row.automations,input));
@@ -172,7 +198,9 @@ export function privateService(store,clock){
         }else{
           const pass=find(passes,input.ticket);
           selected=pass.ticket;
-          if(action==='pay'){
+          if(action==='itinerary'){
+            await tx.saveItinerary(id,pass.ticket,itineraryData(d,pass,input.picks));
+          }else if(action==='pay'){
             requireThat(pass.state==='pending'&&pass.cents>0,'Não há pagamento pendente.',409);
             await tx.statePrivate(id,selected,'confirmed');
             await notify('booking','Pagamento simulado de '+pass.name+' confirmado. Ingresso disponível.');

@@ -30,7 +30,11 @@ export async function editRoster(tx,row,input){
 
 export async function boardSnapshot(tx,row,email,now){
   const totals=await tx.board(email,row.id);
-  return {at:now.toISOString(),revision:row.revision,closed:row.closed,
+  const flow=Array.from({length:3},()=>[0,0,0,0]);
+  for(const record of await tx.flow45(row.id,now)){
+    if(flow[record.day-1]&&record.slot>=0&&record.slot<4)flow[record.day-1][3-record.slot]=record.total;
+  }
+  return {flow,at:now.toISOString(),revision:row.revision,closed:row.closed,
     sectors:row.details.ticket_types.map(t=>{
       const r=totals.find(a=>a.ticket_type===t.name);
       const {batch,price,next}=batchPrice(t,r?.issued||0,r?.highest||1,+now);

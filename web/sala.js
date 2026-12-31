@@ -1,4 +1,6 @@
 import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
+import {rehearsalView,walletExtras,bindWallet} from './ensaio45.js';
+import {commercialView} from './comercial45.js';
 import {controlBoard,deskView} from './desk44.js';
 import {currentLot} from './lotes44.js';
 import {tato,dressed} from './tato.js';
@@ -49,7 +51,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.4</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.5</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -92,6 +94,8 @@ export function visit(main,access,id,back,scanner,b,initial='event',initialTicke
     const room=await get();
     if(!node.isConnected)return;
     stage(main,room,{back,scanner,get,initial,initialTicket,
+      quote:revision=>api(url+'/quote',{revision},access,true),
+      badges:body=>api(url+'/badges',body,access,true),
       board:()=>api(url+'/board',null,access),
       staff:id=>api(url+'/staff',{id},access),
       card:id=>api(url+'/card',{id},access,true),
@@ -106,8 +110,8 @@ export function visit(main,access,id,back,scanner,b,initial='event',initialTicke
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
-  const labels=demo?areas:{...areas,desk:'Convites e equipe',live:'Ao vivo',balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
-  const tour={day:1,minute:0,picks:[]};
+  const labels=demo?areas:{rehearsal:'Ensaio geral',...areas,desk:'Convites e equipe',live:'Ao vivo',business:'Comercial',balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
+  const tour={day:1,minute:0,picks:[]},verified=new Set();
   let invitation=null,tab='event',selected=ops.initialTicket||'',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
@@ -154,7 +158,25 @@ function stage(main,room,ops){
     message('');find('#error').textContent='';
     const unread=room.news.filter(n=>!n.seen).length;
     const nav=find('#nav39');
-    nav.innerHTML=buttons({...labels,news:'Avisos'+(unread?' ('+unread+')':'')},tab,'view');
+    const titles={...labels,news:'Avisos'+(unread?' ('+unread+')':'')};
+    nav.innerHTML=buttons(titles,tab,'view');
+    if(!demo){
+      const primary=['rehearsal','event','tickets','door','live','business'];
+      for(const b of nav.querySelectorAll('[data-view]'))if(!primary.includes(b.dataset.view))b.classList.add('secondary45');
+      const options=Object.entries(titles).map(([key,name])=>`<option value="${key}" ${key===tab?'selected':''}>${esc(name)}</option>`).join('');
+      nav.insertAdjacentHTML('beforeend',`<label class="switch45"><span>Área da edição</span><select>${options}</select></label>
+        <button class="more45" aria-expanded="false">Mais ferramentas ${icon('down')}</button>`);
+      const menu=nav.querySelector('select'),more=nav.querySelector('.more45');
+      for(const b of nav.querySelectorAll('.secondary45'))nav.append(b);
+      menu.onchange=()=>render(menu.value);
+      nav.classList.toggle('open45',!primary.includes(tab));
+      const reflect=()=>{
+        const expanded=nav.classList.contains('open45');
+        more.setAttribute('aria-expanded',String(expanded));
+        more.innerHTML=(expanded?'Recolher menu':'Mais ferramentas')+' '+icon('down');
+      };
+      more.onclick=()=>{nav.classList.toggle('open45');reflect();};reflect();
+    }
     for(const b of list('[data-view]'))b.onclick=()=>render(b.dataset.view);
     if(!selectedPass())selected=room.passes.at(-1)?.ticket||'';
     const stats=sums(room.passes,d.capacity);
@@ -194,11 +216,15 @@ function stage(main,room,ops){
           const stats=sums(room.passes,d.capacity);
           Object.assign(nav.dataset,{present:stats.present,confirmed:stats.confirmed,pending:stats.pending,waiting:stats.waiting,
             free:d.capacity-stats.confirmed-stats.pending,closed:room.closed});
-          find('[data-view="news"]').textContent='Avisos ('+room.news.filter(n=>!n.seen).length+')';
+          const title='Avisos ('+room.news.filter(n=>!n.seen).length+')';
+          find('[data-view="news"]').textContent=title;
+          find('.switch45 option[value="news"]').textContent=title;
         },
         close:()=>change({action:'close',confirm:true},'stats','Evento encerrado. A pesquisa está disponível em Ingressos.')});
     }
-    if(!demo&&tab==='festival')festivalView(host,room,tour);
+    if(!demo&&tab==='rehearsal')rehearsalView(host,room,ops,selected,verified,key=>{selected=key;});
+    if(!demo&&tab==='business')commercialView(host,room,ops,settings=>change({action:'proposal',settings},'business','Cenário salvo. A proposta simulada está disponível.'));
+    if(!demo&&tab==='festival')festivalView(host,room,tour,selectedPass(),picks=>change({action:'itinerary',ticket:selected,picks},'tickets','Roteiro salvo no ingresso.'));
     if(!demo&&tab==='desk')deskView(host,room,ops,v=>change(v,'desk','Lista atualizada.'),item=>{invitation=item;render('event');});
     if(!demo&&tab==='live')controlBoard(host,room,ops.board);
     if(!demo&&tab==='rules')workflows(host,room,v=>change(v,'rules','Automações atualizadas.'));
@@ -246,7 +272,7 @@ function stage(main,room,ops){
       };
     }
     for(const b of list('[data-daypass]'))b.onclick=()=>{tour.day=+b.dataset.daypass;render('festival');};
-    for(const b of list('[data-tab]'))b.onclick=()=>render(b.dataset.tab);
+    for(const b of list('button[data-tab]'))b.onclick=()=>render(b.dataset.tab);
     if(focus){host.focus({preventScroll:true});nav.scrollIntoView({block:'start',behavior:'instant'});}
   }
   function eventView(){
@@ -347,6 +373,7 @@ function stage(main,room,ops){
       <aside class="box"><h2>Carteira da edição</h2>
         <label class="filter38">Ver outra reserva<select id="pick39">${room.passes.map(t=>`<option value="${t.ticket}" ${t===p?'selected':''}>${esc(t.name)} · ${states[t.state]}</option>`).join('')}</select></label>
         <button class="textBtn" data-tab="event">Voltar ao evento ${icon('arrow')}</button>
+        ${!demo&&confirmed?walletExtras(room,p):''}
         <h3>Recados para ${esc(p.name)}</h3>${updates.map(n=>`<p>${esc(n.body)}</p>`).join('')||'<p>Nenhum comunicado para esta reserva.</p>'}
         <div class="buddy39 smile39">${puppet}</div>
       </aside></div>`;
@@ -363,6 +390,7 @@ function stage(main,room,ops){
         host.append(modal);modal.onclose=()=>modal.remove();modal.showModal();
       };
     }).catch(err=>{if(sequence===serial)message(err.message,true);});
+    if(confirmed&&!demo)bindWallet(host,room,p);
     find('#pick39').onchange=e=>{selected=e.target.value;render('tickets');find('#pick39').focus({preventScroll:true});};
     if(find('#pay39'))find('#pay39').onclick=()=>change({action:'pay',ticket:p.ticket},'tickets','Pagamento simulado. Ingresso liberado.');
     if(find('#cancel39'))find('#cancel39').onclick=()=>change({action:'cancel',ticket:p.ticket},'tickets','Cancelamento registrado.');

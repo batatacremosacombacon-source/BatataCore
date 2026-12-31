@@ -1,4 +1,8 @@
-# BatataCore 4.4
+# BatataCore 4.5
+
+O [guia de operação 4.5](docs/operacao-45.md) reúne o ensaio com o Tato, a agenda por ingresso e os estudos comerciais privados. Aplique a migração `batatacore_45` após a 4.4 antes de atualizar o servidor. Preserve a lista de acesso e mantenha `BC_EVENT_RELEASE` ausente.
+
+## Base da versão 4.4
 
 Consulte o [guia da versão 4.4](docs/operacao-44.md) para testar a carteira, os convites, os crachás, a equipe, a virada de lote, os perfis, os figurinos do Tato e o acompanhamento ao vivo. Aplique a migração batatacore_44 após a 4.3 e antes de atualizar a API. Mantenha o modo exclusivo e preserve a ausência de BC_EVENT_RELEASE.
 
