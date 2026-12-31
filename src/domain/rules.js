@@ -42,13 +42,29 @@ function ticketTypes(items,capacity){
   if(items===undefined)return options({capacity});
   requireThat(Array.isArray(items) && items.length>=1 && items.length<=6,'Crie de uma a seis modalidades.');
   const names=new Set();
+  const sectors=new Set();
   const types=items.map(item=>{
     const name=text(item?.name,'Modalidade',1,32).normalize('NFC').replace(/\s+/g,' ');
     const key=name.toLocaleLowerCase('pt-BR');
     requireThat(!names.has(key),'Dê um nome diferente a cada modalidade.');
     names.add(key);
     const detail=item.detail?text(item.detail,'Detalhes da modalidade',0,120):'';
-    return {name,capacity:number(item.capacity),detail,...lot(item)};
+    const design={};
+    if(item.accent){
+      requireThat(['solar','oceano','bosque','uva','cereja','noite'].includes(item.accent),'Cor da categoria inválida.');
+      design.accent=item.accent;
+    }
+    if(item.gate)design.gate=text(item.gate,'Entrada',1,48);
+    if(item.sector)design.sector=text(item.sector,'Setor',1,32);
+    if(item.columns!==undefined&&item.columns!==0){
+      design.columns=number(item.columns,12);
+      requireThat(design.columns>=2,'Use de 2 a 12 lugares por fileira.');
+      design.sector=design.sector||name;
+      const sector=design.sector.normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+      requireThat(!sectors.has(sector),'Cada categoria numerada precisa de um setor exclusivo.');
+      sectors.add(sector);
+    }
+    return {name,capacity:number(item.capacity),detail,...design,...lot(item)};
   });
   requireThat(types.reduce((sum,t)=>sum+t.capacity,0)===capacity,'A soma das modalidades deve ser igual ao total de vagas.');
   return types;

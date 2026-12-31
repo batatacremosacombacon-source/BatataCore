@@ -34,8 +34,8 @@ const draft={title:'Festival de teste',category:'Oficina',duration:90,capacity:2
   page:{style:'poster',host:'Equipe',program:'14h | Conversa',questions:'O que levar? | Lápis.'},
   startsAt:new Date(Date.now()+86400000).toISOString(),coupons:[{code:'ABRE10',percent:10}],
   ticketTypes:[{name:'Livre',capacity:1},{name:'Apoio',capacity:1,price:5000}]};
-async function create(){
-  const {id,revision}=await call('admin/drafts',draft);
+async function create(input=draft){
+  const {id,revision}=await call('admin/drafts',input);
   const params={draft:id,revision};
   const room=await call(base,params);
   assert.equal((await call(base,params)).id,room.id);
@@ -98,6 +98,36 @@ test('sala isolada com fila, promoção automática, códigos, entrada única e 
   await next('register',{name:'Pessoa C',type:'Livre'},409);
   assert.equal((await call(path)).passes[1].score,5);
 });
+test('mapa privado resolve disputa de cadeira, promove a fila e imprime lugar e acesso',async()=>{
+  const type={name:'Palco',capacity:2,columns:2,sector:'Plateia',gate:'Portão B',accent:'uva'};
+  const input={...draft,ticketTypes:[type],coupons:[]};
+  await call('admin/drafts',{...input,ticketTypes:[{...type,columns:13}]},400);
+  await call('admin/drafts',{...input,capacity:4,ticketTypes:[type,{...type,name:'Outro',sector:'PLATEIA'}]},400);
+  const path=await create(input);
+  const data={action:'register',type:'Palco',revision:1,seat:2};
+  await call(path,{...data,name:'Fora',seat:3},400);
+  const race=await Promise.all(['Ana','Bia'].map(name=>app.inject({method:'POST',url:'/api/v1/'+path,
+    headers:{origin,authorization:'Bearer privado'},payload:{...data,name}})));
+  assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409]);
+  const ticket=race.find(r=>r.statusCode===200).json().selected;
+  await call(path,{...data,name:'Sol',revision:2},409);
+  await call(path,{...data,name:'Sol',revision:2,seat:1});
+  const next=await call(path,{...data,name:'Lia',revision:3,seat:null});
+  const summary=(await call(base)).find(r=>path.endsWith(r.id));
+  assert.deepEqual([summary.confirmed,summary.waiting,summary.present],[2,1,0]);
+  await call(path,{action:'cancel',ticket,revision:4});
+  const updated=await call(path);
+  assert.deepEqual(updated.passes.map(r=>[r.state,r.seat]),[['cancelled',2],['confirmed',1],['confirmed',2]]);
+  const pdf=await call(path+'/document',{kind:'ticket',ticket:next.selected});
+  if(process.env.BC_RENDER_TEST==='1'){
+    if(process.env.BC_PDF_TEXT==='1'){
+      const text=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;print(PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[0].extract_text())'],{input:pdf,windowsHide:true}).toString();
+      assert.match(text,/Plateia.*A02/);assert.match(text,/Portão B/);
+    }
+    const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input:pdf,windowsHide:true,maxBuffer:10000000}));
+    assert.equal(jsQR(new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+next.selected);
+  }
+});
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
   const path=await create();
   const data={action:'register',name:'Paulo Exemplo',type:'Apoio',coupon:'ABRE10',cents:1,revision:1};
@@ -122,7 +152,7 @@ test('a demonstração pública reinicia sem dados do visitante e os gráficos r
   const {demo39}=await import('../web/cenario.js');
   const {sums}=await import('../web/graficos.js');
   const demo=demo39();
-  const {selected:ticket}=demo.act({action:'register',type:'Oficina + kit',name:'Bia Exemplo',coupon:'ARTE10'});
+  const {selected:ticket}=demo.act({action:'register',type:'Oficina + kit',name:'Bia Exemplo',seat:4,coupon:'ARTE10'});
   assert.equal(sums(demo.data.passes,12).total,13500);
   demo.act({action:'pay',ticket});demo.act({action:'check',ticket});
   const stats=sums(demo.data.passes,12);

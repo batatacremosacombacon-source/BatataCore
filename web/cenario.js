@@ -5,7 +5,8 @@ export function example39(){
   return {title:'Oficina de colagem',category:'Arte e cultura',description:'Transforme papéis, revistas e fotografias em uma composição original. A equipe oferece todos os materiais e acompanha cada etapa.',
     city:'Belo Horizonte, MG',venue:'Ateliê Horizonte',cover:'design',theme:'uva',duration:90,capacity:12,
     certificate:true,startsAt:start.toISOString(),coupons:[{code:'ARTE10',percent:10}],
-    ticketTypes:[{name:'Oficina',capacity:8},{name:'Oficina + kit',capacity:4,price:4500}],
+    ticketTypes:[{name:'Oficina',capacity:8,sector:'Plateia',columns:4,accent:'uva',gate:'Entrada A'},
+      {name:'Oficina + kit',capacity:4,price:4500,sector:'Balcão',columns:4,accent:'bosque',gate:'Entrada B'}],
     page:{style:'poster',host:'Lia e o coletivo Papel Vivo',subtitle:'Recortes que contam histórias',
       program:'Início | Boas-vindas e escolha de materiais\nApós 15 min | Montagem do painel\nApós 75 min | Galeria da turma',
       access:'Entrada sem degraus pelo jardim. As mesas possuem espaço para circulação.',
@@ -21,7 +22,7 @@ export function demo39(){
   }
   for(const [i,name] of ['Flora','Mauro','Vera','Léo','Rafa','Dani','Iara','Hugo','João'].entries()){
     const paid=i>5;
-    data.passes.push({ticket:'TESTE-'+(101+i),name,ticket_type:e.ticketTypes[+paid].name,cents:paid?4500:0,state:'confirmed',
+    data.passes.push({ticket:'TESTE-'+(101+i),seat:paid?i-5:i+1,name,ticket_type:e.ticketTypes[+paid].name,cents:paid?4500:0,state:'confirmed',
       created_at:new Date(Date.now()-(8-i)*36000000).toISOString(),checked_at:i<5?now():null});
   }
   post('message','A entrada é pelo jardim. Traga seu ingresso no celular.','all');
@@ -35,10 +36,13 @@ export function demo39(){
       if(!lot||!name)fail('Escolha o ingresso e o nome fictício.');
       const full=data.passes.filter(p=>p.ticket_type===type&&['confirmed','pending'].includes(p.state)).length>=lot.capacity;
       if(full&&lot.price)fail('Este lote esgotou. Escolha a oficina gratuita.');
+      const seat=full?null:input.seat;
+      if(!full&&(!Number.isInteger(seat)||seat<1||seat>lot.capacity||
+        data.passes.some(p=>p.ticket_type===type&&p.state!=='cancelled'&&p.seat===seat)))fail('Escolha um lugar livre no mapa.');
       if(coupon&&(!lot.price||coupon.trim().toUpperCase()!=='ARTE10'))fail('Use ARTE10 no lote com kit.');
       const state=full?'waiting':lot.price?'pending':'confirmed';
       const id='TESTE-'+(101+data.passes.length);
-      data.passes.push({name,ticket:id,state,ticket_type:type,created_at:now(),cents:lot.price?(coupon?4050:4500):0});
+      data.passes.push({name,ticket:id,seat,state,ticket_type:type,created_at:now(),cents:lot.price?(coupon?4050:4500):0});
       post('booking',name+' entrou '+(full?'na fila.':'na lista de reservas.'));
       return {selected:id};
     }
@@ -57,7 +61,7 @@ export function demo39(){
         p.state='confirmed';post('booking','Pagamento simulado. Ingresso disponível.');
       }else if(action==='cancel'&&!p.checked_at){
         const next=data.passes.find(t=>t.state==='waiting'&&t.ticket_type===p.ticket_type);
-        if(next&&p.state==='confirmed'){next.state='confirmed';post('booking',next.name+' saiu da fila.');}
+        if(next&&p.state==='confirmed'){next.seat=p.seat;next.state='confirmed';post('booking',next.name+' saiu da fila.');}
         p.state='cancelled';post('booking',p.name+' cancelou a inscrição.');
       }else if(action==='rate'&&p.checked_at&&data.closed&&!p.score){
         p.score=input.score;post('system','Avaliação recebida.');

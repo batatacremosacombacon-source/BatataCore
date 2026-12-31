@@ -1,10 +1,12 @@
-import {greet} from './movimento.js';
+import {tato,localGuide} from './tato.js';
 import {converse} from './conversa.js';
 import {normalize, date, hour,link,$,api} from './ui.js';
 
 export function answer(question,events,lastId,prelaunch=false) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
+  if(/\btato\b|mascote|quem e voce/.test(q))return route('Sou o Tato, o mascote do BatataCore. Posso te acompanhar do mapa de lugares até a portaria. Abra a demonstração e me chame lá.','#demo','Experimentar com Tato');
+  if(/mapa|setor|assento|lugar marcado/.test(q))return route('Na oficina de exemplo, escolha a modalidade e um assento livre. O lugar aparece na carteira de ingressos e na portaria.','#demo','Conhecer o mapa');
   if (/demonstracao|sala privada|area privada|operacao privada/.test(q))return route('Na demonstração, escolha um lote, emita um ingresso fictício e assuma a portaria. A sala que salva os dados fica no painel exclusivo do proprietário.','#demo','Abrir demonstração');
   if (/rascunho|validacao comercial/.test(q))return route('No painel da organização, abra Rascunhos privados para preparar datas, testar a portaria e conferir o ingresso de exemplo. A pesquisa comercial fica com a administração central.','#painel','Abrir painel');
   if (/ensaio|pre.lancamento|experimentar|testar entrada/.test(q))return route('Faça uma inscrição fictícia, confira o código na portaria e tente entrar duas vezes. O ensaio é livre e não gera cobrança ou ingresso válido.','#ensaio','Fazer o ensaio');
@@ -60,7 +62,30 @@ export function setupAssistant(){
   let lastId=null,context=[],busy=false,session={},cloud=false,prelaunch=true;
   api('config').then(cfg=>{cloud=cfg.assistant;prelaunch=cfg.prelaunch;}).catch(()=>{});
   $('#clearChat').onclick=()=>{if(busy)return;context=[];session={};lastId=null;history.replaceChildren();form.elements.question.focus();};
-  $('#help').onclick=()=>{chat.showModal();greet($('#hello'),'aceno');form.elements.question.focus();};
+  for(const avatar of document.querySelectorAll('.tato40'))avatar.innerHTML=tato;
+  const hello=$('#hello');
+  function reset(){
+    context=[];session={};lastId=null;history.replaceChildren();form.reset();
+    hello.classList.remove('happy40');
+  }
+  chat.onclose=reset;
+  window.addEventListener('hashchange',()=>chat.close());
+  window.addEventListener('pagehide',()=>{chat.close();reset();});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-guide]'))$('#help').click();});
+  $('#help').onclick=()=>{
+    reset();
+    const guide=localGuide();
+    $('#allowAI').parentElement.hidden=!!guide.area;
+    $('#mode').textContent=guide.area?'Guia local · Só neste navegador':'Guia do BatataCore';
+    say('Oi, sou o Tato! '+(guide.intro||'Quer conhecer a oficina de exemplo ou entender como funciona o ingresso?'));
+    const chips=chat.querySelector('.suggestions');
+    chips.replaceChildren();
+    for(const title of guide.prompts||['Como escolher assento?','Operação privada','Próximos eventos','Certificado']){
+      const b=document.createElement('button');b.textContent=title;b.onclick=()=>ask(title);chips.append(b);
+    }
+    form.elements.question.placeholder=guide.area?'Como posso ajudar?':'Ex. Como funciona o ingresso?';
+    chat.showModal();form.elements.question.focus({preventScroll:true});
+  };
   function say(text,fromUser=false) {
     const p=document.createElement('p');p.textContent=text;
     if(fromUser)p.className='userMessage';
@@ -74,9 +99,22 @@ export function setupAssistant(){
     say(q,true);
     const out=say('Consultando…');
     try {
+      const guide=localGuide();
+      if(guide.area){
+        const result=guide.answer(q);
+        out.textContent=result.text;
+        const target=guide.target(result.action);
+        if(target){
+          const jump=document.createElement('button');jump.className='textBtn';jump.textContent=result.label+' →';
+          jump.onclick=()=>{chat.close();if(target.isConnected)target.click();};
+          out.append(jump);
+        }
+        return;
+      }
       const useAI=$('#allowAI').checked;
       const [list,reply]=await Promise.all([api('events'),useAI&&cloud?api('assistant',{question:q,context}).catch(()=>null):null]);
-      const result=(useAI&&converse(q,session,prelaunch))||answer(q,list,lastId,prelaunch);
+      if(!out.isConnected)return;
+      const result=(!/mascote|\btato\b|assento|mapa|operacao privada/.test(normalize(q))&&useAI&&converse(q,session,prelaunch))||answer(q,list,lastId,prelaunch);
       if(reply?.text){
         result.text=reply.text;
         context=[...context,{role:'user',text:q},{role:'assistant',text:reply.text}].slice(-4);
@@ -89,9 +127,10 @@ export function setupAssistant(){
         a.onclick=()=>chat.close();out.appendChild(a);
       }
     }catch{out.textContent='Não consegui atualizar a agenda. Tente novamente em instantes.';}
-    busy=false;$('#clearChat').disabled=false;form.querySelector('button').disabled=false;
-    history.scrollTop=history.scrollHeight;
+    finally{
+      busy=false;$('#clearChat').disabled=false;form.querySelector('button').disabled=false;
+      if(out.isConnected){hello.classList.add('happy40');history.scrollTop=history.scrollHeight;}
+    }
   }
   form.onsubmit=event=>{event.preventDefault();ask(form.elements.question.value);form.reset();};
-  chat.querySelectorAll('.suggestions button').forEach(b=>b.onclick=()=>ask(b.textContent));
 }

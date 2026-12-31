@@ -1,3 +1,4 @@
+import {position} from '../../../web/lugares.js';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -57,10 +58,13 @@ export async function ticketPDF(row){
   const accents={oceano:rgb(.02,.33,.69),bosque:rgb(.03,.42,.32),uva:rgb(.40,.22,.68),
     cereja:rgb(.69,.1,.28),noite:navy,solar:orange};
   const brand=row.branding||{};
-  const accent=accents[brand.color||row.theme]||orange;
+  const type=row.ticket_types?.find(t=>t.name===row.ticket_type);
+  const place=position(type,row.seat);
+  const accent=accents[type?.accent||brand.color||row.theme]||orange;
   rect(0,0,W,H,cream);
   rect(15,15,390,708,white);
-  rect(15,15,390,5,accent);
+  rect(15,15,390,type?.accent?9:5,accent);
+  if(place)rect(15,440,5,283,accent);
   page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
   put(row.private?'USO PRIVADO':row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
   if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:215,y:H-73,width:40,height:40});
@@ -69,9 +73,9 @@ export async function ticketPDF(row){
     rect(15,30,4,382,accent);
   }
   rule(88);
-  fit('INGRESSO  /  '+(row.ticket_type||'Geral'),99,10,1);
+  fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(place?'  /  '+place:''),96,10,2);
   rect(26,98,3,13,accent);
-  fit(row.title,117,25);
+  fit(row.title,122,25);
   put('PARTICIPANTE',34,183,9,bold,gray);
   fit(row.name,197,16);
   rule(241);
@@ -90,6 +94,7 @@ export async function ticketPDF(row){
   center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,row.private?10:12,bold);
   center(row.private?'Leia o QR no painel. Sem validade comercial.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
+  if(type?.gate)fit(type.gate,664,10,1,bold);
   if(brand.note)fit(brand.note,694,10,1,regular);
   else if(!row.sample)center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
   return Buffer.from(await doc.save());

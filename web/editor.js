@@ -1,3 +1,5 @@
+import {tones,ticketTheme,position} from './lugares.js';
+import {mountMap} from './mapa.js';
 import {$,all,esc,icon,label,notice,submit,onSubmit,api,date,hour} from './ui.js';
 import {pageEditor,readPage,sections,pageClass} from './pagina.js';
 import {brl} from './pix.js';
@@ -33,9 +35,14 @@ export async function prepare(file,fit=false){
 export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=null){
   const prices=pix||!!draft;
   let custom=e?.has_banner,upload,busy=false;
-  main.innerHTML=`<section class="wrap page editor"><button class="back">${icon('left')} Voltar ao painel</button>
+  main.innerHTML=`<section class="wrap page editor"><button class="back">${icon('left')} ${draft?(e?.id?'Voltar à preparação':'Voltar aos rascunhos'):'Voltar ao painel'}</button>
     <h1>${draft?(e?.id?'Editar rascunho':'Novo rascunho'):e?'Editar evento':'Novo evento'}</h1>${notice(demo)}
     ${draft?'<p class="lead">Só a equipe de produção pode ver esta edição. Data, cidade, endereço e descrição podem ficar para depois.</p>':''}
+    <div class="steps40" role="group" aria-label="Atalhos do editor">
+      <button data-field="title">Informações</button><button data-field="cover">Visual</button>
+      <button data-field="kind">Ingressos</button><button data-field="preview">Prévia</button>
+      <button data-guide>Ajuda do Tato</button>
+    </div>
     <div class="editorGrid">
       <form id="compose">
         <section class="box"><p class="eyebrow">01 · Informações</p><h2>Seu evento</h2>
@@ -77,9 +84,14 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       </form>
       <aside class="proof" tabindex="-1" aria-label="Prévia privada">
         <p class="eyebrow">Prévia privada</p>
+        <div role="group" aria-label="Visualizar" class="tabs38">
+          <button data-pane="page" aria-pressed="true">Página</button><button data-pane="ticket" aria-pressed="false">Ingresso</button>
+          ${draft?'<button data-pane="map" aria-pressed="false">Mapa</button>':''}</div>
+        <label class="filter38" hidden id="pickLot40">Modalidade da prévia<select id="lot40"></select></label>
+        <div id="sample40" hidden></div>
         <div class="box" id="proofCard"><img alt=""><div>
           <p id="mockWhen"></p><h2></h2><p id="mockPlace"></p>
-          <div id="mockTypes"></div><div id="mockSections"></div>
+          <p id="mockDesc"></p><div id="mockTypes"></div><div id="mockSections"></div>
         </div></div>
         <button type="button" id="resume" class="textBtn">Voltar ao formulário</button>
       </aside>
@@ -94,8 +106,24 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     fields.certificate.checked=e.certificate;
     if(e.starts_at)fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
   }
+  let pane='page',sampleSeat=null;
+  for(const b of all('[data-pane]'))b.onclick=()=>{
+    pane=b.dataset.pane;
+    for(const tab of all('[data-pane]'))tab.setAttribute('aria-pressed',String(tab===b));
+    draw();
+  };
+  for(const b of all('[data-field]'))b.onclick=()=>{
+    const k=b.dataset.field;
+    const target=k==='preview'?$('.proof'):k==='kind'?$('.kind'):fields[k];
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
+  $('#lot40').onchange=()=>{sampleSeat=null;draw();};
   function readTypes(){
     return all('.tier').map(row=>({
+      ...(draft?{columns:+row.querySelector('.columns40').value,
+        sector:row.querySelector('.sector40').value.trim(),gate:row.querySelector('.gate40').value.trim(),
+        accent:row.querySelector('.accent40').value}:{}),
       name:row.querySelector('.kind').value.trim(),capacity:+row.querySelector('.seats').value,
       price:Math.round(Number(row.querySelector('.cost37').value)*100),
       opens:row.querySelector('.open37').value?row.querySelector('.open37').value+'-03:00':null,
@@ -105,6 +133,14 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
   }
   function draw(){
     const entries=readTypes();
+    const pick=$('#lot40'),idx=Math.min(+pick.value,entries.length-1);
+    pick.innerHTML=entries.map((t,i)=>`<option value="${i}">${esc(t.name||'Modalidade '+(i+1))}</option>`).join('');
+    pick.value=idx;
+    const t=entries[idx],slot=$('#sample40');
+    const showCard=pane==='page';
+    card.hidden=!showCard;
+    slot.hidden=$('#pickLot40').hidden=showCard;
+    $('#mockDesc').textContent=fields.description.value;
     const total=entries.reduce((a,t)=>a+t.capacity,0);
     $('#total').textContent=total+(total===1?' vaga no total':' vagas no total');
     $('#more').hidden=entries.length>=6;
@@ -124,6 +160,20 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     const img=card.querySelector('img');
     if(img.getAttribute('src')!==url)img.src=url;
     $('#restoreArt').hidden=!custom;
+    if(pane==='map'){
+      sampleSeat=null;
+      mountMap(slot,t,[],{theme:fields.theme.value,select:n=>{sampleSeat=n;}});
+    }
+    if(pane==='ticket'){
+      const place=position({...t,sector:t.sector||(t.columns?t.name:'')},sampleSeat<=t.capacity&&sampleSeat?sampleSeat:1);
+      slot.className='box ticket39 palette '+ticketTheme(t,{theme:fields.theme.value});
+      slot.innerHTML=`<div class="brand38">${icon('ticket')} BatataCore · Prévia</div>
+        <p class="eyebrow">${esc(t.name||'Ingresso')} · ${t.price?brl(t.price):'Grátis'}</p>
+        <h2>${esc(card.querySelector('h2').textContent)}</h2>
+        <p>${esc($('#mockWhen').textContent)}</p><p>${esc($('#mockPlace').textContent)}</p>
+        <div class="pass40"><strong>${esc(place||'Entrada livre')}</strong> ${esc(t.gate)}</div>
+        <p>${esc(t.detail)}</p><small>Prévia sem validade. O QR aparece após a confirmação.</small>`;
+    }
   }
   function add(t){
     const row=document.createElement('fieldset');
@@ -136,6 +186,12 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       <label>Preço em reais (0 para grátis)<input class="cost37" type="number" step=".01" min="0" max="100000" required value="${(t?.price||0)/100}" ${prices?'':'disabled'}></label>
       <div class="dates37"><label>Abertura opcional<input class="open37" type="datetime-local" value="${local(t?.opens)}"></label>
       <label>Fim opcional<input class="close37" type="datetime-local" value="${local(t?.closes)}"></label></div>
+      ${draft?`<div class="area40"><div class="fieldPair">
+        <label>Cor do ingresso<select class="accent40"><option value="">Do evento</option>${Object.entries(tones).map(([k,v])=>`<option value="${k}" ${t?.accent===k?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label>Assentos<select class="columns40"><option value="0">Livres</option>${Array.from({length:11},(_,i)=>`<option value="${i+2}" ${t?.columns===i+2?'selected':''}>${i+2} por fileira</option>`).join('')}</select></label>
+        </div><label>Setor<input class="sector40" maxlength="32" value="${esc(t?.sector)}" placeholder="Ex. Plateia"></label>
+        <label>Orientação de entrada<input class="gate40" maxlength="48" value="${esc(t?.gate)}" placeholder="Ex. Portão A, à direita"></label>
+        <small>Use um setor diferente por modalidade numerada. Confira as fileiras na aba Mapa da prévia.</small></div>`:''}
       <button type="button" class="textBtn">Remover modalidade</button>`;
     $('#classes').append(row);
     row.querySelector('button').onclick=()=>{row.remove();draw();$('#more').focus();};
@@ -143,7 +199,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
   }
   (e?types(e):[{name:'Geral',capacity:50}]).forEach(add);
   $('#more').onclick=()=>{if(readTypes().length<6)add();draw();};
-  form.oninput=draw;
+  form.oninput=()=>{sampleSeat=null;draw();};
   function restore(){
     custom=false;upload=null;$('#art').value='';
     $('#artState').textContent='Imagem da coleção selecionada.';draw();

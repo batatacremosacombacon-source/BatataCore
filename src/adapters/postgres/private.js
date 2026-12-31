@@ -10,17 +10,21 @@ export function privateStore(one,rows){
     originalRoom:(email,draft)=>one(`SELECT id FROM batata.private_rooms WHERE owner_email=$1
       AND draft_id=$2 AND source_revision=$3`,email,draft.id,draft.revision),
     rooms:email=>rows(`SELECT r.id,r.closed,r.created_at,r.details->>'title' AS title,
-      r.details->>'starts_at' AS starts_at,(r.details->>'capacity')::int AS capacity,
+      r.details->>'starts_at' AS starts_at,r.details->>'venue' AS venue,r.details->>'city' AS city,
+      (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.checked_at IS NOT NULL) AS present,
+      (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='waiting') AS waiting,(r.details->>'capacity')::int AS capacity,
       (SELECT count(*)::int FROM batata.private_news n WHERE n.room_id=r.id AND NOT n.seen) AS unread,
       (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS confirmed
       FROM batata.private_rooms r WHERE r.owner_email=$1 ORDER BY r.closed,r.created_at DESC`,email),
     privateRoom:(email,id,lock=false)=>one(`SELECT id,revision,details,closed,created_at${lock?'':',banner'}
       FROM batata.private_rooms WHERE owner_email=$1 AND id=$2${lock?' FOR UPDATE':' FOR SHARE'}`,email,id),
     advanceRoom:(id,closed)=>one(`UPDATE batata.private_rooms SET revision=revision+1,closed=$2 WHERE id=$1 RETURNING revision`,id,closed),
-    passes:id=>rows(`SELECT ticket,name,ticket_type,state,cents,checked_at,score,created_at FROM batata.private_passes
+    passes:id=>rows(`SELECT ticket,name,ticket_type,state,cents,seat,checked_at,score,created_at FROM batata.private_passes
       WHERE room_id=$1 ORDER BY id`,id),
-    addPrivatePass:(id,name,type,state,cents)=>one(`INSERT INTO batata.private_passes(room_id,name,ticket_type,state,cents)
-      VALUES($1,$2,$3,$4,$5) RETURNING ticket`,id,name,type,state,cents),
+    addPrivatePass:(id,name,type,state,cents,seat)=>one(`INSERT INTO batata.private_passes(room_id,name,ticket_type,state,cents,seat)
+      VALUES($1,$2,$3,$4,$5,$6) RETURNING ticket`,id,name,type,state,cents,seat),
+    promotePrivate:(id,ticket,seat)=>one(`UPDATE batata.private_passes SET state='confirmed',seat=$3
+      WHERE room_id=$1 AND ticket=$2 AND state='waiting' RETURNING ticket`,id,ticket,seat),
     statePrivate:(id,ticket,state)=>one(`UPDATE batata.private_passes SET state=$3 WHERE room_id=$1 AND ticket=$2 RETURNING ticket`,id,ticket,state),
     admitPrivate:(id,ticket)=>one(`UPDATE batata.private_passes SET checked_at=now()
       WHERE room_id=$1 AND ticket=$2 AND state='confirmed' AND checked_at IS NULL RETURNING ticket`,id,ticket),
