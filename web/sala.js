@@ -1,4 +1,9 @@
 import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
+import {tato} from './tato.js';
+import {festival,festivalView} from './festival43.js';
+import {dayCount,dayDate,entries,entryCount} from './acesso43.js';
+import {workflows} from './fluxos43.js';
+import {liveGate} from './portaria43.js';
 import {examples,privateSample} from './exemplos.js';
 import {finances} from './resultado.js';
 import {floorPlan} from './planta.js';
@@ -42,11 +47,15 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.2</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.3</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
       <p class="feedback" id="error" role="alert"></p>
+      <section class="feature43"><div><p class="eyebrow">Simulação de festival · 120 passes</p>
+      <h2>Festival Sol de Dentro</h2><p>3 dias · 3 palcos · 21 atrações. Crie uma edição para montar seu roteiro e testar a portaria por dia.</p>
+      <button class="btn orange" data-model="sol43">Criar festival de exemplo ${icon('arrow')}</button></div>
+        <button class="dance43" data-dance43>${tato}<span class="motionOn43">Dançar com Tato</span><span class="motionOff43">Ativar animações do Tato</span></button></section>
       <h2>Testar outro formato</h2>
       <p>Cada modelo cria uma edição privada e um rascunho com uma data sugerida. Sem divulgação ou cobrança.</p>
       <div class="samples42">${examples.filter(e=>['orbita','mare','luzes'].includes(e.media)).map(e=>
@@ -62,7 +71,7 @@ export function openPrivate(main,access,back,scanner,button){
     main.querySelector('#back39').onclick=back;
     for(const b of main.querySelectorAll('[data-visit]'))b.onclick=()=>visit(main,access,b.dataset.visit,list,scanner,b);
     for(const button of main.querySelectorAll('#add39,[data-model]'))button.onclick=({currentTarget:b})=>guard(main,async current=>{
-      const draft=await api('admin/drafts',b.dataset.model?privateSample(b.dataset.model):example39(),access);
+      const draft=await api('admin/drafts',b.dataset.model==='sol43'?festival():b.dataset.model?privateSample(b.dataset.model):example39(),access);
       if(current.isConnected)await startRoom(main,access,draft,list,scanner,b);
     },b);
     main.focus();window.scrollTo(0,0);
@@ -82,6 +91,8 @@ export function visit(main,access,id,back,scanner,b,initial='event'){
     if(!node.isConnected)return;
     stage(main,room,{back,scanner,get,initial,
       save:input=>api(url,input,access),
+      pulse:()=>api(url+'/pulse',null,access),
+      gate:items=>api(url+'/gate',{items},access),
       summary:()=>api(url+'/summary',{},access,true),
       qr:ticket=>api(url+'/qr',{ticket},access),
       document:(ticket,kind)=>api(url+'/document',{ticket,kind},access,true)});
@@ -90,7 +101,8 @@ export function visit(main,access,id,back,scanner,b,initial='event'){
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
-  const labels=demo?areas:{...areas,balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas'};
+  const labels=demo?areas:{...areas,balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
+  const tour={day:1,minute:0,picks:[]};
   let tab='event',selected='',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
@@ -132,6 +144,7 @@ function stage(main,room,ops){
   function render(next,focus=true){
     ops.scanner?.stop();
     tab=next;sequence++;
+    main.dispatchEvent(new CustomEvent('bc-section',{bubbles:true,detail:tab}));
     message('');find('#error').textContent='';
     const unread=room.news.filter(n=>!n.seen).length;
     const nav=find('#nav39');
@@ -139,7 +152,7 @@ function stage(main,room,ops){
     for(const b of list('[data-view]'))b.onclick=()=>render(b.dataset.view);
     if(!selectedPass())selected=room.passes.at(-1)?.ticket||'';
     const stats=sums(room.passes,d.capacity);
-    Object.assign(nav.dataset,{tab,private:!demo,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
+    Object.assign(nav.dataset,{tab,private:!demo,festival:dayCount(d)>1,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
       free:stats.capacity-stats.confirmed-stats.pending,waiting:stats.waiting,closed:room.closed});
     if(tab==='event')eventView();
     if(tab==='balance'&&!demo)finances(host,room,budget=>change({action:'budget',budget},'balance','Despesas salvas nesta edição.'));
@@ -166,7 +179,21 @@ function stage(main,room,ops){
     }
     if(tab==='tickets')walletView();
     if(tab==='news')newsView();
-    if(tab==='door')doorView();
+    if(tab==='door'&&demo)doorView();
+    if(tab==='door'&&!demo){
+      ops.scanner.preload?.().catch(()=>{});
+      liveGate(host,room,ops,{day:tour.day,selected,setDay:day=>{tour.day=day;},pick:t=>{selected=t;},
+        replace:r=>{
+          room=r;
+          const stats=sums(room.passes,d.capacity);
+          Object.assign(nav.dataset,{present:stats.present,confirmed:stats.confirmed,pending:stats.pending,waiting:stats.waiting,
+            free:d.capacity-stats.confirmed-stats.pending,closed:room.closed});
+          find('[data-view="news"]').textContent='Avisos ('+room.news.filter(n=>!n.seen).length+')';
+        },
+        close:()=>change({action:'close',confirm:true},'stats','Evento encerrado. A pesquisa está disponível em Ingressos.')});
+    }
+    if(!demo&&tab==='festival')festivalView(host,room,tour);
+    if(!demo&&tab==='rules')workflows(host,room,v=>change(v,'rules','Automações atualizadas.'));
     if(!demo){
       if(tab==='work')tasksPanel(host,room,data=>change(data,'work','Tarefas atualizadas.'));
       if(tab==='badges')badges(host,room);
@@ -186,6 +213,9 @@ function stage(main,room,ops){
           if(b.isConnected)download('BatataCore-Resumo.pdf',file,'application/pdf');
         },b);
       }
+      if(dayCount(d)>1)host.insertAdjacentHTML('afterbegin',`<div class="tiles42">${[1,2,3].map(i=>
+        `<div><small>Dia ${i} · ${date(dayDate(d,i))}</small><strong>${entryCount(room.passes,i)}</strong></div>`).join('')}</div>
+        <p>Os indicadores gerais contam cada participante uma única vez.</p>`);
       charts(find('#charts42'),room);
     }
     host.setAttribute('aria-label',labels[tab]);
@@ -207,6 +237,7 @@ function stage(main,room,ops){
         find('#success39').scrollIntoView({block:'nearest'});
       };
     }
+    for(const b of list('[data-daypass]'))b.onclick=()=>{tour.day=+b.dataset.daypass;render('festival');};
     for(const b of list('[data-tab]'))b.onclick=()=>render(b.dataset.tab);
     if(focus){host.focus({preventScroll:true});nav.scrollIntoView({block:'start',behavior:'instant'});}
   }
@@ -217,11 +248,13 @@ function stage(main,room,ops){
     const coupon=d.coupons?.length?d.coupons[0].code:'';
     host.innerHTML=`<div class="scene39 ${pageClass(d.page)}"><article>
       <div class="photo39"><img alt="" src="${esc(room.bannerUrl||coverUrl({media:'padrao',cover:d.cover}))}">
-      <span>${esc(d.category)} · ${d.duration} min</span></div>
+      <span>${esc(d.category)} · ${dayCount(d)>1?'3 dias':d.duration+' min'}</span></div>
       <div class="copy39">${seal(d.studio)}<p class="eyebrow">${date(d.starts_at)} · ${hour(d.starts_at)} · Brasília</p>
       <h2>${esc(d.page?.subtitle||d.title)}</h2>
       <p>${icon('pin')} ${esc(d.venue)} · ${esc(d.city)}</p>
-      <p>${esc(d.description)}</p>${sections(d.page)}</div></article>
+      <p>${esc(d.description)}</p>
+      ${dayCount(d)>1?`<p>De ${date(d.starts_at)} a ${date(dayDate(d,3))}. Uma entrada por dia.</p>
+      <button class="btn navy" data-tab="festival">Explorar os três palcos ${icon('arrow')}</button>`:''}${sections(d.page)}</div></article>
       <aside class="box booking39"><div class="buddy39">${puppet}</div>
       <p class="eyebrow">${room.closed?'Encerrado':'Participante'}</p>
       <h2>${room.closed?'Veja como foi':'Escolha seu ingresso'}</h2>
@@ -274,6 +307,7 @@ function stage(main,room,ops){
       ${seal(d.studio)}<h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
       <p>${stamp(d.starts_at)} (Brasília) · ${esc(d.venue)} · ${esc(d.city)}</p>
       ${(place||type?.gate)&&['confirmed','pending'].includes(p.state)?`<div class="pass40"><strong>${esc(place||p.ticket_type)}</strong> ${esc(type.gate)}</div>`:''}
+      ${dayCount(d)>1?`<div class="tabs38">${[1,2,3].map(i=>`<button data-daypass="${i}">Dia ${i} · ${entries(p).includes(i)?'Presente':date(dayDate(d,i),{day:'2-digit',month:'short'})}</button>`).join('')}</div>`:''}
       ${d.studio?.note?`<p>${esc(d.studio.note)}</p>`:''}
       ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
       <code>${code(p)}</code></div>
@@ -312,8 +346,7 @@ function stage(main,room,ops){
     const p=selectedPass(),s=sums(room.passes,d.capacity);
     host.innerHTML=`<div class="cols38"><div class="box"><p class="eyebrow">Portaria</p>
       <h2>Presenças · ${s.present} de ${s.confirmed}</h2>
-      ${!room.closed?`<p>${demo?'Use o código da reserva selecionada.':'O QR privado funciona aqui, mesmo antes do horário agendado.'}</p>
-      ${demo?'':'<button class="textBtn" id="scan39">Ler QR com a câmera '+icon('qr')+'</button><video id="camera39" muted playsinline hidden></video>'}
+      ${!room.closed?`<p>Use o código da reserva selecionada.</p>
       <form id="gate39">${label('Código de entrada','ticket',`autocomplete="off" maxlength="70" value="${p?.state==='confirmed'?code(p):''}"`)}
       ${submit('Confirmar entrada')}</form>`:'<p>A portaria foi encerrada.</p>'}
       ${p?`<p><b>${esc(p.name)}</b> · ${p.checked_at?'Presença registrada':states[p.state]}</p>
@@ -332,22 +365,6 @@ function stage(main,room,ops){
     for(const b of list('[data-pick]'))b.onclick=()=>{selected=b.dataset.pick;render('door');};
     if(room.closed)return;
     const form=find('#gate39');
-    if(!demo)find('#scan39').onclick=async({currentTarget:b})=>{
-      const video=find('#camera39');
-      if(!video.hidden){ops.scanner.stop();video.hidden=true;b.textContent='Ler QR com a câmera';return;}
-      try{
-        b.disabled=true;
-        await ops.scanner.start(video,value=>{
-          ops.scanner.stop();
-          if(!video.isConnected)return;
-          video.hidden=true;b.textContent='Ler QR com a câmera';
-          form.elements.ticket.value=value;form.querySelector('button').focus();
-          message('Código lido. Confirme para registrar a entrada.');
-        });
-        b.textContent='Parar câmera';
-      }catch{ops.scanner.stop();message('Câmera indisponível. Digite o código ou selecione a reserva na lista.',true);}
-      finally{b.disabled=false;}
-    };
     onSubmit(form,({ticket})=>change({action:'check',ticket},'door','Entrada confirmada. Confira o nome na lista.'));
     find('#finish39').onclick=()=>change({action:'close',confirm:true},'stats','Evento encerrado. A pesquisa está disponível em Ingressos.');
   }

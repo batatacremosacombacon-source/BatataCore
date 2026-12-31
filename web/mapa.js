@@ -1,3 +1,4 @@
+import {zoomMap} from './zoom43.js';
 import {esc} from './ui.js';
 import {firstSeat,occupied,rowName,seatLabel,ticketTheme} from './lugares.js';
 
@@ -35,6 +36,7 @@ export function mountMap(root,t,passes,{select,theme,bottom=false}={}){
   const find=s=>root.querySelector(s);
   const grid=find('.grid40');
   const jump=find('select');
+  zoomMap(grid,'assentos');
   if(bottom)grid.after(find('.stage40'));
   function draw(){
     jump.value=current;

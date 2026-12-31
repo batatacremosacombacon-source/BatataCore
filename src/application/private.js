@@ -1,3 +1,5 @@
+import {automate,configure} from './automation.js';
+import {dayCount,hasEntered} from '../../web/acesso43.js';
 import {randomUUID} from 'node:crypto';
 import {statement} from '../../web/numeros.js';
 import {budgetSettings,documentIdentity} from '../domain/studio.js';
@@ -35,6 +37,33 @@ export function privateService(store,clock){
       return r;
     },
     privateRoom:snapshot,
+    privatePulse:async(email,id)=>valid(await store.pulse(email,uuid(id))),
+    privateGate:(email,id,{items})=>store.atomic(async tx=>{
+      const row=valid(await tx.privateRoom(email,uuid(id),true));
+      requireThat(Array.isArray(items)&&items.length>0&&items.length<=50,'Envie de 1 a 50 entradas.');
+      const batch=items.map(item=>{
+        const day=item?.day;
+        requireThat(Number.isInteger(day)&&day>=1&&day<=dayCount(row.details),'Dia inválido.');
+        return {ticket:code(item.ticket),day};
+      });
+      const passes=new Map((await tx.passes(id)).map(p=>[p.ticket,p]));
+      const results=[];
+      for(const {ticket,day} of batch){
+        const pass=passes.get(ticket);
+        if(row.closed)results.push('closed');
+        else if(!pass||pass.state!=='confirmed')results.push('invalid');
+        else if(hasEntered(pass,day)||!await tx.admitPrivate(id,ticket,day))results.push('duplicate');
+        else{
+          results.push('accepted');
+          await tx.postNews(id,'entry',pass.name+' entrou no evento.'+(dayCount(row.details)>1?' Dia '+day+'.':''));
+        }
+      }
+      if(results.includes('accepted')){
+        await automate(tx,row,'check',clock());
+        await tx.advanceRoom(id,false);
+      }
+      return {results};
+    }),
     startPrivate:(email,input)=>store.atomic(async tx=>{
       const source=await tx.draft('batatacore',uuid(input.draft),true);
       requireThat(source&&!source.archived&&!source.event_id&&source.revision===input.revision,outdated,409);
@@ -52,7 +81,9 @@ export function privateService(store,clock){
       requireThat(!row.closed||['message','seen','rate','budget','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(['task','toggleTask','editTask'].includes(action)){
+      if(action==='automations'){
+        await tx.saveAutomation(id,configure(row.automations,input));
+      }else if(['task','toggleTask','editTask'].includes(action)){
         const tasks=row.tasks,old=tasks.find(t=>t.id===input.id);
         if(action!=='task')requireThat(old,'Tarefa não encontrada.',404);
         if(action==='toggleTask'){
@@ -129,6 +160,7 @@ export function privateService(store,clock){
           }else requireThat(false,'Ação inválida.');
         }
       }
+      if(['register','cancel','pay','check','close'].includes(action))await automate(tx,row,action,clock());
       return {...await tx.advanceRoom(id,row.closed),selected};
     }),
     async privateDocument(email,id,input){

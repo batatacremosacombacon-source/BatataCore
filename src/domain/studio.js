@@ -22,7 +22,7 @@ export function studioSettings(raw,count){
   return {positions,features,ticketOrder:option('ticketOrder',['title','name']),
     ticketAlign:option('ticketAlign',['left','center','right']),certSide:option('certSide',['right','left']),
     stage:option('stage',['top','bottom']),motif:option('motif',['plain','rays','grid']),
-    ticket:option('ticket',templates),certificate:option('certificate',templates),
+    ticket:option('ticket',[...templates,'aurora','orbit']),certificate:option('certificate',templates),
     monogram:field('monogram',4),host:field('host',64),signature:field('signature',70),
     heading:field('heading',54),note:field('note',58)};
 }

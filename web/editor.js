@@ -3,7 +3,7 @@ import {identityEditor,readIdentity,certificatePreview,layout,seal} from './iden
 import {tones,ticketTheme,position} from './lugares.js';
 import {mountMap} from './mapa.js';
 import {$,all,esc,icon,label,notice,submit,onSubmit,api,date,hour} from './ui.js';
-import {pageEditor,readPage,sections,pageClass} from './pagina.js';
+import {bindPage,pageEditor,readPage,sections,pageClass} from './pagina.js';
 import {brl} from './pix.js';
 import {themes,types,coverUrl} from './evento.js';
 
@@ -42,7 +42,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     ${draft?'<p class="lead">Só a equipe de produção pode ver esta edição. Data, cidade, endereço e descrição podem ficar para depois.</p>':''}
     <div class="steps40" role="group" aria-label="Atalhos do editor">
       <button data-field="title">Informações</button><button data-field="cover">Visual</button>
-      <button data-field="kind">Ingressos</button>
+      <button data-field="page">Blocos</button><button data-field="kind">Ingressos</button>
       ${draft?'<button data-field="identity">Documentos</button><button data-field="floor">Organizar setores</button>':''}<button data-field="preview">Prévia</button>
       <button data-guide>Ajuda do Tato</button>
     </div>
@@ -119,7 +119,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
   };
   for(const b of all('[data-field]'))b.onclick=()=>{
     const k=b.dataset.field;
-    const target=k==='floor'?$('#floor41 button'):k==='identity'?$('#identity41 select'):k==='preview'?$('.proof'):k==='kind'?$('.kind'):fields[k];
+    const target=k==='page'?$('#layout39'):k==='floor'?$('#floor41 button'):k==='identity'?$('#identity41 select'):k==='preview'?$('.proof'):k==='kind'?$('.kind'):fields[k];
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -238,6 +238,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       if(target&&pane!==target)$(`[data-pane="${target}"]`).click();
     };
   }
+  bindPage(form,()=>{if(pane!=='page')$('[data-pane="page"]').click();else draw();});
   form.oninput=()=>{sampleSeat=null;draw();};
   function restore(){
     custom=false;upload=null;$('#art').value='';

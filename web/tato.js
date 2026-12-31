@@ -16,6 +16,9 @@ export function guidance(q,area,data={}){
   if(area==='room'){
     const closed=String(data.closed)==='true';
     if(data.private==='true'){
+      if(/automa|regra/.test(text))return hint('Configure avisos e tarefas por edição. Cada regra é executada uma vez, sem e-mails.','rules','Ver automações');
+      if(/offline|sem (rede|conexao|internet)|sincron/.test(text))return hint('Abra a portaria com internet e mantenha a aba aberta. As entradas provisórias precisam de sincronização antes do encerramento.','door','Abrir portaria');
+      if(/festival|palco|atrac/.test(text)&&data.festival==='true')return hint('Escolha o dia e deslize o relógio para ver os palcos. Uma entrada por passe em cada dia.','festival','Ver programação');
       if(/simula.*(public|lotacao|fila)|fluxo/.test(text))return hint('Ajuste a procura, o comparecimento e o tempo por pessoa para dimensionar a portaria.','crowd','Simular público');
       if(/conquist|medalha|selo/.test(text))return hint('Veja quais etapas já renderam um selo e o que falta nesta edição.','badges','Ver conquistas');
       if(/tarefa|lembrete|prazo/.test(text))return hint('Agende tarefas em horário de Brasília. Os alertas aparecem na sala e na central do painel.','work','Abrir tarefas');
@@ -38,7 +41,7 @@ export function guidance(q,area,data={}){
     if(/aviso|mensag|recado|comunic/.test(text))
       return hint('Em Avisos você pode escolher o público do comunicado. Os recados ficam dentro desta edição, sem disparar e-mails.','news','Abrir avisos');
     if(/porta|entrada|check|presen|ler qr/.test(text)&&!closed)
-      return hint('Na Portaria, selecione o nome ou informe o código e confira a reserva antes de confirmar. Cada ingresso permite uma entrada.','door','Ir à portaria');
+      return hint('Na Portaria, selecione o nome ou informe o código e confira a reserva antes de confirmar. Cada ingresso permite uma entrada por dia de atividade.','door','Ir à portaria');
     if(/ingress|carteira|codigo|qr|certific|pagamento|pix|pdf|cancelar|avali/.test(text)||closed)
       return hint(closed?'Na carteira, abra um ingresso com presença para avaliar a experiência e consultar o certificado, quando disponível.':
         'Escolha uma reserva na carteira. Se for paga, simule o pagamento para liberar o ingresso. O PDF com QR fica disponível na edição privada. A demonstração usa um código fictício.','tickets','Abrir ingressos');
@@ -72,7 +75,7 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+const controls={rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
   stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
@@ -86,7 +89,7 @@ export function localGuide(){
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
     prep:['Próximo passo'],wizard:['Como funciona?'],
-    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas','Simular público','Tarefas','Conquistas','Relatório']:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
+    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas','Simular público','Tarefas','Conquistas','Relatório','Automações','Portaria offline',...(nav.dataset.festival==='true'?['Festival']:[])]:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
     editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
     desk:['Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']

@@ -1,4 +1,8 @@
-# BatataCore 4.2
+# BatataCore 4.3
+
+O [guia da versão 4.3](docs/operacao-43.md) apresenta o Festival Sol de Dentro, o credenciamento por dia com fila local, as automações, o editor de blocos, o zoom e os novos ingressos. Aplique `batatacore_43` sobre a 4.2 antes de atualizar a API. Preserve o acesso exclusivo e `BC_EVENT_RELEASE` ausente.
+
+## Base da versão 4.2
 
 Consulte o [guia de operação 4.2](docs/operacao-42.md) e os [créditos dos vídeos](docs/midia-42.md). Aplique `batatacore_42` sobre a 4.1 antes de atualizar a API. O painel e as cópias de teste seguem exclusivos do proprietário. Mantenha `BC_EVENT_RELEASE` ausente.
 

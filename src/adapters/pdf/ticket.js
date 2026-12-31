@@ -92,6 +92,26 @@ export async function ticketPDF(row){
       page.drawCircle({x,y:H-top,size:5,color:accent,opacity:.55});
     }
   }
+  const aurora=brand.layout==='aurora',orbit=brand.layout==='orbit';
+  if(aurora||orbit){
+    const foil=aurora?rgb(.95,.57,.16):rgb(.22,.77,.77);
+    for(const x of [16,397])rect(x,21,7,695,navy);
+    rect(24,228,372,5,foil);
+    rect(24,710,372,6,foil);
+    for(const x of [72,348]){
+      if(aurora){
+        for(let i=0;i<13;i++){
+          const height=20+Math.abs(Math.sin(i*.49))*98;
+          rect(x-32+i*5,547-height/2,3,height,i%3===0?foil:accent);
+        }
+      }else{
+        for(let i=0;i<4;i++)page.drawCircle({x,y:H-547,size:34-8*i,borderWidth:1.4,borderColor:i%2?foil:accent});
+        for(const [dx,dy] of [[-34,0],[0,18],[8,-24]])page.drawCircle({x:x+dx,y:H-547+dy,size:4,color:foil});
+      }
+    }
+    for(let i=0;i<13;i++)rect(271+i*9,67,6,3,i%2?foil:accent);
+    for(let i=0;i<3;i++)rect(337+i*16,283,11,3,i===1?foil:accent);
+  }
   rule(88);
   fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(place?'  /  '+place:''),96,10,2);
   rect(26,98,3,13,accent);
@@ -102,7 +122,10 @@ export async function ticketPDF(row){
   rule(241);
   put('DATA E HORA  /  BRASÍLIA',34,252,9,bold,gray);
   const start=new Date(row.starts_at);
-  fit(calendar.format(start)+'  •  '+clock.format(start)+'  •  '+row.duration+' min',266,14,1);
+  const festival=row.page?.festival==='sol43';
+  const last=new Date(+start+172800000);
+  fit(festival?calendar.format(start)+' a '+calendar.format(last)+'  •  '+clock.format(start):
+    calendar.format(start)+'  •  '+clock.format(start)+'  •  '+row.duration+' min',266,14,1);
   put('LOCAL',34,298,9,bold,gray);
   fit(row.venue,312,14);
   fit(row.city,349,12,2,regular);
@@ -110,7 +133,7 @@ export async function ticketPDF(row){
   fit(row.organizer,395,12,2,regular);
   for(let x=16;x<403;x+=9)rect(x,434,4,1,gray);
   for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
-  center(row.private?(row.checked_at?'PRESENÇA PRIVADA REGISTRADA':'VÁLIDO SÓ NA SALA PRIVADA'):row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
+  center(festival&&row.private?'PASSE PRIVADO   /   3 DIAS   /   UMA ENTRADA POR DIA':row.private?(row.checked_at?'PRESENÇA PRIVADA REGISTRADA':'VÁLIDO SÓ NA SALA PRIVADA'):row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
   page.drawImage(qr,{x:126,y:H-631,width:168,height:168});
   center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,row.private?10:12,bold);
