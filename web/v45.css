@@ -1,0 +1,92 @@
+/* Ensaio guiado e carteira individual */
+.lead45,.note45{display:flex;gap:clamp(1rem,3vw,3rem);align-items:center;overflow-wrap:anywhere;background:var(--cream);color:var(--ink);border-radius:28px;border:1px solid var(--line);padding:clamp(1rem,3vw,2rem);margin-bottom:1.5rem}
+.lead45{position:relative;overflow:hidden;isolation:isolate}
+.lead45:before{content:"";background:var(--tone);position:absolute;left:0;top:0;height:100%;width:7px}
+.lead45 h2{margin:.5rem 0}
+.lead45 p{max-width:58ch}
+.actor45{flex:none;width:clamp(154px,22%,242px);isolation:isolate;position:relative}
+.actor45:before{position:absolute;z-index:-1;content:"";background:#ffd072;inset:3% 9%;border-radius:56% 44% 61% 39%;transform:rotate(-9deg);box-shadow:6px 8px 0 var(--tone)}
+.prep45 progress,.traffic45 progress,.sales45 progress{display:block;accent-color:var(--tone);width:100%;height:16px}
+.check45{padding:0;margin:0;list-style:none;display:grid;gap:.8rem}
+.check45 .box{padding:1rem;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:0}
+.check45 li>span{display:grid;place-items:center;border-radius:15px;background:var(--cream);color:var(--ink);font:800 1rem var(--heading);width:44px;aspect-ratio:1}
+.check45 li[data-done=true]>span{color:white;background:#066351}
+.check45 li>span svg{width:26px;height:26px}
+.check45 small{display:block;color:var(--muted)}
+.check45 .textBtn{font-size:.92rem}
+.agenda45,.traffic45{border-block:1px solid var(--line);padding-block:1rem;margin-block:1.5rem}
+.agenda45 h3{margin-block:.25rem}
+.agenda45 button{display:flex;margin:.4rem 0}
+.agenda45 svg,.upload45 summary svg{vertical-align:middle;width:20px;height:20px;margin-right:3px}
+.print45{margin:1.4rem 0}
+.print45 summary,.upload45 summary{cursor:pointer;font-weight:800}
+.upload45{border:1px dashed var(--line);padding:14px;margin-block:1rem;border-radius:16px}
+.upload45 input{min-width:0;max-width:100%}
+.upload45 p{font-size:.92rem}
+.upload45 p:empty{display:none}
+.choices45{max-height:300px;overflow:auto;margin:1rem 0}
+.choices45 label{display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid var(--line);cursor:pointer}
+.choices45 input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--tone)}
+.grid44>.box+.box{margin-block:0}
+.traffic45 [data-flow]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-block:1rem}
+.traffic45 [data-flow]>div{border-radius:16px;background:var(--cream);padding:1rem}
+.traffic45 strong{font:800 1.5rem var(--heading)}
+.traffic45 label{max-width:15rem}
+.traffic45 label[hidden],#issue44 label[hidden],#live43 label[hidden]{display:none}
+#test45{scroll-margin-top:6rem}
+
+/* Projeção comercial privada */
+.sales45.scene39{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sales45 dl>div,.bar45{display:flex;gap:.65rem;align-items:center;justify-content:space-between;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.sales45 dd{margin:0;font-weight:800;text-align:right}
+.sales45 .bar45{font-size:.96rem}
+.bar45 progress{flex:1;min-width:32px}
+.bar45 span{min-width:3rem}
+.bar45[data-goal=true]{color:var(--ink);background:var(--cream);padding-inline:10px;border-radius:12px}
+.note45{gap:12px;padding:.75rem 1rem;border-radius:16px;margin:1rem 0}
+.note45 svg{width:88px;flex-shrink:0}
+.note45 p{font-size:.96rem;margin:0}
+#compare45{margin:1rem 0;padding:1rem;background:var(--cream);border-radius:14px}
+#compare45 p{margin:.3rem 0;font-size:.95rem}
+.account45{display:grid;gap:.5rem;background:#102b54;color:white;position:relative;overflow:hidden;border-radius:20px;padding:1.25rem}
+.account45 strong{font:800 clamp(1.3rem,3vw,2.2rem) var(--heading);color:#ffc468}
+.account45 small{font-weight:700}
+#form45 [type=range]{width:100%;accent-color:var(--tone)}
+#form45 output{font-weight:800}
+#form45 input[readonly]{opacity:.8}
+@media(prefers-reduced-motion:no-preference){
+ .playing .lead45 .actor45{animation:entrance45 .62s cubic-bezier(.25,.75,.34,1.45)}
+ .playing .check45 li{animation:title44 .32s both}
+ .playing .check45 li:nth-child(n+3){animation-delay:.08s}
+ .playing .check45 li:nth-child(n+5){animation-delay:.16s}
+ .playing .check45 li[data-done=true] span{animation:stamp45 .4s cubic-bezier(.25,.6,.44,1.6)}
+}
+@keyframes entrance45{from{transform:translateX(-38%) rotate(-17deg);opacity:0}}
+@keyframes stamp45{from{transform:scale(.6) rotate(-22deg)}}
+@media(max-width:970px){
+ .sales45.scene39{grid-template-columns:1fr}
+ .check45 .box{grid-template-columns:auto 1fr}
+ .check45 .textBtn{grid-column:2;justify-self:start}
+}
+@media(max-width:670px){
+ .lead45{align-items:flex-start;flex-direction:column;gap:.25rem}
+ .actor45{width:124px}
+ .traffic45 [data-flow]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .note45{flex-direction:column;align-items:flex-start}
+ .bar45{flex-wrap:wrap}
+ .sales45 .fieldPair{grid-template-columns:1fr}
+}
+
+/* Uma seleção nativa em telas pequenas mantém todas as áreas ao alcance. */
+#nav39[data-private=true]{display:flex;width:100%;gap:5px;padding:8px}
+#nav39[data-private=true] button{padding:10px 12px;flex:1 0 auto;white-space:nowrap}
+#nav39 .more45{display:inline-flex;align-items:center;gap:.45rem;margin-left:auto}
+#nav39 .more45 svg{width:18px;height:18px}
+#nav39.open45 .more45 svg{transform:rotate(180deg)}
+#nav39:not(.open45) .secondary45,#nav39 .switch45{display:none}
+@media(max-width:900px){
+ #nav39[data-private=true] button{display:none}
+ #nav39[data-private=true] .switch45{display:flex;align-items:center;width:100%;margin:0;gap:12px;padding-left:8px}
+ #nav39 .switch45 span{font-weight:800;font-size:.87rem;line-height:1.2;color:var(--ink)}
+ #nav39 .switch45 select{min-width:0;margin:0;flex:1 1 auto;background:var(--paper);color:var(--ink);font-weight:800;border-radius:14px}
+}

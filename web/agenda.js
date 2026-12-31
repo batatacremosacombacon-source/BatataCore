@@ -69,7 +69,7 @@ function hero(prelaunch){
     <div class="largePhoto">${photo(gallery[0],'high')}</div>
     <div class="wrap scene44">
       <div class="story44">
-        <p class="edition44">${prelaunch?'Pré-lançamento · 4.4':'Eventos e experiências'}</p>
+        <p class="edition44">${prelaunch?'Pré-lançamento · 4.5':'Eventos e experiências'}</p>
         <h1>Mais encontros.<br><em>Mais histórias.</em></h1>
         <p>${prelaunch?'Escolha um lugar, gere um ingresso de exemplo e teste a entrada com o Tato. Tudo em uma oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
         <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>

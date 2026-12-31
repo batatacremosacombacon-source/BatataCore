@@ -1,4 +1,6 @@
 import {esc,icon,date,hour,onSubmit,submit} from './ui.js';
+import {photoReader} from './leitor45.js';
+import {badgePrint} from './comercial45.js';
 import {money} from './precos.js';
 import {download} from './evento.js';
 import {dayCount} from './acesso43.js';
@@ -19,10 +21,12 @@ export function deskView(host,room,ops,save,accept){
     <form id="verify44"><label>Código de equipe<input name="code" required maxlength="60" placeholder="STAFF-…" autocomplete="off"></label>
     ${submit('Verificar agora')}</form>
     <video id="video44" hidden playsinline muted></video>
-    <button class="textBtn" id="scan44">${icon('qr')} Usar câmera</button><p role="status" id="match44"></p></aside></div>
+    <button class="textBtn" id="scan44">${icon('qr')} Usar câmera</button><p role="status" id="match44"></p><div id="staffPhoto45"></div></aside></div>
+    <div id="sheet45"></div>
     <h2>Documentos da edição</h2>
     <label>Filtrar lista<input id="filter44" type="search" placeholder="Nome, função ou situação"></label>
     <p id="err44" class="feedback" role="alert"></p><div id="list44" class="grid44"></div>`;
+  badgePrint(q('#sheet45'),room,ops);
   const form=q('#issue44');
   if(form){
     const {kind,name,role,note}=form.elements;
@@ -84,9 +88,11 @@ export function deskView(host,room,ops,save,accept){
   }
   onSubmit(q('#verify44'),v=>check(v.code));
   function stop(){ops.scanner.stop();video.hidden=true;scan.textContent='Usar câmera';}
+  function resetReading(){stop();turn++;out.textContent='';q('#verify44').elements.code.value='';}
+  photoReader(q('#staffPhoto45'),ops.scanner,'STAFF',value=>{stop();q('#verify44').elements.code.value=value;return check(value);},resetReading);
   scan.onclick=async()=>{
     if(!video.hidden)return stop();
-    scan.disabled=true;video.hidden=false;scan.textContent='Fechar câmera';out.textContent='';
+    resetReading();scan.disabled=true;video.hidden=false;scan.textContent='Fechar câmera';out.textContent='';
     try{await ops.scanner.start(video,value=>{stop();check(value);});}
     catch{stop();out.textContent='Câmera indisponível. Digite o código de equipe.';}
     finally{scan.disabled=false;}
@@ -98,7 +104,11 @@ export function controlBoard(host,room,fetchBoard){
     <div class="split"><div><p class="eyebrow">Operação privada · Ao vivo</p><h2>${esc(room.details.title)}</h2></div>
     <div class="actions"><button data-refresh class="btn outline">Atualizar agora</button><button class="textBtn" data-hold>Pausar atualização</button>
     <button class="textBtn" data-full hidden>Tela cheia</button></div></div>
-    <p data-time>Consultando o servidor…</p><p role="alert" class="feedback"></p><div data-totals></div></section>`;
+    <p data-time>Consultando o servidor…</p><p role="alert" class="feedback"></p><div data-totals></div>
+    <div class="traffic45"><h3>Entradas sincronizadas na última hora</h3>
+      <label ${dayCount(room.details)===1?'hidden':''}>Dia do passe<select data-flowday>${[1,2,3].map(i=>`<option value="${i}">Dia ${i}</option>`).join('')}</select></label>
+      <div data-flow></div>
+      <small>Quatro intervalos de 15 minutos pelo horário da confirmação no servidor. Uma entrada offline entra na conta ao sincronizar.</small></div></section>`;
   const board=host.firstElementChild,q=s=>board.querySelector(s);
   const full=q('[data-full]'),refresh=q('[data-refresh]'),hold=q('[data-hold]');
   if(board.requestFullscreen&&document.fullscreenEnabled){
@@ -109,13 +119,24 @@ export function controlBoard(host,room,fetchBoard){
   }
   let paused=false,timer,busy=false;
   const festival=dayCount(room.details)>1;
+  let rolling;
+  const flowDay=q('[data-flowday]');
+  function traffic(){
+    if(!rolling)return;
+    const values=rolling[+flowDay.value-1],max=Math.max(1,...values);
+    q('[data-flow]').innerHTML=values.map((n,i)=>`<div><small>${['60 a 45 min','45 a 30 min','30 a 15 min','Últimos 15 min'][i]}</small>
+      <progress aria-label="Intervalo ${i+1}" max="${max}" value="${n}"></progress><strong>${n}</strong></div>`).join('');
+  }
+  flowDay.onchange=traffic;
   async function tick(){
     if(!board.isConnected||busy)return;
     clearTimeout(timer);
     if(!document.hidden){
       busy=true;refresh.disabled=true;
       try{
-        const {at,sectors,closed,revision}=await fetchBoard();
+        const {at,sectors,closed,revision,flow}=await fetchBoard();
+        if(!board.isConnected)return;
+        rolling=flow;traffic();
         const sum=k=>sectors.reduce((s,t)=>s+t[k],0);
         const total=sum('capacity'),active=sum('confirmed'),booked=active+sum('pending');
         const tiles=[['Presenças únicas',sum('present')],['Confirmados',active],['Vagas livres',total-booked],['Fila',sum('waiting')],['Receita simulada',money(sum('gross'))]];
@@ -126,7 +147,7 @@ export function controlBoard(host,room,fetchBoard){
             return `<article class="box"><p class="eyebrow">${held>=s.capacity?'Lotado':held>=s.capacity*.9?'Últimas vagas':'Disponível'} · Lote ${s.batch} · ${s.price?money(s.price):'Grátis'}</p>
             <h3>${esc(s.name)}</h3><progress aria-label="Ocupação de ${esc(s.name)}" value="${held}" max="${s.capacity}"></progress>
             <p>${held}/${s.capacity} reservados · ${s.waiting} na fila</p>
-            <b>${s.present} presentes de ${s.confirmed} confirmados</b>
+            <b>Presenças · ${s.present} de ${s.confirmed}</b>
             ${festival?`<p>${s.days.map((n,i)=>'Dia '+(i+1)+' · '+n).join(' / ')}</p>`:''}
             <p>${money(s.gross)} em confirmações</p></article>`;
           }).join('')}</div>`;

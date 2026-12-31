@@ -80,7 +80,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.4.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.5.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -180,6 +180,16 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
   api.post(inside+'/wallet',ownerRoute,req=>service.privateWallet(req.actor.email,req.body||{}));
   api.get(inside+'/:id/board',ownerRoute,req=>service.privateBoard(req.actor.email,req.params.id));
+  api.post(inside+'/:id/quote',ownerRoute,async(req,reply)=>{
+    const info=await service.privateQuote(req.actor.email,req.params.id,req.body||{});
+    const {proposalPDF}=await import('../pdf/operacao45.js');
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Simulacao.pdf"').send(await proposalPDF(info));
+  });
+  api.post(inside+'/:id/badges',ownerRoute,async(req,reply)=>{
+    const list=await service.privateBadges(req.actor.email,req.params.id,req.body||{});
+    const {sheetPDF}=await import('../pdf/operacao45.js');
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Folhas.pdf"').send(await sheetPDF(list));
+  });
   api.post(inside+'/:id/staff',ownerRoute,req=>service.privateStaff(req.actor.email,req.params.id,req.body||{}));
   api.post(inside+'/:id/card',ownerRoute,async(req,reply)=>{
     const row=await service.privateCard(req.actor.email,req.params.id,req.body||{});
