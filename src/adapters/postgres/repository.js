@@ -1,3 +1,4 @@
+import {community} from './community.js';
 import {workspace} from './workspace.js';
 import {options} from '../../domain/rules.js';
 
@@ -12,15 +13,16 @@ function repository(db) {
   const one = async (...args) => (await rows(...args))[0];
   return {
     ...workspace(one,rows),
+    ...community(one,rows),
     invited: email => one('SELECT 1 FROM batata.memberships WHERE email=$1 AND enabled AND user_id IS NULL',email),
     async membership(userId,email) {
-      const lookup = `SELECT o.slug FROM batata.memberships m JOIN batata.organizations o ON o.id=m.org_id
+      const lookup = `SELECT o.slug AS org,o.name,m.role,m.email FROM batata.memberships m JOIN batata.organizations o ON o.id=m.org_id
         WHERE m.enabled AND m.user_id=$1 AND m.email=$2`;
       const current = await one(lookup,userId,email);
-      if(current) return current.slug;
+      if(current) return current;
       await rows(`UPDATE batata.memberships SET user_id=$1
         WHERE enabled AND email=$2 AND user_id IS NULL`,userId,email);
-      return (await one(lookup,userId,email))?.slug;
+      return one(lookup,userId,email);
     },
     inbox: org => rows(`SELECT id,name,email,event_type,size,stage,plan,frequency,estimate_cents,agreed_cents,workspace,created_at FROM batata.requests
       WHERE $1::text='batatacore' ORDER BY created_at DESC LIMIT 100`,org),

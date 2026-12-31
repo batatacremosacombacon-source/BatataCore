@@ -62,7 +62,7 @@ export function converse(question,session){
       return {text:name+' · '+priceText(plan,n)+'. Estimativa sujeita à confirmação da equipe.',links:[{label:'Pedir proposta',href:'#organizar/'+plan+'-'+n}]};
     }
   }
-  if(/pesquisa|avaliar|lembrete|preciso de conta|criar conta|estudio|plano|orcamento|preco|valor|certificado/.test(q))return;
+  if(/pix|financeiro|seguir|seguindo|cadastrar organizacao|criar organizacao|pesquisa|avaliar|lembrete|preciso de conta|criar conta|estudio|plano|orcamento|preco|valor|certificado/.test(q))return;
   const intent=classify(q);
   const type=q.match(/\b(oficina|palestra|encontro|aula|curso|workshop|festival)\b/)?.[1];
   const n=Number(q.match(/\b\d{1,5}\b/)?.[0]);

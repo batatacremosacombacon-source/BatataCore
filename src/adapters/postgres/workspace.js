@@ -3,7 +3,7 @@ export function workspace(one,rows){
     organization:org=>one('SELECT name,slug,branding,design_revision FROM batata.organizations WHERE slug=$1',org),
     saveDesign:(org,revision,design)=>one(`UPDATE batata.organizations SET branding=$3::jsonb,design_revision=design_revision+1
       WHERE slug=$1 AND design_revision=$2 RETURNING name,slug,branding,design_revision`,org,revision,JSON.stringify(design)),
-    proposal:id=>one('SELECT id,email,stage,workspace FROM batata.requests WHERE id=$1 FOR UPDATE',id),
+    proposal:id=>one('SELECT id,email,stage,workspace,agreed_cents FROM batata.requests WHERE id=$1 FOR UPDATE',id),
     newSpace:name=>one(`INSERT INTO batata.organizations(slug,name) VALUES('org-'||gen_random_uuid()::text,$1) RETURNING id,slug`,name),
     addMember:(org,email)=>one(`INSERT INTO batata.memberships(org_id,email) VALUES($1,lower(trim($2)))
       ON CONFLICT DO NOTHING RETURNING org_id`,org,email),

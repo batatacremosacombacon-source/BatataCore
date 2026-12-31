@@ -1,0 +1,141 @@
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import jpeg from 'jpeg-js';
+import {database,migrate} from '../src/adapters/postgres/connection.js';
+import {postgres} from '../src/adapters/postgres/repository.js';
+import {walletStore} from '../src/adapters/postgres/wallet.js';
+import {events} from '../src/application/events.js';
+import {wallet} from '../src/application/wallet.js';
+import {createApi} from '../src/adapters/http/api.js';
+import {chargeSpec} from '../src/domain/pix.js';
+
+const db=await database();
+await db.exec('CREATE ROLE batata_api NOLOGIN;CREATE ROLE batata_catalog NOLOGIN;');
+await migrate(db,true);await migrate(db,true);
+await db.exec("INSERT INTO batata.organizations(slug,name) VALUES('batatacore','BatataCore');INSERT INTO batata.memberships(email,org_id) SELECT 'central@example.org',id FROM batata.organizations WHERE slug='batatacore'; SET ROLE batata_api");
+const store=postgres(db),service=events({store}),account=wallet(walletStore(db));
+const key=randomBytes(32).toString('hex'),origin='https://example.org';
+const app=await createApi({service,origin,organizers:{batatacore:key},account,assets:false});
+after(async()=>{await app.close();await db.close();});
+const central={authorization:'Bearer '+key};
+async function call(path,headers={},payload,status=200){
+  const {clientIp:remoteAddress='192.0.2.200',...requestHeaders}=headers;
+  const res=await app.inject({remoteAddress,url:'/api/v1/'+path,method:payload?'POST':'GET',headers:{origin,...requestHeaders},payload});
+  assert.equal(res.statusCode,status,path+' '+(res.statusCode===status?'':res.body.slice(0,130)));
+  return res.json();
+}
+let visitor=0;
+async function sign(email){
+  await account.request({email,consent:true});
+  const [message]=await account.mail(1);
+  const code=message.body.match(/\b\d{8}\b/)[0];
+  const token=await account.confirm({email,code,name:'Pessoa Exemplo'});
+  return {clientIp:'192.0.2.'+(++visitor),cookie:'__Host-bcwallet='+token,'x-bc-access':'account'};
+}
+const application={name:'Clube da Vila',city:'Ipatinga',purpose:'Oficinas criativas mensais',confirm:true};
+const owner=await sign('clube@example.org');
+const reception=await sign('porta@example.org');
+const profile=()=>call('account',owner);
+test('foto, preferências, inscrições e organizações seguidas ficam no perfil correto',async()=>{
+  assert.equal((await profile()).name,'Pessoa Exemplo');
+  const avatar='data:image/jpeg;base64,'+jpeg.encode({data:Buffer.alloc(96*96*4,128),width:96,height:96}).data.toString('base64');
+  const prefs={name:'Ana',city:'Ipatinga',interest:'Oficinas',reminders:true,avatar};
+  await call('account/preferences',owner,{...prefs,avatar:'data:text/html,err'},400);
+  await call('account/preferences',owner,prefs);
+  await call('account/preferences',owner,{...prefs,avatar:undefined,name:'Ana Silva'});
+  const info=await profile();
+  assert.ok(info.avatar.startsWith('data:image/jpeg'));assert.ok(info.prefer_reminder);
+  assert.equal(info.name,'Ana Silva');
+  const page=await call('organizations/estudio');
+  assert.deepEqual(Object.keys(page).sort(),['color','design_revision','has_logo','name','slug','tagline']);
+  await call('account/follow',{}, {slug:'estudio',on:true},401);
+  for(let n=0;n<2;n++)await call('account/follow',owner,{slug:'estudio',on:true,email:'outra@example.org'});
+  assert.equal((await profile()).followed.length,1);
+  assert.ok((await profile()).upcoming.length);
+  const other=await call('account',reception);
+  assert.deepEqual(other.followed,[]);assert.equal(other.avatar,null);
+  await call('account/follow',owner,{slug:'estudio',on:false});
+  assert.deepEqual((await profile()).followed,[]);
+});
+test('cadastro verificado, aprovação única e permissões de equipe consultadas em cada operação',async()=>{
+  await call('admin/session',owner,null,403);
+  await call('account/apply',{},application,401);
+  await call('account/apply',owner,{...application,email:'porta@example.org'});
+  await call('account/apply',owner,application,409);
+  const [entry]=await call('admin/applications',central);
+  assert.equal(entry.email,'clube@example.org');
+  await call('admin/applications/'+entry.id,central,{status:'approved'});
+  await call('admin/applications/'+entry.id,central,{status:'approved'},409);
+  assert.equal((await profile()).application.status,'approved');
+  const admin=await call('admin/session',owner);
+  assert.equal(admin.role,'admin');assert.equal(admin.name,application.name);
+  await call('admin/applications',owner,null,403);
+  await call('admin/finance',owner,null,403);
+  const target={email:'porta@example.org',enabled:true,role:'reception'};
+  await call('admin/team',owner,{...target,email:admin.email},409);
+  await call('admin/team',owner,{...target,email:'central@example.org'},409);
+  await call('admin/team',owner,target);
+  const eventInput={title:'Trilha de desenho',city:'Ipatinga',category:'Oficina',venue:'Sala 1',
+    startsAt:new Date(Date.now()+3600000).toISOString(),duration:50,capacity:10,description:'Conceitos iniciais de ilustração.'};
+  const e=await call('admin/events',owner,eventInput,201);
+  const token=await service.register(e.id,{email:'exemplo@example.org',name:'João',consent:true});
+  const path='admin/events/'+e.id;
+  const list=await call(path+'/registrations',reception);
+  assert.equal(list[0].name,'João');assert.ok(!('email' in list[0]));
+  await call('admin/events',reception,eventInput,403);
+  await call(path+'/report',reception,null,403);
+  await call(path+'/checkin',reception,{ticket:token.ticket});
+  await call('admin/team',owner,{...target,role:'producer'});
+  await call(path+'/report',reception);
+  await call('admin/events',reception,eventInput,201);
+  await call('admin/team',reception,target,403);
+  await call(path+'/cancel',reception,{},403);
+  await call('admin/team',owner,{...target,enabled:false});
+  await call('admin/events',reception,null,403);
+  assert.equal((await call('account',reception)).suspended,true);
+  await call('account/apply',reception,application,409);
+  await call('admin/session',await sign('central@example.org'),null,403);
+  await call('admin/team',central,{...target,email:'novo@example.org',role:'admin'},403);
+});
+test('o limite de pedidos bloqueia tentativas excessivas na mesma origem',async()=>{
+  const source={clientIp:'192.0.2.99'};
+  for(let i=0;i<5;i++)await call('account/apply',source,application,401);
+  const blocked=await call('account/apply',source,application,429);
+  assert.match(blocked.error,/5 minutos/);
+  await call('account/apply',{clientIp:'192.0.2.100'},application,401);
+});
+test('recusa de cadastro não cria acesso e permite novo pedido',async()=>{
+  const org=await sign('oficinas@example.org');
+  await call('account/apply',org,application);
+  const [entry]=await call('admin/applications',central);
+  await call('admin/applications/'+entry.id,central,{status:'declined'});
+  await call('admin/session',org,null,403);
+  await call('account/apply',org,application);
+});
+test('simulação Pix não altera receitas, e a baixa exige valor exato e aceita correção auditável',async()=>{
+  const lead={email:'pedido@example.org',name:'Pedido Exemplo',consent:true,plan:'serie',frequency:5,size:20,type:'Aula'};
+  await service.request(lead);
+  const [row]=await service.inbox('batatacore');
+  const path='admin/finance/'+row.id;
+  await call(path,central,{action:'simulate'},409);
+  await service.stage('batatacore',row.id,'fechada',22550);
+  const a=await call(path,central,{action:'simulate'}),b=await call(path,central,{action:'simulate'});
+  assert.equal(a.payable,false);assert.equal(a.txid,b.txid);assert.match(a.txid,/^[a-zA-Z0-9]{26,35}$/);
+  assert.equal(a.amount,'225.50');assert.ok(!a.qr);
+  const spec=chargeSpec(row.id,22550,'teste');
+  assert.equal(spec.path,'/cob/'+a.txid);assert.equal(spec.method,'PUT');assert.equal(spec.body.valor.original,'225.50');
+  assert.equal((await call('admin/finance',central)).total.paid,0);
+  const receipt={action:'record',confirm:true,cents:22550};
+  await call(path,central,{...receipt,cents:1},409);
+  const log=await call(path,central,receipt);
+  await call(path,central,receipt,409);
+  const paid=await call('admin/finance',central);
+  assert.equal(paid.total.paid,22550);assert.equal(paid.total.due,0);
+  await assert.rejects(service.stage('batatacore',row.id,'arquivada'),e=>e.statusCode===409);
+  await call(path,central,{action:'void',receipt:log.id,confirm:true});
+  assert.equal((await call('admin/finance',central)).total.due,22550);
+  await db.exec('RESET ROLE; SET ROLE batata_catalog');
+  try{for(const t of ['applications','follows','receipts'])await assert.rejects(db.query('SELECT * FROM batata.'+t),e=>e.code==='42501');}
+  finally{await db.exec('RESET ROLE;SET ROLE batata_api');}
+});

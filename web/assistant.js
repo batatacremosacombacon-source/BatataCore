@@ -5,9 +5,12 @@ import {normalize, date, hour,link,$,api} from './ui.js';
 export function answer(question,events,lastId) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
+  if (/pix|financeiro/.test(q))return route('O Pix está em simulação para a equipe BatataCore. Não há cobrança bancária no site. As inscrições dos participantes continuam gratuitas.','#planos','Ver planos');
+  if (/seguir|seguindo/.test(q))return route('Na página de um evento, abra o nome da organização e escolha Seguir organização. As próximas datas aparecem em Minha conta.','#conta','Minha conta');
+  if (/cadastrar organizacao|criar organizacao|meu espaco/.test(q))return route('Entre com seu e-mail, apresente a organização e acompanhe a análise na conta. Após a aprovação, o painel fica disponível ali.','#conta/organizar','Cadastrar organização');
   if (/lembrete|lembra[r ]/.test(q))return route('Em inscrições feitas com mais de um dia de antecedência, marque o lembrete. Você pode desativá-lo no ingresso. A mensagem só vai para vagas confirmadas.','#ingresso','Consultar ingresso');
   if (/avaliar|avaliacao|pesquisa|satisfacao/.test(q))return route('Depois do encerramento, abra o ingresso com presença registrada e responda à pesquisa. Há uma resposta por ingresso.','#carteira','Ver histórico');
-  if (/criar conta|preciso de conta|cadastro/.test(q))return route('A inscrição dispensa cadastro. A carteira é opcional e usa um código por e-mail. Para organizar, solicite um espaço e use Primeiro acesso no painel após a liberação.','#painel','Painel do organizador');
+  if (/criar conta|preciso de conta|cadastro/.test(q))return route('Você pode se inscrever sem cadastro. Em Criar conta, informe nome e e-mail e confirme o código recebido. Na sua conta, edite o perfil, abra a carteira e solicite seu painel.','#conta/criar','Criar conta');
   if (/logo|identidade|modelo de certificado|estudio/.test(q))return route('No painel, abra Personalizar marca e documentos para editar a logo, as cores e os textos do ingresso e do certificado.','#painel','Abrir painel');
   if (/cancel|desist/.test(q)) return route('Antes do início, abra o ingresso pelo código e escolha Cancelar inscrição. A próxima pessoa da fila recebe a vaga automaticamente. Um ingresso com presença registrada não pode ser cancelado.','#ingresso','Consultar ingresso');
   if (/minha conta|carteira|recuperar ingresso|perdi|historico|perdi meu codigo|recuperar inscricao/.test(q))return route('Entre na carteira com o mesmo e-mail da inscrição. O código de oito dígitos abre seus ingressos, histórico, avisos e certificados. Nunca envie o código pelo chat.','#carteira','Minha carteira');

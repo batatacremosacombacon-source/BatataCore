@@ -86,7 +86,7 @@ test('IA recebe somente catálogo público e usa guia local quando necessário',
 test('recuperação usa origem do serviço e confirma a conta antes de trocar senha',async()=>{
   const calls=[];
   const auth=supabaseAuth({origin:'https://evento.test',url:'https://auth.test',key:'teste',
-    store:{membership:async()=> 'escola'},send:async(url,opts)=>{
+    store:{membership:async()=>({org:'escola',role:'admin'})},send:async(url,opts)=>{
       calls.push([url.pathname,opts.method,url.searchParams.get('redirect_to')]);
       return Response.json({id:randomUUID(),email:'teste@example.test',email_confirmed_at:new Date()});
     }});

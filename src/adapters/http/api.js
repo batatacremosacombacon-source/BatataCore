@@ -29,7 +29,8 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     if(req.url.startsWith('/api/')) {
       const publicBanner=/^\/api\/v1\/logos\/[a-z0-9-]{2,64}(?:\?v=\d+)?$/.test(req.url)||/^\/api\/v1\/events\/[a-f0-9-]{36}\/banner(?:\?v=\d+)?$/i.test(req.url);
       res.header('Cache-Control','no-store');
-      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || (!publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
+      const publicOrg=/^\/api\/v1\/organizations\/[a-z0-9-]{2,64}$/.test(req.url);
+      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || (!publicOrg && !publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
       if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
     }
@@ -37,33 +38,55 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   await api.register(rateLimit,{global:false});
   api.setErrorHandler((err,req,reply)=>{
     if(err instanceof DomainError) return reply.code(err.statusCode).send({error:err.message});
-    if(err.statusCode===429) return reply.code(429).send({error:'Aguarde um minuto e tente novamente.'});
+    if(err.statusCode===429){
+      const seconds=Number(reply.getHeader('retry-after'));
+      const minutes=Math.ceil(seconds/60);
+      const delay=minutes>0?(minutes===1?'um minuto':minutes+' minutos'):'alguns minutos';
+      return reply.code(429).send({error:'Muitas tentativas. Aguarde '+delay+' e tente novamente.'});
+    }
     if(err.statusCode>=400 && err.statusCode<500) return reply.code(err.statusCode).send({error:'Confira o formato dos dados.'});
     console.error('Falha na requisição',req.id,err.code || err.name);
     reply.code(500).send({error:'Não foi possível concluir. Tente novamente.'});
   });
   const limited = {config:{rateLimit:{max:20,timeWindow:'1 minute'}}};
   const bearer = req => /^Bearer ([^\s]+)$/.exec(req.headers.authorization||'')?.[1];
+  const secure=origin?.startsWith('https://')!==false;
+  const cookie=secure?'__Host-bcwallet':'bcwallet';
+  const session=req=>req.headers.cookie?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
   const operator = request => {
-    if(auth) return auth.identify(bearer(request));
+    if(account&&request.headers['x-bc-access']==='account'&&!request.headers.authorization)return account.operator(session(request));
+    if(auth) return auth.resolve(bearer(request));
     const credentials=Buffer.from((request.headers.authorization||'').replace(/^Bearer /,''));
     const match=keys.find(([,key])=>key.length===credentials.length && timingSafeEqual(key,credentials));
     if(!match) throw new DomainError(401,'Chave do organizador inválida.');
-    return match[0];
+    return {org:match[0],role:'admin',email:null};
   };
-  const privateRoute={config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{req.org=await operator(req);}};
+  const withRoles=(...roles)=>({config:{rateLimit:{max:90,timeWindow:'1 minute'}},preHandler: async req=>{
+    req.actor=await operator(req);
+    requireThat(roles.includes(req.actor.role),'Sua função não permite esta ação.',403);
+    req.org=req.actor.org;
+  }});
+  const privateRoute=withRoles('admin');
+  const productionRoute=withRoles('admin','producer');
+  const venueRoute=withRoles('admin','producer','reception');
   async function present(row) {
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.5.0',wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.6.0',wallet:!!account,assistant:!!assistant}));
   if(account && !preview){
-    const secure=origin?.startsWith('https://')!==false;
-    const cookie=secure?'__Host-bcwallet':'bcwallet';
-    const session=req=>req.headers.cookie?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
+
     const setSession=(reply,value)=>reply.header('Set-Cookie',
       cookie+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(value?28800:0)+(secure?'; Secure':''));
     const codeLimit={config:{rateLimit:{max:5,timeWindow:'5 minutes'}}};
+    api.get('/api/v1/account',limited,req=>account.account(session(req)));
+    api.post('/api/v1/account/preferences',{...limited,bodyLimit:150000},req=>{
+      const data=req.body||{};
+      const avatar=data.avatar===undefined?undefined:designInput({logo:data.avatar}).logo;
+      return account.preferences(session(req),{...data,avatar});
+    });
+    api.post('/api/v1/account/apply',codeLimit,req=>account.apply(session(req),req.body||{}));
+    api.post('/api/v1/account/follow',limited,req=>account.follow(session(req),req.body||{}));
     api.get('/api/v1/wallet',limited,req=>account.read(session(req)));
     api.post('/api/v1/wallet/request',codeLimit,async req=>{
       requireThat(await mail?.status(),'Envio temporariamente indisponível. Você ainda pode usar o código do ingresso.',503);
@@ -88,13 +111,21 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   }
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
     async req=>assistant(req.body||{},await service.list()));
-  api.get('/api/v1/admin/mail',privateRoute,async()=>({ready:await mail?.status()||false}));
-  const eventRoute={...privateRoute,bodyLimit:840000};
+  api.get('/api/v1/organizations/:slug',limited,req=>service.publicPage(req.params.slug));
+  api.get('/api/v1/admin/session',venueRoute,req=>req.actor);
+  api.get('/api/v1/admin/team',privateRoute,req=>service.team(req.actor));
+  api.post('/api/v1/admin/team',privateRoute,req=>service.assign(req.actor,req.body||{}));
+  api.get('/api/v1/admin/applications',privateRoute,req=>service.applications(req.actor));
+  api.post('/api/v1/admin/applications/:id',privateRoute,req=>service.decide(req.actor,req.params.id,req.body||{}));
+  api.get('/api/v1/admin/finance',privateRoute,req=>service.finance(req.actor));
+  api.post('/api/v1/admin/finance/:id',privateRoute,req=>service.payment(req.actor,req.params.id,req.body||{}));
+  api.get('/api/v1/admin/mail',productionRoute,async()=>({ready:await mail?.status()||false}));
+  const eventRoute={...productionRoute,bodyLimit:840000};
   api.post('/api/v1/admin/events/:id/edit',eventRoute,req=>service.edit(req.org,req.params.id,eventInput(req.body)));
   api.post('/api/v1/admin/events/:id/cancel',privateRoute,req=>service.withdraw(req.org,req.params.id,req.body||{}));
   api.post('/api/v1/admin/requests/:id/stage',privateRoute,req=>service.stage(req.org,req.params.id,req.body?.stage,req.body?.agreed_cents));
-  api.get('/api/v1/admin/space',privateRoute,req=>service.organization(req.org));
-  api.post('/api/v1/admin/space',eventRoute,req=>service.design(req.org,designInput(req.body)));
+  api.get('/api/v1/admin/space',venueRoute,req=>service.organization(req.org));
+  api.post('/api/v1/admin/space',{...privateRoute,bodyLimit:150000},req=>service.design(req.org,designInput(req.body)));
   api.post('/api/v1/admin/requests/:id/space',privateRoute,req=>service.provision(req.org,req.params.id,req.body||{}));
   api.get('/api/v1/logos/:org',async(req,res)=>{
     const logo=await service.logo(req.params.org);
@@ -119,7 +150,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const data=await service.banner(req.params.id);
     return res.type('image/jpeg').send(Buffer.from(data));
   });
-  api.get('/api/v1/admin/events/:id/report',privateRoute,req=>service.report(req.org,req.params.id));
+  api.get('/api/v1/admin/events/:id/report',productionRoute,req=>service.report(req.org,req.params.id));
   api.post('/api/v1/events/:id/registrations',limited,async(req,res)=>{
     const ticket=await service.register(req.params.id,req.body||{});
     return res.code(201).send(await present(ticket));
@@ -140,10 +171,18 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/tickets/cancel',limited,async req=>present(await service.cancel(req.body?.ticket)));
   api.get('/api/v1/certificates/:code',limited,async req=>service.validate(req.params.code));
   api.post('/api/v1/requests',limited,async(req,res)=>res.code(201).send(await service.request(req.body||{})));
-  api.get('/api/v1/admin/events',privateRoute,req=>service.dashboard(req.org));
+  api.get('/api/v1/admin/events',venueRoute,async req=>{
+    const list=await service.dashboard(req.org);
+    if(req.actor.role!=='reception')return list;
+    return list.map(({id,title,starts_at,city,category,theme,capacity,confirmed,waiting,present,cancelled_at})=>
+      ({id,title,starts_at,city,category,theme,capacity,confirmed,waiting,present,cancelled_at}));
+  });
   api.post('/api/v1/admin/events',eventRoute,async(req,res)=>res.code(201).send(await service.publish(req.org,eventInput(req.body))));
-  api.get('/api/v1/admin/events/:id/registrations',privateRoute,req=>service.participants(req.org,req.params.id));
-  api.post('/api/v1/admin/events/:id/checkin',privateRoute,req=>{
+  api.get('/api/v1/admin/events/:id/registrations',venueRoute,async req=>{
+    const list=await service.participants(req.org,req.params.id);
+    return req.actor.role==='reception'?list.map(({email,...row})=>row):list;
+  });
+  api.post('/api/v1/admin/events/:id/checkin',venueRoute,req=>{
     const code=req.body?.ticket;
     requireThat(typeof code==='string','Informe o código de ingresso.');
     return service.checkIn(req.org,req.params.id,code.trim().replace(/^BC3:/i,''));

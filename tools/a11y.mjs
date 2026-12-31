@@ -9,12 +9,16 @@ import {createApi} from '../src/adapters/http/api.js';
 
 const db=await database();
 await migrate(db,true);
+await db.exec("INSERT INTO batata.organizations(slug,name) VALUES ('batatacore','Equipe local') ON CONFLICT DO NOTHING");
 const account=wallet(walletStore(db));
 const store=postgres(db),service=events({store,demo:true});
 const origin='http://127.0.0.1:3418';
-const server=await createApi({service,demo:true,origin,account,organizers:{estudio:'ensaio-local-estudio-35-'.repeat(2)}});
+const server=await createApi({service,demo:true,origin,account,organizers:{batatacore:'ensaio-local-central-36-'.repeat(2),estudio:'ensaio-local-estudio-35-'.repeat(2)}});
 // Massa descartável em memória. O servidor não tem remetente, conta externa nem conexão de produção.
 const person={name:'Joana Exemplo',email:'joana@example.org',consent:true};
+await service.request({...person,type:'Oficina particular',size:50,plan:'serie',frequency:6});
+const [request]=await service.inbox('batatacore');
+await service.stage('batatacore',request.id,'fechada',23400);
 const [one,two]=await service.list();
 const first=await service.register(one.id,person);
 await service.register(two.id,person);

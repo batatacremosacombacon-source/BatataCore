@@ -76,5 +76,5 @@ export function roster(rows,target,states){
     normalize([r.name,r.email,r.ticket_type].join(' ')).includes(q));
   $('#personCount').textContent=subset.length+' de '+rows.length+' inscrições';
   target.innerHTML=subset.map(r=>`<div><strong>${esc(r.name)}</strong> · ${r.checked_at?'Presente':states[r.state]}
-    <p>${esc(r.ticket_type)} · ${esc(r.email)}</p></div>`).join('')||'<p>Nenhuma inscrição encontrada.</p>';
+    <p>${esc(r.ticket_type)}${r.email?' · '+esc(r.email):''}</p></div>`).join('')||'<p>Nenhuma inscrição encontrada.</p>';
 }

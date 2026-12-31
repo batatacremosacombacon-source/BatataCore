@@ -129,6 +129,7 @@ export function organize(main,demo,plan) {
     <div class="split"><section><p class="eyebrow">Para organizadores</p>
       <h1>Da inscrição ao certificado.</h1><p class="lead">Você define a atividade e o tamanho da turma. A gente ajuda a preparar a página, ensaiar a entrada e fechar a lista de presença.</p>
       <ul class="info"><li>${icon('ticket')} Inscrições gratuitas e lista de espera</li><li>${icon('qr')} Check-in por QR Code ou código digitado</li><li>${icon('check')} Certificados com código de validação</li></ul>
+      <a class="btn navy start36" href="#conta/organizar">Cadastrar minha organização ${icon('arrow')}</a>
       <a class="textBtn" href="#planos">Comparar os planos ${icon('arrow')}</a>
       <a class="textBtn" href="#painel">Já organizo eventos ${icon('arrow')}</a>
     </section>

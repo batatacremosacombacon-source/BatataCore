@@ -1,3 +1,4 @@
+import {communityService} from './community.js';
 import {estimate} from '../../web/precos.js';
 import {requireThat, identity, number, text, newEvent, uuid, reservation, allowCheckIn, options} from '../domain/rules.js';
 
@@ -40,6 +41,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
     });
   }
   return {
+    ...communityService(store,clock),
     edit:(org,id,input)=>revise(org,id,input,false),
     withdraw:(org,id,input)=>revise(org,id,input,true),
     async organization(org){
@@ -94,7 +96,12 @@ export function events({store, clock = () => new Date(), demo=false}) {
       requireThat(org==='batatacore','Acesso restrito à equipe.',403);
       requireThat(['nova','conversa','fechada','arquivada'].includes(stage),'Etapa inválida.');
       requireThat(amount===null || (Number.isSafeInteger(amount)&&amount>=0&&amount<=999999999),'Valor inválido.');
-      const result=await store.stage(org,uuid(id),stage,amount);
+      const result=await store.atomic(async tx=>{
+        const row=await tx.proposal(uuid(id));
+        requireThat(row,'Proposta não encontrada.',404);
+        if(await tx.receipt(id))requireThat(stage==='fechada'&&amount===row.agreed_cents,'Corrija a baixa antes de mudar a proposta.',409);
+        return tx.stage(org,id,stage,amount);
+      });
       requireThat(result,'Proposta não encontrada.',404);
       return result;
     },

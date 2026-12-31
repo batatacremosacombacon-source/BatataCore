@@ -67,15 +67,17 @@ export function galleryMotion(advance){
   const el=$('#mascot'),gallery=$('.gallery');
   let count=0;
   el.onclick=()=>{
-    const labels=['Oba!','Bora lá!','Mais uma?','Toca aqui!'];
-    $('#hi').textContent=labels[count++%labels.length];
+    const labels=['Oba!','Adorei!','Bora lá!','Toca aqui!'];
+    const pose=count++%labels.length;
+    $('#hi').textContent=labels[pose];
     if(!moving()){
       $('.pauseMotion').focus({preventScroll:true});
       $('#hi').textContent='Ative o movimento!';
       return;
     }
+    el.dataset.pose=['wink','love','wow','grin'][pose];
     el.classList.remove('cheer');void el.offsetWidth;el.classList.add('cheer');
-    burst(el);
+    burst(el,pose===1?'heart':'party');
   };
   el.onanimationend=e=>{if(e.animationName==='salute')el.classList.remove('cheer');};
   gallery.addEventListener('pointermove',ev=>{

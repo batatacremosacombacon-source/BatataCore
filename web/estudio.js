@@ -2,7 +2,7 @@ import {$,all,api,esc,icon,onSubmit,submit} from './ui.js';
 import {theme,themes} from './evento.js';
 import {burst} from './palco.js';
 
-async function resize(file){
+export async function resize(file,crop=false){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4000000)throw Error('Use JPG, PNG ou WebP de até 4 MB.');
   const source=await createImageBitmap(file);
   try{
@@ -10,7 +10,7 @@ async function resize(file){
     canvas.width=canvas.height=256;
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);
-    const scale=250/Math.max(source.width,source.height);
+    const scale=crop?256/Math.min(source.width,source.height):250/Math.max(source.width,source.height);
     const w=source.width*scale,h=source.height*scale;
     ctx.drawImage(source,(256-w)/2,(256-h)/2,w,h);
     return canvas.toDataURL('image/jpeg',.87);

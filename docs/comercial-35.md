@@ -8,7 +8,7 @@ Proposta inicial para testar com oficinas, cursos e comunidades que organizam at
 | Série | Preparar o calendário e revisar as páginas com a organização | R$ 59 para 1–2 datas, R$ 45 para 3–5 e R$ 39 para 6 ou mais |
 | Parceria | Incluir ensaio da recepção e plano de operação | A partir de R$ 249 |
 
-A faixa vale para todas as datas negociadas na mesma proposta. Seis edições na Série somam R$ 234. O apoio da Parceria para duas edições parte de R$ 498. Antes de fechar, confirmar datas, volume de inscrições, cota de envio disponível, tempo da equipe e eventuais deslocamentos. Registrar o escopo e o pagamento combinado fora da plataforma. As opções comerciais definem serviços e não bloqueiam recursos no painel.
+A faixa vale para todas as datas negociadas na mesma proposta. Seis edições na Série somam R$ 234. O apoio da Parceria para duas edições parte de R$ 498. Antes de fechar, confirmar datas, volume de inscrições, cota de envio disponível, tempo da equipe e eventuais deslocamentos. Registrar o escopo e combinar o pagamento fora da plataforma. A partir da versão 3.6, anotar o recebimento no Financeiro após conferir o valor integral. As opções comerciais definem serviços e não bloqueiam recursos no painel.
 
 ## Como validar a oferta
 

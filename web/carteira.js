@@ -1,45 +1,8 @@
+import {access,headerAccount} from './conta.js';
 import {$,all,api,icon,esc,goBack,submit,consent,label,onSubmit,date,hour} from './ui.js';
 import {theme} from './evento.js';
 import {burst} from './palco.js';
 
-function access(main,show){
-  main.innerHTML=`<div class="wrap page walletLogin">${goBack()}
-    <div class="walletSplit"><section><p class="eyebrow"><span></span>Área do participante</p>
-      <h1>Minha carteira</h1>
-      <p class="lead">Seus ingressos, certificados e avisos em um só lugar.</p>
-      <div class="walletPicture" aria-hidden="true"><div class="littlePass">${icon('ticket')} BatataCore</div><div class="pocket">${icon('heart')}</div><img src="/assets/festa.png" alt=""></div>
-    </section><section class="box" id="entry"></section></div>
-    <div id="entryHelp"><h2>Já tem o código do ingresso?</h2>
-    <a class="textBtn" href="#ingresso">Consultar pelo código ${icon('arrow')}</a></div>
-  </div>`;
-  const entry=$('#entry');
-  function start(){
-    entry.innerHTML=`<h2>Entrar ou criar conta</h2>
-      <p>Use o mesmo e-mail da inscrição para recuperar seus ingressos. O primeiro acesso cria sua conta sem senha.</p>
-      <form>${label('Seu e-mail','email','type="email" maxlength="254" autocomplete="email"')}
-      ${consent}${submit('Receber código de acesso')}</form>
-      <p>O envio pode levar alguns minutos. Confira também o spam.</p>`;
-    onSubmit(entry.querySelector('form'),async({email},form)=>{
-      await api('wallet/request',{email,consent:true});
-      if(!form.isConnected)return;
-      verify(email);
-    });
-  }
-  function verify(email){
-    entry.innerHTML=`<h2>Confira seu e-mail</h2><p>Digite os oito números enviados para <strong>${esc(email)}</strong>. O código expira 15 minutos após a emissão.</p>
-      <form>${label('Código de acesso','code','inputmode="numeric" autocomplete="one-time-code" maxlength="8" minlength="8" pattern="[0-9]{8}"')}
-      ${submit('Abrir minha carteira')}</form>
-      <button class="textBtn" id="changeEmail">Voltar e conferir o e-mail</button>
-      <p>Aguarde cinco minutos entre pedidos. Use sempre o último código.</p>`;
-    entry.querySelector('input').focus();
-    $('#changeEmail').onclick=start;
-    onSubmit(entry.querySelector('form'),async({code},form)=>{
-      await api('wallet/confirm',{email,code});
-      if(form.isConnected)await show(true);
-    });
-  }
-  start();
-}
 const messages={promotion:'Sua vaga foi liberada',change:'O evento foi atualizado',cancel:'Evento cancelado',withdraw:'Inscrição cancelada',
   certificate:'Certificado disponível',arrival:'Presença registrada',booking:'Inscrição recebida'};
 const state=t=>t.cancelled_at?'Evento cancelado':t.state==='cancelled'?'Inscrição cancelada':t.checked_at?'Presença registrada':
@@ -62,14 +25,14 @@ export async function walletPage(main,enabled,openTicket,initialTab){
   async function show(welcome=false){
     const data=await api('wallet');
     if(!scope.isConnected)return;
-    if(!data.connected){access(scope,show);return;}
+    if(!data.connected){access(scope,show,'carteira');return;}
     const tickets=data.tickets,alerts=data.notices;
     const choices={ativos:'Ingressos',historico:'Histórico',certificados:'Certificados',avisos:'Avisos',perfil:'Perfil'};
     const unread=()=>alerts.filter(n=>n.unread).length;
     scope.innerHTML=`<section class="wrap page wallet">
       <div class="walletTop"><div><p class="eyebrow">Área do participante</p><h1>Minha carteira</h1>
         <p>${data.name?'Olá, '+esc(data.name)+' · ':''}${esc(data.email)}</p></div>
-        <div class="actions"><button class="textBtn" id="refreshWallet">Atualizar</button>
+        <div class="actions"><a class="textBtn" href="#conta">Minha conta</a><button class="textBtn" id="refreshWallet">Atualizar</button>
           <button class="btn outline" id="logout">Sair</button></div></div>
       <nav class="walletNav" aria-label="Seções da carteira">${Object.entries(choices).map(([id,title])=>`<button data-page="${id}">${title}${id==='avisos'?'<span id="unread"></span>':''}</button>`).join('')}</nav>
       <div id="walletList"></div>
@@ -87,7 +50,7 @@ export async function walletPage(main,enabled,openTicket,initialTab){
     };
     $('#logout').onclick=act(async()=>{
       await api('wallet/logout',{});
-      if(scope.isConnected)access(scope,show);
+      headerAccount(false);if(scope.isConnected)access(scope,show,'carteira');
     });
     $('#refreshWallet').onclick=act(()=>show());
     function count(){ $('#unread').textContent=unread()?' ('+unread()+')':''; }
@@ -98,7 +61,7 @@ export async function walletPage(main,enabled,openTicket,initialTab){
       let html='';
       const cert=section==='certificados';
       if(section==='perfil'){
-        html=`<form class="box profile"><h2>Seu perfil</h2><p>${esc(data.email)}</p><label>Como quer ser chamado?
+        html=`<a href="#conta/perfil" class="textBtn">Foto e preferências da conta ${icon('arrow')}</a><form class="box profile"><h2>Seu perfil</h2><p>${esc(data.email)}</p><label>Como quer ser chamado?
           <input name="name" required minlength="2" maxlength="80" autocomplete="given-name" value="${esc(data.name)}"></label>
           <p>Este nome aparece só na carteira. Os ingressos mantêm o nome da inscrição.</p>${submit('Salvar nome')}</form>`;
       }else if(section==='avisos'){

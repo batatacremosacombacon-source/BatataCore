@@ -21,16 +21,17 @@ export function supabaseAuth({url, key, store, origin, send = fetch}) {
     requireThat(response.ok,denied,401);
     return response.status===204 ? null : response.json();
   }
-  async function identify(token) {
+  async function resolve(token) {
     requireThat(typeof token==='string' && token.length>0 && token.length<6000,denied,401);
     const user = await auth('user',undefined,token);
     requireThat(user?.id && user.email_confirmed_at && user.email && !user.is_anonymous,denied,403);
-    const org = await store.membership(user.id,user.email.toLowerCase());
-    requireThat(org,denied,403);
-    return org;
+    const actor=await store.membership(user.id,user.email.toLowerCase());
+    requireThat(actor?.org&&actor.role,denied,403);
+    return actor;
   }
+  const identify=async token=>(await resolve(token)).org;
   return {
-    identify,
+    identify,resolve,
     async recover({email}){
       requireThat(typeof email==='string' && email.length<=254 && email.includes('@'),'Informe seu e-mail.');
       try { await auth('recover?redirect_to='+encodeURIComponent(origin+'/'),{email:email.trim().toLowerCase()}); }
@@ -56,8 +57,8 @@ export function supabaseAuth({url, key, store, origin, send = fetch}) {
         return {pending:true};
       }
       const data = await auth('token?grant_type=password',{email,password});
-      const org=await identify(data.access_token);
-      return {token:data.access_token,inbox:org==='batatacore'};
+      const actor=await resolve(data.access_token);
+      return {token:data.access_token,inbox:actor.org==='batatacore'&&actor.role==='admin'};
     },
     async logout(token) {
       if(token) await auth('logout?scope=local',{},token);
