@@ -10,21 +10,24 @@ export function mountMap(root,t,passes,{select,theme,bottom=false}={}){
     root.innerHTML=`<p>${count?'Entrada sem lugar marcado':'Defina a capacidade do setor.'} ${esc(t.gate)}</p>`;
     return;
   }
+  const group={table:'Mesas',box:'Camarotes',access:'Fileiras acessíveis'}[t.arrangement]||'Fileiras';
+  const row=i=>['table','box'].includes(t.arrangement)?String(i):rowName(i);
+  root.classList.add('group42-'+(t.arrangement||'rows'));
   const first=firstSeat({...t,capacity:count},taken);
   const rows=Math.ceil(count/cols);
   const pageSize=6,pages=Math.ceil(rows/pageSize);
   let current=first?Math.floor((first-1)/cols/pageSize):0;
   let chosen=null;
   const caption=t.sector||t.name||'Setor';
-  root.innerHTML=`<header><strong>${esc(caption)}</strong> · ${count-taken.size} livres
+  root.innerHTML=`<header><strong>${esc(caption)}</strong> · ${group} · ${count-taken.size} livres
     ${t.gate?`<small>${esc(t.gate)}</small>`:''}</header>
     <div class="stage40">Frente do palco</div>
     <div class="grid40" role="group" aria-label="Lugares de ${esc(caption)}"></div>
     <div class="paging40" ${pages===1?'hidden':''}>
-      <button type="button" data-prev aria-label="Fileiras anteriores">←</button>
-      <label>Fileiras <select aria-label="Faixa de fileiras">${Array.from({length:pages},(_,i)=>
-        `<option value="${i}">${rowName(i*pageSize+1)} – ${rowName(Math.min(rows,(i+1)*pageSize))}</option>`).join('')}</select></label>
-      <button type="button" data-next aria-label="Próximas fileiras">→</button>
+      <button type="button" data-prev aria-label="Grupo anterior">←</button>
+      <label>${group} <select aria-label="Faixa de lugares">${Array.from({length:pages},(_,i)=>
+        `<option value="${i}">${row(i*pageSize+1)} – ${row(Math.min(rows,(i+1)*pageSize))}</option>`).join('')}</select></label>
+      <button type="button" data-next aria-label="Próximo grupo">→</button>
     </div>
     <div class="key40"><span>Livre</span><span>Ocupado</span></div>
     ${select&&first?`<button type="button" data-auto class="textBtn">Primeiro livre</button>`:''}
@@ -39,7 +42,7 @@ export function mountMap(root,t,passes,{select,theme,bottom=false}={}){
     find('[data-next]').disabled=current===pages-1;
     let html='';
     for(let r=current*pageSize;r<Math.min(rows,(current+1)*pageSize);r++){
-      html+=`<div class="row40"><b>${rowName(r+1)}</b>`;
+      html+=`<div class="row40"><b>${row(r+1)}</b>`;
       for(let i=1;i<=cols;i++){
         const n=r*cols+i,used=taken.has(n);
         const gap=i===Math.floor(cols/2)+1&&cols>3?' alley40':'';

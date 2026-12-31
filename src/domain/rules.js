@@ -64,6 +64,10 @@ function ticketTypes(items,capacity){
       requireThat(!sectors.has(sector),'Cada categoria numerada precisa de um setor exclusivo.');
       sectors.add(sector);
     }
+    if(item.arrangement!==undefined&&item.arrangement!=='rows'){
+      requireThat(design.columns&&['table','box','access'].includes(item.arrangement),'Escolha lugares numerados para esse formato.');
+      design.arrangement=item.arrangement;
+    }
     return {name,capacity:number(item.capacity),detail,...design,...lot(item)};
   });
   requireThat(types.reduce((sum,t)=>sum+t.capacity,0)===capacity,'A soma das modalidades deve ser igual ao total de vagas.');
@@ -89,7 +93,7 @@ export function newEvent(input, now) {
     title:text(input.title,'Título',3,90), category:text(input.category,'Categoria',2,40),
     venue:text(input.venue,'Local'),city:text(input.city,'Cidade'),startsAt:date,
     duration:number(input.duration,1440),capacity:number(input.capacity),
-    cover:['comunidade','encontro','producao','cafe','design','conexao'].includes(input.cover)?input.cover:'comunidade',
+    cover:['comunidade','encontro','producao','cafe','design','conexao','orbita','mare','luzes'].includes(input.cover)?input.cover:'comunidade',
     certificate:input.certificate === true, description:text(input.description,'Descrição',15,1500)
   };
 }

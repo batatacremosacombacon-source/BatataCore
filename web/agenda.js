@@ -4,7 +4,31 @@ import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
 import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
 import { $, all, date, hour, icon, esc, link, normalize, goBack, notice, personal, consent, submit, onSubmit, api } from './ui.js';
 
+const cinema={
+  "orbita": [
+    "Lua sobre as montanhas. Uma sequência acelerada mostra a Lua surgindo entre rochas.",
+    "Moon · Joshua Tree National Park, EUA",
+    "https://commons.wikimedia.org/wiki/File:Moon_(30549457916).webm",
+    "Domínio público",
+    "https://commons.wikimedia.org/wiki/File:Moon_(30549457916).webm"
+  ],
+  "mare": [
+    "A tartaruga na tela do cinema dá lugar a um voo sobre os recifes da ilha Lady Musgrave, Austrália.",
+    "Green sea turtle by drone · Adam Fish",
+    "https://commons.wikimedia.org/wiki/File%3AAerial_view_of_a_green_sea_turtle_%28Chelonia_mydas%29_swimming_in_the_reef_at_Lady_Musgrave_Island%2C_Queensland%2C_Australia.webm",
+    "CC BY 3.0",
+    "https://creativecommons.org/licenses/by/3.0/"
+  ],
+  "luzes": [
+    "Fogos dourados e brancos iluminam o céu noturno. O vídeo contém flashes.",
+    "Fireworks in summer · Joyful spherical creature",
+    "https://commons.wikimedia.org/wiki/File%3AFireworks_in_summer.webm",
+    "CC BY-SA 4.0",
+    "https://creativecommons.org/licenses/by-sa/4.0/"
+  ]
+};
 const descriptions={
+  ...Object.fromEntries(Object.entries(cinema).map(([key,values])=>[key,values[0]])),
   conexao:'Conexão Criativa. Do rascunho ao palco. Ideias que ganham voz.',
   design:'Design na Prática. Cor, forma e textura. Crie o seu cartaz.',
   cafe:'Café com Código. Um projeto. Muitas mãos. Programe em dupla.'
@@ -12,27 +36,33 @@ const descriptions={
 const art=e=>e.media==='padrao'?(e.cover||'comunidade'):e.media;
 const image=(e,loading='eager')=>`<img class="cover ${art(e)}" src="${esc(coverUrl(e))}" loading="${loading}" alt="">`;
 const time=e=>e.showcase?esc(e.category):`<time datetime="${e.starts_at}">${date(e.starts_at,{day:'numeric',month:'short'})} · ${hour(e.starts_at)}</time>`;
-const play=e=>e.sample?`<button type="button" class="play" data-video="${e.media}" aria-label="Ver vídeo de ${esc(e.title)}">${icon('play')} <span>Ver vídeo</span></button>`:'';
+const play=e=>e.sample?`<button type="button" class="play" data-video="${e.media}" aria-label="Ver vídeo${e.media==='luzes'?' · flashes':''} de ${esc(e.title)}">${icon('play')} <span>${e.media==='luzes'?'Ver vídeo · flashes':'Ver vídeo'}</span></button>`:'';
 
 export function video(media) {
   if(!Object.hasOwn(descriptions,media)) return;
   const player=$('#movie video');
+  const source=cinema[media],credits=$('#credits42');
+  credits.innerHTML=source?`Capa gerada por IA. Montagem ilustrativa com trecho editado de <a href="${source[2]}" target="_blank" rel="noopener noreferrer">${esc(source[1])}</a> · <a href="${source[4]}" target="_blank" rel="noopener noreferrer">${source[3]}</a>${media==='luzes'?' · A mesma licença se aplica a esta montagem.':''}`:'';
+  $('#movieTitle').textContent=media==='luzes'?'Vídeo com flashes':'Vídeo do evento';
   player.src='/filmes/'+media+'.mp4';
   $('#transcript').textContent='Vídeo de exemplo sem áudio. '+descriptions[media];
   $('#movie').showModal();
-  player.play().catch(()=>{});
+  if(media!=='luzes')player.play().catch(()=>{});
 }
 
 const gallery=[
+  ['orbita','Grupo observa o céu com telescópios na serra'],
+  ['mare','Cinema ao ar livre com uma tartaruga no telão'],
+  ['producao','Organizadora recebendo uma pessoa na entrada do evento'],
+  ['luzes','Público acompanha um espetáculo de fogos na orla'],
   ['encontro','Dois amigos sorrindo em um festival ao ar livre'],
-  ['comunidade','Público reunido para uma palestra em um pátio ao ar livre'],
-  ['producao','Organizadora recebendo uma pessoa na entrada do evento']
+  ['comunidade','Público reunido para uma palestra em um pátio ao ar livre']
 ];
 const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="${alt}" fetchpriority="${priority}">`;
 function hero(prelaunch){
   return `<section class="welcome"><div class="wrap opening">
     <div class="invite">
-      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.1':'Eventos e experiências'}</p>
+      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.2':'Eventos e experiências'}</p>
       <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
       <p>${prelaunch?'Escolha seu lugar, receba um ingresso de exemplo e assuma a portaria. O Tato te acompanha nessa oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
       <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
@@ -67,7 +97,7 @@ function afterList(){
 
 function card(e,saved) {
   return `<article class="card ${theme(e)}"><a href="${link(e)}">
-    <div class="cardPhoto">${image(e,'lazy')}<span class="badge">${esc(e.category)}</span></div>
+    <div class="cardPhoto">${image(e,'lazy')}<span class="badge">${esc(e.category)}</span>${e.media==='luzes'?'<span class="flash42">Vídeo com flashes</span>':''}</div>
     <div class="cardText">
       <p class="when">${e.showcase?'Evento de exemplo':time(e)}</p>
       <h3>${esc(e.title)} ${icon('diagonal')}</h3>

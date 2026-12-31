@@ -53,11 +53,15 @@ export async function ticketPDF(row){
       if(line)chunks.push(line);
       if(chunks.length<=lines)break;
     }
-    chunks.forEach((s,i)=>put(s,34,top+i*size*1.17,size,font));
+    chunks.forEach((s,i)=>put(s,top>=122&&top<220?aligned(s,font,size):34,top+i*size*1.17,size,font));
   };
   const accents={oceano:rgb(.02,.33,.69),bosque:rgb(.03,.42,.32),uva:rgb(.40,.22,.68),
     cereja:rgb(.69,.1,.28),noite:navy,solar:orange};
   const brand=row.branding||{};
+  function aligned(text,font,size){
+    const offset=352-font.widthOfTextAtSize(text,size);
+    return 34+offset*(brand.ticketAlign==='center'?0.5:brand.ticketAlign==='right'?1:0);
+  }
   const type=row.ticket_types?.find(t=>t.name===row.ticket_type);
   const place=position(type,row.seat);
   const accent=accents[type?.accent||brand.color||row.theme]||orange;
@@ -91,9 +95,10 @@ export async function ticketPDF(row){
   rule(88);
   fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(place?'  /  '+place:''),96,10,2);
   rect(26,98,3,13,accent);
-  fit(row.title,122,25);
-  put('PARTICIPANTE',34,183,9,bold,gray);
-  fit(row.name,197,16);
+  const reversed=brand.ticketOrder==='name';
+  fit(row.title,reversed?178:122,reversed?22:25);
+  put('PARTICIPANTE',aligned('PARTICIPANTE',bold,9),reversed?122:183,9,bold,gray);
+  fit(row.name,reversed?136:197,16);
   rule(241);
   put('DATA E HORA  /  BRASÍLIA',34,252,9,bold,gray);
   const start=new Date(row.starts_at);

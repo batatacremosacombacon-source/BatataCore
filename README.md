@@ -1,4 +1,8 @@
-# BatataCore 4.1
+# BatataCore 4.2
+
+Consulte o [guia de operação 4.2](docs/operacao-42.md) e os [créditos dos vídeos](docs/midia-42.md). Aplique `batatacore_42` sobre a 4.1 antes de atualizar a API. O painel e as cópias de teste seguem exclusivos do proprietário. Mantenha `BC_EVENT_RELEASE` ausente.
+
+## Base da versão 4.1
 
 A [operação 4.1](docs/operacao-41.md) adiciona criação assistida pelo Tato, planta interativa, modelos de documentos por evento, acompanhamento da preparação, calendário, central de avisos e simulação de resultados por edição. O painel continua exclusivo do proprietário. Antes da API, aplique a migração `batatacore_41` sobre a 4.0. Mantenha `BC_EVENT_RELEASE` ausente.
 

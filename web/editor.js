@@ -7,7 +7,7 @@ import {pageEditor,readPage,sections,pageClass} from './pagina.js';
 import {brl} from './pix.js';
 import {themes,types,coverUrl} from './evento.js';
 
-const images={comunidade:'Festival',encontro:'Encontro',producao:'Recepção',cafe:'Tecnologia',design:'Criatividade',conexao:'Palestra'};
+const images={orbita:'Astronomia',mare:'Cinema ao ar livre',luzes:'Festival de luzes',comunidade:'Festival',encontro:'Encontro',producao:'Recepção',cafe:'Tecnologia',design:'Criatividade',conexao:'Palestra'};
 
 export async function prepare(file,fit=false){
   if(!['image/jpeg','image/webp','image/png'].includes(file.type)||file.size>6*1024*1024)
@@ -110,7 +110,8 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     fields.certificate.checked=e.certificate;
     if(e.starts_at)fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
   }
-  let pane='page',sampleSeat=null,positions=e?.studio?.positions||[];
+  let pane='page',sampleSeat=null,positions=[...(e?.studio?.positions||[])];
+  let features=[...(e?.studio?.features||Array(12).fill(''))];
   for(const b of all('[data-pane]'))b.onclick=()=>{
     pane=b.dataset.pane;
     for(const tab of all('[data-pane]'))tab.setAttribute('aria-pressed',String(tab===b));
@@ -125,7 +126,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
   $('#lot40').onchange=()=>{sampleSeat=null;draw();};
   function readTypes(){
     return all('.tier').map(row=>({
-      ...(draft?{columns:+row.querySelector('.columns40').value,
+      ...(draft?{arrangement:row.querySelector('.arrange42').value,columns:+row.querySelector('.columns40').value,
         sector:row.querySelector('.sector40').value.trim(),gate:row.querySelector('.gate40').value.trim(),
         accent:row.querySelector('.accent40').value}:{}),
       name:row.querySelector('.kind').value.trim(),capacity:+row.querySelector('.seats').value,
@@ -141,10 +142,12 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     pick.innerHTML=entries.map((t,i)=>`<option value="${i}">${esc(t.name||'Modalidade '+(i+1))}</option>`).join('');
     pick.value=idx;
     const t=entries[idx],slot=$('#sample40');
-    positions=slots(entries,positions);
-    const s=draft?readIdentity(form,positions):{};
+    positions=slots(entries,positions,features);
+    for(const i of positions)features[i]='';
+    const s=draft?readIdentity(form,positions,features):{};
     if(draft){
-      floorPlan($('#floor41'),entries,s,fields.theme.value,{move:next=>{positions=next;draw();}});
+      floorPlan($('#floor41'),entries,s,fields.theme.value,{move:next=>{positions=next;draw();},
+        tool:$('#tool42').value,paint:(n,k)=>{features[n]=k;draw();}});
       $('#seal41').innerHTML=seal(s);
     }
     const showCard=pane==='page';
@@ -181,7 +184,8 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       slot.className='box ticket39 palette '+ticketTheme(t,{theme:fields.theme.value})+' '+layout(s,'ticket');
       slot.innerHTML=`<div class="brand38">${icon('ticket')} BatataCore · Prévia</div>${seal(s)}
         <p class="eyebrow">${esc(t.name||'Ingresso')} · ${t.price?brl(t.price):'Grátis'}</p>
-        <h2>${esc(card.querySelector('h2').textContent)}</h2>
+        <div class="order42 ${s.ticketOrder==='name'?'flip42':''} align42-${s.ticketAlign||'left'}">
+          <h2>${esc(card.querySelector('h2').textContent)}</h2><strong>Participante de teste</strong></div>
         <p>${esc($('#mockWhen').textContent)}</p><p>${esc($('#mockPlace').textContent)}</p>
         <div class="pass40"><strong>${esc(place||'Entrada livre')}</strong> ${esc(t.gate)}</div>
         <p>${esc(t.detail)}</p><p>${esc(s.note)}</p><small>Prévia sem validade. O QR aparece após a confirmação.</small>`;
@@ -200,18 +204,40 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
       <label>Fim opcional<input class="close37" type="datetime-local" value="${local(t?.closes)}"></label></div>
       ${draft?`<div class="area40"><div class="fieldPair">
         <label>Cor do ingresso<select class="accent40"><option value="">Do evento</option>${Object.entries(tones).map(([k,v])=>`<option value="${k}" ${t?.accent===k?'selected':''}>${v}</option>`).join('')}</select></label>
-        <label>Assentos<select class="columns40"><option value="0">Livres</option>${Array.from({length:11},(_,i)=>`<option value="${i+2}" ${t?.columns===i+2?'selected':''}>${i+2} por fileira</option>`).join('')}</select></label>
-        </div><label>Setor<input class="sector40" maxlength="32" value="${esc(t?.sector)}" placeholder="Ex. Plateia"></label>
+        <label>Assentos<select class="columns40"><option value="0">Livres</option>${Array.from({length:11},(_,i)=>`<option value="${i+2}" ${t?.columns===i+2?'selected':''}>${i+2} por grupo</option>`).join('')}</select></label>
+        </div><label>Organização dos lugares<select class="arrange42">
+        ${Object.entries({rows:'Fileiras ou entrada livre',table:'Mesas',box:'Camarotes',access:'Fileiras acessíveis'}).map(([k,v])=>`<option value="${k}" ${t?.arrangement===k?'selected':''}>${v}</option>`).join('')}
+        </select></label><label>Setor<input class="sector40" maxlength="32" value="${esc(t?.sector)}" placeholder="Ex. Plateia"></label>
         <label>Orientação de entrada<input class="gate40" maxlength="48" value="${esc(t?.gate)}" placeholder="Ex. Portão A, à direita"></label>
         <small>Use um setor diferente por modalidade numerada. Confira as fileiras na aba Mapa da prévia.</small></div>`:''}
       <button type="button" class="textBtn">Remover modalidade</button>`;
+    if(draft){
+      const group=row.querySelector('.arrange42'),cols=row.querySelector('.columns40');
+      group.oninput=()=>{if(group.value!=='rows'&&!+cols.value)cols.value='4';};
+      cols.oninput=()=>{if(!+cols.value)group.value='rows';};
+    }
     $('#classes').append(row);
     row.querySelector('button').onclick=()=>{positions.splice(all('.tier').indexOf(row),1);sampleSeat=null;row.remove();draw();$('#more').focus();};
     if(!t)row.querySelector('input').focus();
   }
   (e?types(e):[{name:'Geral',capacity:50}]).forEach(add);
   $('#more').onclick=()=>{if(readTypes().length<6)add();draw();};
-  if(draft)$('#reorder41').onclick=()=>{positions=[];draw();};
+  if(draft){
+    $('#reorder41').onclick=()=>{positions=[];features.fill('');$('#tool42').value='move';draw();};
+    const flip=key=>{
+      const el=form.querySelector(`[data-style="${key}"]`);
+      el.selectedIndex=1-el.selectedIndex;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    $('#flip42').onclick=()=>flip('ticketOrder');
+    $('#qr42').onclick=()=>flip('certSide');
+    $('#identity41').oninput=e=>{
+      const field=e.target.dataset.style;
+      const target=['certSide','certificate','signature','heading'].includes(field)?'certificate':
+        ['ticketOrder','ticketAlign','ticket','note'].includes(field)?'ticket':null;
+      if(target&&pane!==target)$(`[data-pane="${target}"]`).click();
+    };
+  }
   form.oninput=()=>{sampleSeat=null;draw();};
   function restore(){
     custom=false;upload=null;$('#art').value='';
@@ -243,7 +269,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     const capacity=ticketTypes.reduce((n,t)=>n+t.capacity,0);
     if(capacity>100000)throw Error('O limite total é de 100 mil vagas.');
     const path=draft?'admin/drafts':'admin/events';
-    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,...(draft?{studio:readIdentity(form,positions)}:{}),page:readPage(form),coupons,ticketTypes,capacity,banner:upload,
+    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,...(draft?{studio:readIdentity(form,positions,features)}:{}),page:readPage(form),coupons,ticketTypes,capacity,banner:upload,
       revision:e?.revision,startsAt:values.startsAt?values.startsAt+':00-03:00':null,duration:+values.duration,certificate:!!values.certificate},access);
     if(form.isConnected)await (draft?draft.saved(saved.id):reload());
   });

@@ -55,8 +55,9 @@ export async function certificatePDF(row){
   line(day+'   •   '+row.duration+' minutos   •   '+row.city,202,14);
   line(brand.signature||row.organizer,153,15,bold,accent,null,510);
   line('Organização responsável',133,10);
-  page.drawImage(qr,{x:673,y:42,width:104,height:104});
-  line(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE EXEMPLO':'VERIFIQUE EM BATATA-CORE.VERCEL.APP  /  VALIDAR CERTIFICADO',90,10,bold,accent,66,580);
-  line(row.cert_code,68,11,regular,navy,66);
+  const flip=brand.certSide==='left',origin=flip?196:66;
+  page.drawImage(qr,{x:flip?65:673,y:42,width:104,height:104});
+  line(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE EXEMPLO':'VERIFIQUE EM BATATA-CORE.VERCEL.APP  /  VALIDAR CERTIFICADO',90,10,bold,accent,origin,580);
+  line(row.cert_code,68,11,regular,navy,origin,580);
   return Buffer.from(await doc.save());
 }

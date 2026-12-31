@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+import {statement} from '../../web/numeros.js';
 import {budgetSettings,documentIdentity} from '../domain/studio.js';
 import {uuid,text,number,requireThat,allowCheckIn,newEvent} from '../domain/rules.js';
 import {occupied,position} from '../../web/lugares.js';
@@ -25,7 +27,13 @@ export function privateService(store,clock){
     });
   }
   return {
-    privateList:email=>store.rooms(email),
+    privateList:async email=>(await store.rooms(email)).map(({gross,budget,...r})=>({...r,
+      financial:statement(budget,Number(gross),r.confirmed)})),
+    async privateReport(email,id){
+      const r=await snapshot(email,id);
+      requireThat(r.closed,'Encerre a edição para gerar o relatório final.',409);
+      return r;
+    },
     privateRoom:snapshot,
     startPrivate:(email,input)=>store.atomic(async tx=>{
       const source=await tx.draft('batatacore',uuid(input.draft),true);
@@ -41,10 +49,27 @@ export function privateService(store,clock){
       const row=valid(await tx.privateRoom(email,uuid(id),true)),d=row.details;
       requireThat(row.revision===input.revision,outdated,409);
       const action=input.action;
-      requireThat(!row.closed||['message','seen','rate','budget'].includes(action),'Esta edição já foi encerrada.',409);
+      requireThat(!row.closed||['message','seen','rate','budget','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(action==='budget'){
+      if(['task','toggleTask','editTask'].includes(action)){
+        const tasks=row.tasks,old=tasks.find(t=>t.id===input.id);
+        if(action!=='task')requireThat(old,'Tarefa não encontrada.',404);
+        if(action==='toggleTask'){
+          requireThat(typeof input.done==='boolean','Confira a situação da tarefa.');
+          old.done=input.done;
+        }else{
+          const time=Date.parse(input.due);
+          requireThat(typeof input.due==='string'&&Number.isFinite(time)&&/Z$/.test(input.due)&&
+            [0,15,60,1440,10080].includes(input.lead),'Revise o prazo e o lembrete.');
+          const values={title:text(input.title,'Tarefa',2,100),due:new Date(time).toISOString(),lead:input.lead};
+          if(action==='task'){
+            requireThat(tasks.length<60,'O limite é de 60 tarefas por edição.');
+            tasks.push({id:randomUUID(),done:false,...values});
+          }else Object.assign(old,values);
+        }
+        await tx.saveTasks(id,tasks);
+      }else if(action==='budget'){
         await tx.saveBudget(id,budgetSettings(input.budget));
       }else if(action==='seen'){
         await tx.readNews(id,number(Number(input.through),Number.MAX_SAFE_INTEGER));

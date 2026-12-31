@@ -15,6 +15,12 @@ export function guidance(q,area,data={}){
   const hint=(text,action,label)=>({text,action,label,links:[]});
   if(area==='room'){
     const closed=String(data.closed)==='true';
+    if(data.private==='true'){
+      if(/simula.*(public|lotacao|fila)|fluxo/.test(text))return hint('Ajuste a procura, o comparecimento e o tempo por pessoa para dimensionar a portaria.','crowd','Simular público');
+      if(/conquist|medalha|selo/.test(text))return hint('Veja quais etapas já renderam um selo e o que falta nesta edição.','badges','Ver conquistas');
+      if(/tarefa|lembrete|prazo/.test(text))return hint('Agende tarefas em horário de Brasília. Os alertas aparecem na sala e na central do painel.','work','Abrir tarefas');
+      if(/relatorio/.test(text))return hint(closed?'O resumo em PDF já está disponível nos indicadores.':'O resumo em PDF fica disponível depois do encerramento na Portaria.','stats','Ver indicadores');
+    }
     if(/despesa|resultado|lucro|custo|financeir|receita|tarifa/.test(text))
       return data.private==='true'?hint('O resultado usa as confirmações após descontos. Informe as despesas e ajuste a meta de ocupação para simular o saldo.','balance','Ver resultado'):
         hint('O simulador de despesas fica na operação privada do proprietário. Aqui você pode acompanhar a receita fictícia por lote.','stats','Abrir indicadores');
@@ -48,6 +54,8 @@ export function guidance(q,area,data={}){
     return hint('A prévia muda junto com o formulário. Você pode salvar o rascunho incompleto e voltar depois. Complete os dados antes de abrir a edição privada.','preview','Conferir prévia');
   }
   if(area==='desk'){
+    if(/comparar|financeir|saldo/.test(text))return hint('Compare o saldo, a receita, as despesas e a ocupação das edições privadas.','compare','Comparar edições');
+    if(/lembrete|prazo|central de tarefas/.test(text))return hint('Aqui ficam as tarefas em aberto de todas as edições, em ordem de prazo.','pending','Ver tarefas');
     if(/calendario|agenda|datas/.test(text))return hint('Consulte eventos e rascunhos com data no calendário. Você também pode baixar a data para seu aplicativo de agenda.','calendar','Abrir calendário');
     if(/aviso|notifica|mensagem/.test(text))return hint('Reuni os três avisos mais recentes de cada sala. Acesse uma edição para marcar os avisos como lidos.','inbox','Ver avisos');
     if(/prepara|tarefa|pendenc|proximo passo/.test(text))return hint('Confira o que falta em cada rascunho. Vou indicar se é hora de completar os dados, revisar a lista ou ensaiar a entrada.','tasks','Ver preparação');
@@ -64,7 +72,8 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
+const controls={crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+  stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
   identity:'[data-field="identity"]',floor:'[data-field="floor"]',balance:'[data-view="balance"]',
@@ -77,9 +86,9 @@ export function localGuide(){
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
     prep:['Próximo passo'],wizard:['Como funciona?'],
-    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas']:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
+    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas','Simular público','Tarefas','Conquistas','Relatório']:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
     editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
-    desk:['Criar com Tato','Preparação','Calendário','Avisos','Operação privada'],
+    desk:['Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']
   };
   const intros={prep:'Vamos revisar a preparação desta edição?',wizard:'Em três passos vamos preparar seu evento.',room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',

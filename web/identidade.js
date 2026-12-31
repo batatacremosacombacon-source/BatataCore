@@ -17,14 +17,27 @@ export function identityEditor(s={}){
     ${choices('stage','Posição do palco',{top:'Acima',bottom:'Abaixo'},s.stage)}</div>
     <div class="fieldPair">${choices('ticket','Modelo do ingresso',templates,s.ticket)}
     ${choices('certificate','Modelo do certificado',templates,s.certificate)}</div>
+    <div class="position42">
+      <h3>Composição dos documentos</h3>
+      <p>Ajuste os blocos e confira a prévia. O QR do ingresso mantém a área livre para leitura.</p>
+      ${choices('ticketOrder','Primeiro no ingresso',{title:'Nome do evento',name:'Participante'},s.ticketOrder)}
+      ${choices('ticketAlign','Alinhar título e participante',{left:'À esquerda',center:'Ao centro',right:'À direita'},s.ticketAlign)}
+      ${choices('certSide','QR do certificado',{right:'À direita',left:'À esquerda'},s.certSide)}
+      <div class="actions"><button type="button" id="flip42" class="textBtn">⇅ Inverter blocos do ingresso</button>
+      <button type="button" id="qr42" class="textBtn">⇄ Mover QR do certificado</button></div>
+    </div>
     ${props.map(([key,label,max,hint])=>`<label>${label}<input data-style="${key}" value="${esc(s[key])}" maxlength="${max}" placeholder="${hint}"></label>`).join('')}
     <small>Confira os modelos na prévia. Para emitir certificados, marque a opção em Informações.</small></section>
     <section class="box"><p class="eyebrow">06 · Mapa</p><h2>Posicione os setores</h2>
     <p>Uma área por modalidade. A posição no salão é independente da numeração das cadeiras.</p>
+    <label>Ferramenta da planta<select id="tool42">
+      <option value="move">Mover setores</option><option value="aisle">Marcar corredor</option>
+      <option value="access">Marcar área acessível</option><option value="">Limpar marcação</option>
+    </select></label><small>As marcações orientam a circulação e não criam vagas. Configure as vagas acessíveis em Ingressos.</small>
     <div id="floor41"></div><button class="textBtn" type="button" id="reorder41">Restaurar posições</button></section>`;
 }
-export function readIdentity(form,positions){
-  return {positions,...Object.fromEntries(Array.from(form.querySelectorAll('[data-style]'),el=>[el.dataset.style,el.value.trim()]))};
+export function readIdentity(form,positions,features){
+  return {positions,features,...Object.fromEntries(Array.from(form.querySelectorAll('[data-style]'),el=>[el.dataset.style,el.value.trim()]))};
 }
 export const layout=(s,key)=>'doc41-'+(Object.hasOwn(templates,s?.[key])?s[key]:'classic');
 export function seal(s){
@@ -39,5 +52,6 @@ export function certificatePreview(slot,s,title,date,duration,enabled,theme){
     ${seal(s)}<h2>${esc(s.heading||'Certificado de participação')}</h2>
     <p>${esc(s.host||'Organização')} certifica que</p><h3>Participante de teste</h3>
     <p>participou de <b>${esc(title)}</b></p><p>${esc(date)} · ${Number(duration)} min</p>
-    <strong>${esc(s.signature||s.host||'Organização responsável')}</strong>`;
+    <strong>${esc(s.signature||s.host||'Organização responsável')}</strong>
+    <div class="code42 ${s.certSide==='left'?'flip42':''}"><span>Código de exemplo</span><b>QR</b></div>`;
 }

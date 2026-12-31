@@ -9,7 +9,8 @@ export function privateStore(one,rows){
       ON CONFLICT(owner_email,draft_id,source_revision) DO NOTHING RETURNING id`,email,draft.id),
     originalRoom:(email,draft)=>one(`SELECT id FROM batata.private_rooms WHERE owner_email=$1
       AND draft_id=$2 AND source_revision=$3`,email,draft.id,draft.revision),
-    rooms:email=>rows(`SELECT r.id,r.closed,r.created_at,r.details->>'title' AS title,
+    rooms:email=>rows(`SELECT r.id,r.closed,r.created_at,r.tasks,r.budget,
+      (SELECT coalesce(sum(p.cents),0)::bigint FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS gross,r.details->>'title' AS title,
       r.details->>'starts_at' AS starts_at,(r.details->>'duration')::int AS duration,r.draft_id,r.source_revision,r.revision,
       (SELECT jsonb_agg(n ORDER BY n.id DESC) FROM (SELECT id,category,body,seen,created_at
         FROM batata.private_news WHERE room_id=r.id ORDER BY id DESC LIMIT 3) n) AS recent,
@@ -19,8 +20,9 @@ export function privateStore(one,rows){
       (SELECT count(*)::int FROM batata.private_news n WHERE n.room_id=r.id AND NOT n.seen) AS unread,
       (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS confirmed
       FROM batata.private_rooms r WHERE r.owner_email=$1 ORDER BY r.closed,r.created_at DESC`,email),
-    privateRoom:(email,id,lock=false)=>one(`SELECT id,revision,details,closed,budget,created_at${lock?'':',banner'}
+    privateRoom:(email,id,lock=false)=>one(`SELECT id,revision,details,closed,budget,tasks,created_at${lock?'':',banner'}
       FROM batata.private_rooms WHERE owner_email=$1 AND id=$2${lock?' FOR UPDATE':' FOR SHARE'}`,email,id),
+    saveTasks:(id,tasks)=>one('UPDATE batata.private_rooms SET tasks=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(tasks)),
     saveBudget:(id,budget)=>one('UPDATE batata.private_rooms SET budget=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(budget)),
     advanceRoom:(id,closed)=>one(`UPDATE batata.private_rooms SET revision=revision+1,closed=$2 WHERE id=$1 RETURNING revision`,id,closed),
     passes:id=>rows(`SELECT ticket,name,ticket_type,state,cents,seat,checked_at,score,created_at FROM batata.private_passes

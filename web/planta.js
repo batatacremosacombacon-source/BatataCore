@@ -1,12 +1,13 @@
 import {esc} from './ui.js';
 import {ticketTheme} from './lugares.js';
 
-export function slots(types,previous=[]){
+export function slots(types,previous=[],features=[]){
   const used=new Set();
   return types.map((_,i)=>{
     let n=previous[i];
     if(!Number.isInteger(n)||n<0||n>=12||used.has(n)){
-      n=0;while(used.has(n))n++;
+      n=0;while(n<12&&(used.has(n)||features[n]||previous.includes(n)))n++;
+      if(n===12){n=0;while(used.has(n))n++;}
     }
     used.add(n);return n;
   });
@@ -20,7 +21,7 @@ export function relocate(origin,destination,positions){
 }
 const cell=n=>'ABCD'[Math.floor(n/3)]+(n%3+1);
 
-export function floorPlan(root,types,studio,theme,{move,select,index=0}){
+export function floorPlan(root,types,studio,theme,{move,select,index=0,paint,tool='move'}){
   const positions=slots(types,studio?.positions);
   let selected=null,drag=null;
   const stage='<div class="platform41">Palco</div>';
@@ -29,7 +30,8 @@ export function floorPlan(root,types,studio,theme,{move,select,index=0}){
   root.innerHTML=`${bottom?'':stage}<div class="tiles41" role="group" aria-label="Posições dos setores"></div>
     ${bottom?stage:''}<p role="status"></p>`;
   const grid=root.querySelector('.tiles41'),status=root.querySelector('[role=status]');
-  const hint=move?'Arraste um setor ou selecione o setor e depois o destino. Dois setores podem trocar de posição.':'Escolha o setor para ver os lugares.';
+  const marking=move&&tool!=='move';
+  const hint=marking?'Toque em uma célula sem setor para aplicar a ferramenta.':move?'Arraste um setor ou selecione o setor e depois o destino. Dois setores podem trocar de posição.':'Escolha o setor para ver os lugares.';
   status.textContent=hint;
   for(let n=0;n<12;n++){
     const i=positions.indexOf(n),t=types[i];
@@ -39,14 +41,18 @@ export function floorPlan(root,types,studio,theme,{move,select,index=0}){
     el.className=t?'tile41 palette '+ticketTheme(t,{theme}):'gap41';
     if(t){
       el.innerHTML=`<small>${cell(n)} · ${t.capacity} vagas</small><b>${esc(t.sector||t.name||'Setor '+(i+1))}</b>`;
-      if(move)el.draggable=true;
+      if(move&&!marking)el.draggable=true;
       el.setAttribute('aria-pressed',String(!move&&index===i));
+    }else if(studio?.features?.[n]){
+      el.className+=' '+studio.features[n]+'42';
+      el.textContent=cell(n)+(studio.features[n]==='aisle'?' · Corredor':' · Área acessível');
     }else if(move){el.textContent=cell(n);el.setAttribute('aria-label',cell(n)+' · espaço livre');}
     else el.setAttribute('aria-hidden','true');
     grid.append(el);
   }
   const at=n=>grid.querySelector(`[data-cell="${n}"]`);
   function apply(from,to){
+    if(studio?.features?.[to]){status.textContent='Limpe a marcação antes de mover o setor.';return;}
     if(from!==to)move(relocate(from,to,positions));
     else{selected=null;at(from).setAttribute('aria-pressed','false');status.textContent=hint;return;}
     const active=root.querySelector(`[data-cell="${to}"]`);
@@ -58,6 +64,12 @@ export function floorPlan(root,types,studio,theme,{move,select,index=0}){
     const item=target(e);if(!item)return;
     const n=+item.dataset.cell;
     if(!move){if(positions.includes(n))select(positions.indexOf(n));return;}
+    if(marking){
+      if(positions.includes(n)){status.textContent='Este espaço já tem um setor.';return;}
+      paint(n,tool);
+      root.querySelector(`[data-cell="${n}"]`)?.focus({preventScroll:true});
+      return;
+    }
     if(selected!==null)return apply(selected,n);
     if(!positions.includes(n)){status.textContent='Escolha primeiro um setor.';return;}
     selected=n;item.setAttribute('aria-pressed','true');
