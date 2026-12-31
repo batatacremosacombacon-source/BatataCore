@@ -80,7 +80,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.0.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.1.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -206,7 +206,11 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/admin/drafts/:id/copy',productionRoute,req=>service.copyDraft(req.org,req.params.id,req.body?.source));
   api.post('/api/v1/admin/drafts/:id/prepare',productionRoute,req=>service.prepareDraft(req.org,req.params.id,req.body||{}));
   api.post('/api/v1/admin/drafts/:id/proof',productionRoute,async(req,res)=>{
-    const ticket=await service.proof(req.org,req.params.id);
+    const ticket=await service.proof(req.org,req.params.id,req.body||{});
+    if(req.body?.kind==='certificate'){
+      const {certificatePDF}=await import('../pdf/certificate.js');
+      return res.type('application/pdf').header('Content-Disposition','attachment; filename="Certificado-Ensaio.pdf"').send(await certificatePDF(ticket));
+    }
     const {ticketPDF}=await import('../pdf/ticket.js');
     return res.type('application/pdf').header('Content-Disposition','attachment; filename="Ensaio-BatataCore.pdf"').send(await ticketPDF(ticket));
   });

@@ -15,6 +15,9 @@ export function guidance(q,area,data={}){
   const hint=(text,action,label)=>({text,action,label,links:[]});
   if(area==='room'){
     const closed=String(data.closed)==='true';
+    if(/despesa|resultado|lucro|custo|financeir|receita|tarifa/.test(text))
+      return data.private==='true'?hint('O resultado usa as confirmações após descontos. Informe as despesas e ajuste a meta de ocupação para simular o saldo.','balance','Ver resultado'):
+        hint('O simulador de despesas fica na operação privada do proprietário. Aqui você pode acompanhar a receita fictícia por lote.','stats','Abrir indicadores');
     if(/proximo passo|agora|recomenda/.test(text)){
       if(closed)return hint('Confira as avaliações e a frequência final por modalidade.','stats','Ver indicadores');
       if(+data.pending)return hint('Há pagamentos simulados pendentes. Selecione a reserva na carteira para confirmar ou cancelar.','tickets','Abrir ingressos');
@@ -35,12 +38,20 @@ export function guidance(q,area,data={}){
         'Escolha uma reserva na carteira. Se for paga, simule o pagamento para liberar o ingresso. O PDF com QR fica disponível na edição privada. A demonstração usa um código fictício.','tickets','Abrir ingressos');
     return hint('Para começar, escolha uma modalidade e reserve com um nome de teste. Quando o setor gratuito lotar, a fila assume os lugares liberados por ordem de inscrição.','event','Ver evento');
   }
+  if(area==='prep')return hint(data.task||'Confira as etapas da preparação.','advice','Ver próxima etapa');
+  if(area==='wizard')return hint('Escolha o formato e informe o título. Vou sugerir duração, vagas, capa, programação e estilo. Revise as sugestões no editor antes de salvar.');
   if(area==='editor'){
+    if(/selo|assinatura|modelo|documento|certific/.test(text))return hint('Configure a sigla, a assinatura e os modelos em Documentos. Para emitir o certificado, ative a opção em Informações.','identity','Abrir documentos');
+    if(/mover|arrastar|organizar setor|planta/.test(text))return hint('Escolha um setor na planta e toque no destino ou arraste o setor. Se a posição estiver ocupada, os setores trocam de lugar.','floor','Organizar setores');
     if(/mapa|lugar|assento|setor|fileira|cor|ingress/.test(text))
       return hint('Em Ingressos, defina a cor e a quantidade de lugares por fileira. Dê um nome diferente a cada setor numerado. Use a aba Mapa para testar a escolha.','lots','Configurar modalidades');
     return hint('A prévia muda junto com o formulário. Você pode salvar o rascunho incompleto e voltar depois. Complete os dados antes de abrir a edição privada.','preview','Conferir prévia');
   }
   if(area==='desk'){
+    if(/calendario|agenda|datas/.test(text))return hint('Consulte eventos e rascunhos com data no calendário. Você também pode baixar a data para seu aplicativo de agenda.','calendar','Abrir calendário');
+    if(/aviso|notifica|mensagem/.test(text))return hint('Reuni os três avisos mais recentes de cada sala. Acesse uma edição para marcar os avisos como lidos.','inbox','Ver avisos');
+    if(/prepara|tarefa|pendenc|proximo passo/.test(text))return hint('Confira o que falta em cada rascunho. Vou indicar se é hora de completar os dados, revisar a lista ou ensaiar a entrada.','tasks','Ver preparação');
+    if(/com tato|guiad|me ajud|passo a passo/.test(text))return hint('Em três etapas, vou sugerir o formato do evento e preparar uma página para você revisar.','guided','Criar com Tato');
     if(/validac|pesquisa|entrevist|comercial/.test(text))
       return hint('Registre as respostas das entrevistas por categoria. Evite nomes e contatos pessoais.','research','Ver validação comercial');
     if(/criar|novo|come[cç]ar|montar/.test(text))
@@ -55,22 +66,26 @@ export function guidance(q,area,data={}){
 
 const controls={stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
+  calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
+  identity:'[data-field="identity"]',floor:'[data-field="floor"]',balance:'[data-view="balance"]',
   create:'#new',research:'#research38',drafts:'#drafts38',rooms:'#private39'};
 
 export function localGuide(){
   const nav=document.querySelector('main #nav39');
-  const area=nav?'room':document.querySelector('main #compose')?'editor':document.querySelector('main #private39')?'desk':
+  const task=document.querySelector('main #task41');
+  const area=nav?'room':task?'prep':document.querySelector('main #wizard41')?'wizard':document.querySelector('main #compose')?'editor':document.querySelector('main #private39')?'desk':
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
-    room:['Próximo passo','Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
-    editor:['Configurar assentos','Ver prévia'],
-    desk:['Criar evento','Meus rascunhos','Operação privada','Validação comercial'],
+    prep:['Próximo passo'],wizard:['Como funciona?'],
+    room:['Próximo passo',...(nav?.dataset.private==='true'?['Simular despesas']:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
+    editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
+    desk:['Criar com Tato','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']
   };
-  const intros={room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',
+  const intros={prep:'Vamos revisar a preparação desta edição?',wizard:'Em três passos vamos preparar seu evento.',room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',
     editor:'Vamos preparar o evento? Posso ajudar com a prévia e os setores.',
     desk:'Qual é a tarefa de hoje? Posso te levar direto à ferramenta certa.',
     panel:'Posso te orientar no painel exclusivo.'};
-  return {area,prompts:prompts[area],intro:intros[area],answer:q=>guidance(q,area,nav?.dataset),
+  return {area,prompts:prompts[area],intro:intros[area],answer:q=>guidance(q,area,nav?.dataset||{task:task?.textContent}),
     target:key=>Object.hasOwn(controls,key)?document.querySelector('main '+controls[key]):null};
 }

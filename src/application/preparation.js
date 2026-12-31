@@ -1,3 +1,4 @@
+import {studioSettings,documentIdentity} from '../domain/studio.js';
 import {newEvent,requireThat,uuid,number} from '../domain/rules.js';
 import {required,runSteps,options38} from '../../web/piloto.js';
 
@@ -27,6 +28,7 @@ function cleanDraft(input){
   const e=newEvent({...input,startsAt:starts||'2099-01-01T00:00:00Z',city:input.city||'A definir',
     venue:input.venue||'A definir',description:input.description||'Descrição em preparação.'},new Date(0));
   const {banner,startsAt,...details}=e;
+  if(input.studio!==undefined)details.studio=studioSettings(input.studio,e.ticket_types.length);
   if(!input.venue)details.venue='';
   if(!input.city)details.city='';
   if(!input.description)details.description='';
@@ -87,11 +89,16 @@ export function preparationService(store,clock,prices){
       requireThat(input.action==='check'&&Array.isArray(input.checks)&&input.checks.every(key=>allowed.includes(key)),'Lista inválida.');
       row.checks=[...new Set(input.checks)];
     }),
-    async proof(org,id){
+    async proof(org,id,input={}){
       const {details:d}=open(await store.draft(org,uuid(id)));
       requireThat(d.starts_at&&d.city&&d.venue,'Complete data e local antes de baixar o exemplo.',409);
       const space=await store.organization(org);
-      return {...d,organizer:space.name,branding:space.branding,state:'confirmed',ticket_type:d.ticket_types[0].name,
+      const kind=input.kind??'ticket',cert=kind==='certificate';
+      requireThat(kind==='ticket'||(cert&&d.certificate),'Modelo indisponível.');
+      const type=d.ticket_types[input.index??0];
+      requireThat(Number.isInteger(input.index??0)&&type?.name,'Escolha uma modalidade.');
+      return {...d,...documentIdentity(d,space,kind),state:'confirmed',ticket_type:type.name,seat:type.columns?1:null,
+        ...(cert?{checked_at:clock(),cert_code:'ENSAIO-SEM-VALIDADE'}:{}),
         name:'Participante de teste',sample:true,ticket:'ENSAIO-SEM-VALIDADE'};
     },
     release:(org,id,input)=>change(org,id,input,async(row,tx)=>{

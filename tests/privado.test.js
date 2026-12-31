@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
+import {readCode} from '../web/leitura.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {events} from '../src/application/events.js';
@@ -73,7 +74,7 @@ test('sala isolada com fila, promoção automática, códigos, entrada única e 
   if(process.env.BC_RENDER_TEST==='1'){
     const img=execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input:pdf,windowsHide:true,maxBuffer:10000000});
     const {data,width,height}=PNG.sync.read(img);
-    assert.equal(jsQR(new Uint8ClampedArray(data),width,height)?.data,qr);
+    assert.equal(readCode(jsQR,new Uint8ClampedArray(data),width,height)?.data,qr);
   }
   await call('tickets/read',{ticket:b.selected},404);
   await call('tickets/read',{ticket:'PRV-'+b.selected},400);
@@ -125,8 +126,46 @@ test('mapa privado resolve disputa de cadeira, promove a fila e imprime lugar e 
       assert.match(text,/Plateia.*A02/);assert.match(text,/Portão B/);
     }
     const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input:pdf,windowsHide:true,maxBuffer:10000000}));
-    assert.equal(jsQR(new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+next.selected);
+    assert.equal(readCode(jsQR,new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+next.selected);
   }
+});
+test('edição preserva o mapa, os PDFs e as despesas somente para o responsável',async()=>{
+  const studio={ticket:'festival',certificate:'atlas',host:'Estúdio Horizonte',positions:[7,3],
+    stage:'bottom',signature:'Coordenação',monogram:'LAB',note:'Traga sua garrafa',heading:'Participação na oficina'};
+  await call('admin/drafts',{...draft,studio:{...studio,positions:[7,7]}},400);
+  const record=await call('admin/drafts',{...draft,studio});
+  const proof='admin/drafts/'+record.id+'/proof';
+  await call(proof,{index:2},400);
+  await call(proof,{index:0,kind:'certificate'},403,'outro');
+  const t=await call(proof,{index:1,kind:'ticket'});
+  const c=await call(proof,{index:0,kind:'certificate'});
+  for(const doc of [t,c])assert.equal(doc.slice(0,5).toString(),'%PDF-');
+  if(process.env.BC_RENDER_TEST==='1'){
+    for(const [input,expected] of [[t,'BC3:ENSAIO-SEM-VALIDADE'],[c,'EXEMPLO SEM VALIDADE']]){
+      const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input,windowsHide:true,maxBuffer:10000000}));
+      assert.equal(jsQR(new Uint8ClampedArray(img.data),img.width,img.height)?.data,expected);
+    }
+  }
+  if(process.env.BC_PDF_TEXT==='1'){
+    const read=input=>execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;print(PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[0].extract_text())'],{input,windowsHide:true}).toString();
+    assert.match(read(t),/Apoio/);assert.match(read(t),/Traga sua garrafa/);
+    assert.match(read(c),/Participação na oficina/);assert.match(read(c),/Coordenação/);
+    assert.match(read(c),/SEM VALIDADE/);
+  }
+  const room=await call(base,{draft:record.id,revision:record.revision});
+  const path=base+'/'+room.id;
+  assert.deepEqual((await call(path)).details.studio.positions,[7,3]);
+  const data={action:'budget',revision:1,budget:{venue:1000,ads:2500,fee:90,goal:65}};
+  await call(path,data,403,'outro');
+  await call(path,{...data,budget:{venue:-1}},400);
+  await call(path,data);
+  await call(path,{...data,budget:{venue:700}},409);
+  const saved=await call(path);
+  assert.equal(saved.budget.venue,1000);assert.equal(saved.budget.fee,90);assert.equal(saved.budget.goal,65);
+  const latest=(await call(base)).find(r=>r.id===room.id);
+  assert.equal(latest.recent.length,1);assert.equal(latest.source_revision,record.revision);
+  assert.equal(latest.budget,undefined);
+  assert.equal((await call('admin/drafts/'+record.id)).details.budget,undefined);
 });
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{
   const path=await create();

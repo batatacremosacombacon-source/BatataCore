@@ -1,3 +1,4 @@
+import {readCode} from './leitura.js';
 import {sales} from './pix.js';
 import {managePage} from './gestao.js';
 import {roles,headerAccount} from './conta.js';
@@ -46,7 +47,7 @@ async function camera(el,found) {
       last=t;
       ctx.drawImage(el,0,0,canvas.width,canvas.height);
       const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-      const result=window.jsQR(pixels.data,pixels.width,pixels.height);
+      const result=readCode(window.jsQR,pixels.data,pixels.width,pixels.height);
       if(result?.data.startsWith('BC3:')) {found(result.data);return;}
     }
     frame=requestAnimationFrame(scan);
@@ -253,7 +254,7 @@ function dashboard(main,demo,list){
     $('#new').onclick=()=>actor.phase==='local'?editor():prep().edit();
     all('[data-copy]').forEach(b=>b.onclick=()=>prep().copy(b.dataset.copy,'event',b));
     if(canReadInbox)$('#research38').onclick=()=>research(main,access,reload);
-    if(actor.owner)central(main,access,reload,scanner);
+    if(actor.owner)central(main,access,reload,scanner,prep);
   }
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
   function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color,actor.pix);}
