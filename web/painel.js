@@ -6,6 +6,7 @@ import {money} from './precos.js';
 import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
+import {central} from './central.js';
 import {openPrivate} from './sala.js';
 import {preparation} from './preparo.js';
 import {research} from './validacao.js';
@@ -136,12 +137,11 @@ function dashboard(main,demo,list){
     <div id="orgHead"></div>
     ${notice(demo)}
     ${production?`<div class="hub38">
-      <div><p class="eyebrow">Preparação · 3.9</p><h2>Antes de abrir as portas</h2>
+      <div><p class="eyebrow">Preparação · 4.0</p><h2>Antes de abrir as portas</h2>
       <p>${actor.phase==='rehearsal'?'Pré-lançamento ativo. A sala privada funciona separada da agenda pública e não faz cobranças reais.':'Prepare o roteiro, revise o ingresso e ensaie com a equipe.'}</p></div>
       <div class="actions">${actor.owner?`<button class="btn navy" id="private39">Operação privada ${icon('ticket')}</button>`:''}<button class="btn outline" id="drafts38">Rascunhos privados ${icon('arrow')}</button>
       ${canReadInbox?'<button class="btn outline" id="research38">Validação comercial</button>':''}</div>
     </div>`:''}
-    ${actor.owner?'<h2>Agenda pública</h2><p>Estes números excluem as edições privadas.</p>':''}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
     <div class="actions">${production?`<button class="btn navy" id="new">${actor.phase==='local'?'Novo evento':'Novo rascunho'} ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
       ${admin?`${actor.owner&&actor.phase==='rehearsal'?'':'<button class="btn outline" data-admin="team">Equipe</button>'}<button class="btn outline" id="sales37">Vendas por Pix</button>`:''}
@@ -253,6 +253,7 @@ function dashboard(main,demo,list){
     $('#new').onclick=()=>actor.phase==='local'?editor():prep().edit();
     all('[data-copy]').forEach(b=>b.onclick=()=>prep().copy(b.dataset.copy,'event',b));
     if(canReadInbox)$('#research38').onclick=()=>research(main,access,reload);
+    if(actor.owner)central(main,access,reload,scanner);
   }
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
   function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color,actor.pix);}

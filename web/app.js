@@ -6,6 +6,7 @@ import {greet} from './movimento.js';
 import { icon, $, all, api, goBack } from './ui.js';
 import { examples } from './exemplos.js';
 import { agenda, detail, video } from './agenda.js';
+import { instalar } from './instalar.js';
 import { setupAssistant } from './assistant.js';
 import { login, leavePanel } from './painel.js';
 import { ticketPage, checkCertificate, organize } from './participant.js';
@@ -46,6 +47,7 @@ $('#contrast').onclick=()=>{
 };
 try{if(localStorage.getItem('bc-contrast')==='true')$('#contrast').click();}catch{}
 setupAssistant();
+instalar();
 setupStage();
 
 function about(){
@@ -55,7 +57,7 @@ function about(){
       <h1>Do projeto acadêmico ao dia do evento.</h1>
       <p class="lead">O BatataCore começou como um projeto acadêmico para facilitar as inscrições em palestras, oficinas e outros eventos.</p>
       <p>A primeira pergunta era simples. Como ajudar alguém a encontrar a atividade certa e garantir uma vaga? Ao acompanhar o caminho de quem organiza, o projeto passou a incluir a recepção, a lista de presença e os certificados.</p>
-      <p>O mascote acompanha essa história desde as primeiras páginas. Hoje ele também abre o assistente, que consulta a agenda e explica cada etapa da inscrição.</p>
+      <p>O mascote acompanha essa história desde as primeiras páginas. Agora ele ganhou um nome, Tato, e um fone de ouvido. Ele ajuda a escolher um lugar, consultar a ocupação e encontrar a portaria.</p>
       <div class="actions"><a href="#eventos" class="btn orange">Ver eventos ${icon('arrow')}</a><a class="textBtn" href="#organizar">Organizar evento</a></div>
     </article>
     <div class="mascotArt"><img class="aboutImg" src="/assets/festa.png" alt="O mascote, uma batata com creme e bacon, pula, pisca e mostra seu ingresso."></div></div>

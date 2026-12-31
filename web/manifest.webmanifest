@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "BatataCore",
+  "short_name": "BatataCore",
+  "description": "Acompanhe sua edição com Tato, da reserva à portaria.",
+  "lang": "pt-BR",
+  "start_url": "/#painel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffaf3",
+  "theme_color": "#112852",
+  "icons": [
+    {
+      "src": "/assets/app192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

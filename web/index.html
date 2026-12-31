@@ -16,6 +16,9 @@
   <link rel="stylesheet" href="/v37.css">
   <link rel="stylesheet" href="/v38.css">
   <link rel="stylesheet" href="/v39.css">
+  <link rel="stylesheet" href="/v40.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/app180.png">
   <script type="module" src="/app.js"></script>
   <title>BatataCore · Eventos</title>
 </head>
@@ -62,12 +65,13 @@
     <button type="button" id="contrast" aria-pressed="false">Alto contraste</button>
     <a href="#ensaio">Ensaio de evento</a>
     <a href="#demo">Demonstração completa</a>
+      <button type="button" data-install>Instalar aplicativo</button>
   </div></footer>
-  <button class="helper" id="help" aria-haspopup="dialog" aria-label="Ajuda com o assistente do BatataCore">
-    <img alt="" src="/assets/selo.png"><span>Ajuda</span>
+  <button class="helper" id="help" aria-haspopup="dialog" aria-label="Falar com Tato, assistente do BatataCore">
+    <i class="tato40"></i><span>Falar com Tato</span>
   </button>
   <dialog id="chat" aria-labelledby="chatTitle">
-    <div class="chatBar"><h2 id="chatTitle"><img id="hello" src="/assets/aceno.svg" alt="">Assistente BatataCore</h2>
+    <div class="chatBar"><h2 id="chatTitle"><i class="tato40" id="hello"></i>Tato · Assistente</h2>
       <button type="button" class="icon" data-close aria-label="Fechar ajuda" data-icon="x"></button>
     </div>
     <div id="history" role="log" aria-live="polite" aria-label="Conversa">

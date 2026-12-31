@@ -1,4 +1,8 @@
-# BatataCore 3.9
+# BatataCore 4.0
+
+O [guia da versão 4.0](docs/operacao-40.md) explica como usar o Tato, preparar a sala, personalizar cada modalidade de ingresso e testar os setores numerados. Aplique a migração `batatacore_40` após a 3.9 e antes de atualizar a API. Preserve a configuração exclusiva.
+
+## Base da versão 3.9
 
 **Pré-lançamento com operação exclusiva.** Em [Área privada](https://batata-core.vercel.app/#painel) use o primeiro acesso do administrador original e abra **Operação privada**. A sala preserva edições e reservas, com pagamentos simulados e avisos dentro do painel. O [passeio público](https://batata-core.vercel.app/#demo) usa um cenário descartável no navegador.
 

@@ -1,4 +1,5 @@
 import {uuid,text,number,requireThat,allowCheckIn,newEvent} from '../domain/rules.js';
+import {occupied,position} from '../../web/lugares.js';
 import {quote,selling} from '../domain/sales.js';
 
 const outdated='Esta edição mudou. Atualize a sala para ver o estado atual.';
@@ -59,10 +60,16 @@ export function privateService(store,clock){
           const full=active.filter(p=>p.ticket_type===type.name&&p.state!=='waiting').length>=type.capacity;
           requireThat(!(full&&type.price),'Lote pago esgotado.',409);
           requireThat(type.price||!input.coupon,'Este lote é gratuito.');
+          let seat=null;
+          if(type.columns&&!full){
+            requireThat(Number.isInteger(input.seat)&&input.seat>=1&&input.seat<=type.capacity,'Selecione um lugar disponível no mapa.');
+            requireThat(!occupied(type,passes).has(input.seat),'Lugar já reservado. Escolha outro.',409);
+            seat=input.seat;
+          }else requireThat(input.seat==null,'Esta reserva não permite escolher um lugar.');
           const cents=type.price?quote(type,d.coupons,input.coupon).cents:0;
           const state=full?'waiting':cents?'pending':'confirmed';
-          selected=(await tx.addPrivatePass(id,name,type.name,state,cents)).ticket;
-          await notify('booking',name+(full?' entrou na fila de espera.':cents?' aguarda pagamento simulado.':' confirmou a inscrição.'));
+          selected=(await tx.addPrivatePass(id,name,type.name,state,cents,seat)).ticket;
+          await notify('booking',name+(full?' entrou na fila de espera.':cents?' aguarda pagamento simulado.':' confirmou a inscrição.')+(seat?' '+position(type,seat)+'.':''));
         }else if(action==='close'){
           requireThat(input.confirm===true,'Confirme o encerramento.');
           requireThat(!passes.some(p=>p.state==='pending'),'Resolva as reservas de pagamento pendentes antes de encerrar.',409);
@@ -81,7 +88,7 @@ export function privateService(store,clock){
             await notify('booking',pass.name+' cancelou a reserva.'+(pass.cents&&pass.state==='confirmed'?' Estorno simulado.':''));
             const next=passes.find(p=>p.state==='waiting'&&p.ticket_type===pass.ticket_type);
             if(pass.state==='confirmed'&&next){
-              await tx.statePrivate(id,next.ticket,'confirmed');
+              await tx.promotePrivate(id,next.ticket,pass.seat);
               await notify('booking',next.name+' saiu da fila e ganhou a vaga.');
             }
           }else if(action==='check'){

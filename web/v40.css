@@ -1,0 +1,127 @@
+/* Tato acompanha a operação */
+.welcome{background:radial-gradient(ellipse at 84% 44%,#eadffe 0%,transparent 48%),var(--cream)}
+.guide40{display:inline-flex;align-items:center;gap:6px;font-size:.89rem;color:#593292;margin:18px 18px 0 0}
+.guide40 svg{width:16px}
+.helper{background:#132754;border:2px solid #fff;z-index:5}
+.tato40{display:grid;place-items:center;background:#ffc75f;border-radius:50%;width:46px;aspect-ratio:1}
+#hello{background:#ffc75f;flex-shrink:0;width:66px}
+.tato40 .puppet{width:112%;max-width:none}
+#chat{border-top:6px solid #9f7df4;max-height:94dvh;overflow:auto}
+#chat h2{display:flex;align-items:center;gap:12px}
+#chat .suggestions{display:flex;flex-wrap:wrap}
+#chat .suggestions button,#history button{color:#4c267f;background:#f2ebff;border:1px solid #c8abea;border-radius:16px;padding:7px 12px;min-height:38px}
+#history button{margin:8px 0 0;font-size:.88rem}
+#chat .suggestions button:hover,#history button:hover{background:#4c267f;color:white}
+#chat #history p:not(.userMessage){border-bottom-left-radius:2px}
+#chat #mode{font-size:.78rem;color:var(--ink)}
+.happy40 :is(.leftEye,.rightEye),.helper:hover .rightEye,.friend40:hover .rightEye{display:none}
+.happy40 .grin36,.helper:hover .wink36,.friend40:hover .wink36{display:inline}
+.install40{max-width:min(92vw,460px);padding:26px}
+.install40 img{border-radius:22px;margin-bottom:14px}
+.install40 p{margin:12px 0}
+.install40 h2{font-size:1.5rem}
+/* Central do proprietário */
+.desk40{display:grid;grid-template-columns:245px minmax(0,1fr);align-items:start;gap:clamp(18px,3vw,42px);margin-top:20px}
+.side40{padding:22px 14px;border-radius:24px;background:var(--ink);color:#fff;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}
+.side40 p{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;padding:0 12px 12px;color:#ffcf88;font-weight:800}
+#tools40>div+div{border-top:1px solid #ffffff52;padding-top:14px;margin-top:14px}
+#tools40 button,.toggle40{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#fff;font-size:.9rem;text-align:left;padding:12px;border:none;border-radius:13px;width:100%;min-height:44px;background:none}
+#tools40 button:is(:hover,:focus-visible){background:#334d78;outline-color:white}
+#tools40 #new{background:#ffcd76;color:#112852;margin-bottom:10px}
+#tools40 #new:hover{background:#ffe1ad}
+.toggle40{display:none}
+.workspace40,.workspace40>*,.recent40>div{min-width:0;overflow-wrap:anywhere}
+.greeting40,.recent40{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(18px,3vw,32px);border-radius:24px}
+.greeting40{background:linear-gradient(115deg,#fff0cf,#f4eaff 80%);border:1px solid #eddbea}
+.greeting40 .eyebrow{color:#64339c}
+.greeting40 h2,.workspace40 h2{font-size:clamp(1.45rem,2vw,2rem);margin:8px 0 12px}
+.greeting40 .actions{flex-wrap:wrap;margin-top:18px}
+.friend40{width:24%;flex-shrink:0;background:#ffd075;border-radius:55% 43% 65% 42%;padding:10px 0}
+#summary40{margin:22px auto}
+.totals40{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 28px}
+.totals40>div,.recent40,.public40{background:var(--paper);border:1px solid var(--line);padding:18px;border-radius:18px}
+.totals40>div{font-weight:700;font-size:.9rem}
+.totals40 strong{display:block;font:800 clamp(1.55rem,3vw,2.2rem)/1.4 var(--heading)}
+.totals40>div:first-child{background:#15345e;color:white}
+.recent40{margin-bottom:12px}
+.recent40 .textBtn{flex-shrink:0}
+.recent40 h3{margin:5px 0}
+.public40 summary{font-weight:800;cursor:pointer}
+.public40 .stats{grid-template-columns:repeat(auto-fit,minmax(114px,1fr))}
+.desk40 .orgHead{flex-wrap:wrap}
+.public40 .adminList{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+/* Estúdio e prévias */
+.steps40,.key40,.paging40,.row40,.area40{display:flex;align-items:center;gap:6px}
+.steps40{flex-wrap:wrap;margin:18px 0 28px}
+.steps40 button{padding:10px 16px;background:var(--cream);border:1px solid var(--line);border-radius:20px;font-size:.88rem}
+.steps40 button:is(:hover,:focus-visible),.steps40 [data-guide]{background:var(--ink);color:white}
+.proof .tabs38{margin:0 0 10px}
+.proof{overflow-wrap:anywhere}
+#mockDesc{white-space:pre-line}
+.area40{align-items:stretch;flex-direction:column;border-radius:16px;background:var(--cream);padding:14px}
+.area40 .fieldPair{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.area40 label,.editor .tier,.area40 .fieldPair,.editor form,.editorGrid>*{min-width:0}
+.area40 small{color:var(--muted)}
+.pass40,.map40,.meter40{border-radius:18px;padding:14px;background:var(--wash);color:var(--tone);margin:15px 0}
+.pass40 strong,.meter40 progress,.map40 small{display:block}
+.pass40 strong{font:800 1.25rem/1.5 var(--heading)}
+.meter40 progress{width:100%;accent-color:var(--tone);margin:8px 0}
+.map40{font-size:.92rem;text-align:center;min-width:0}
+.map40 header{z-index:auto;color:var(--tone);background:none;border:none;padding:0 0 14px;overflow-wrap:anywhere}
+.map40 .stage40{background:var(--tone);color:#fff;border-radius:50% 50% 5px 5px;padding:8px 12px 5px;max-width:340px;margin:auto;font-weight:800}
+.grid40{overflow:auto;padding:7px 4px 12px}
+.row40{width:max-content;margin:6px auto;gap:5px}
+.row40>b{min-width:25px;text-align:right;margin-right:3px}
+.row40>*:not(b){display:grid;place-items:center;height:36px;width:35px;font-weight:800;flex-shrink:0}
+.row40 .alley40{margin-left:10px}
+.spot40,.key40 span:before{border-radius:12px 12px 5px 5px;background:var(--paper);border:1px solid var(--tone);border-bottom-width:4px;color:var(--tone)}
+.map40 button.spot40:is(:hover,:focus-visible):enabled{box-shadow:0 0 0 2px var(--tone)}
+.map40 .spot40[aria-pressed=true]{color:white;background:var(--tone);outline:2px solid var(--tone);outline-offset:1px}
+.map40 .used40,.key40 span+span:before{background:#d8dce4;color:#424b61;border-color:#8991a0;opacity:1;text-decoration:line-through;cursor:default}
+.key40,.paging40{justify-content:center;gap:12px;flex-wrap:wrap;font-size:.84rem}
+.key40 span:before{content:'';display:inline-block;width:13px;height:13px;vertical-align:middle;margin-right:6px}
+.paging40 label{display:flex;align-items:center;gap:6px}
+.paging40 button{border-radius:50%;background:var(--paper);width:36px;height:36px;border:1px solid var(--tone)}
+.paging40 button:disabled{opacity:.5}
+.map40 [role=status]{font-size:.9rem;font-weight:800;margin:10px 0 0;color:var(--tone)}
+.map40 button.textBtn{margin:12px auto 0;color:var(--tone);text-decoration:underline}
+@media(min-width:951px){
+ .proof{max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;padding:0 12px 24px}
+}
+@media(max-width:950px){
+ .desk40,.editorGrid{grid-template-columns:minmax(0,1fr)}
+ .side40{position:static;border-radius:16px;padding:6px 12px;max-height:none}
+ .toggle40{display:flex}
+ .side40>.eyebrow,.toggle40[aria-expanded=false]+#tools40{display:none}
+ #tools40{padding:8px 0}
+ .proof{position:static}
+ #peek,#resume{display:flex;margin:10px 0}
+}
+@media(max-width:670px){
+ .totals40{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .recent40,.greeting40{display:block}
+ .greeting40{position:relative}
+ .greeting40 h2{padding-right:65px}
+ .friend40{width:70px;position:absolute;right:12px;top:30px}
+ .map40{padding:12px 6px}
+ .row40>*:not(b){width:31px}
+ .row40{gap:4px}
+ .helper{padding:3px}
+ .helper>span{display:none}
+ .guide40{margin-right:10px}
+ .desk40 .orgHead>*{max-width:100%}
+ .desk40 .orgHead button{white-space:normal}
+ .editor .area40{padding:10px}
+}
+.contrast :is(.welcome,.greeting40,.side40,.totals40 div,#tools40 button,.toggle40,.steps40 button){background:white;color:black;border:1px solid}
+.contrast .side40 p{color:black}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes respond40{0%{transform:rotate(-10deg) scale(.92)}55%{transform:rotate(6deg) scale(1.09)}to{transform:none}}
+ @keyframes arrive40{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ .playing :is(.happy40,.friend40:hover,.tato40:hover,.spot40[aria-pressed=true]){animation:respond40 .42s ease-out}
+ .playing :is(.recent40,#history p,.workspace40,#sample40,.pass40){animation:arrive40 .32s ease-out}
+ .playing #tools40 button,.playing .spot40{transition:background .16s,transform .2s ease}
+ .playing #tools40 button:hover{transform:translateX(3px)}
+ .playing button.spot40:enabled:hover{transform:translateY(-3px)}
+ .playing .greeting40:hover .wave{animation:arm34 .55s ease-in-out 2}
+}

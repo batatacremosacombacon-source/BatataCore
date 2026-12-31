@@ -9,7 +9,7 @@ const when=d=>d.starts_at?date(d.starts_at)+' · '+hour(d.starts_at)+' (Brasíli
 const where=d=>esc([d.venue,d.city].filter(Boolean).join(' · ')||'Local a definir');
 const template={title:'Oficina criativa',category:'Oficina',duration:90,city:'',venue:'',cover:'design',
   certificate:true,description:'Um encontro prático para experimentar materiais e criar um cartaz em grupo.',
-  capacity:30,ticket_types:[{name:'Turma única',capacity:30}]};
+  capacity:30,ticket_types:[{name:'Turma única',capacity:30,columns:6,sector:'Salão',accent:'oceano',gate:'Entrada principal'}]};
 
 function script(d){
   const at=(offset,fallback)=>{

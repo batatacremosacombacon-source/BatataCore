@@ -1,3 +1,5 @@
+import {mountMap} from './mapa.js';
+import {position,ticketTheme} from './lugares.js';
 import {api,esc,icon,label,onSubmit,submit,date,hour,goBack} from './ui.js';
 import {puppet} from './mascote.js';
 import {burst} from './palco.js';
@@ -8,7 +10,7 @@ import {demo39,example39} from './cenario.js';
 import {charts,sums} from './graficos.js';
 
 const states={confirmed:'Confirmado',waiting:'Na fila',pending:'Pagamento pendente',cancelled:'Cancelado'};
-const labels={event:'Evento',tickets:'Ingressos',door:'Portaria',news:'Avisos',stats:'Indicadores'};
+const labels={event:'Evento',map:'Mapa',tickets:'Ingressos',door:'Portaria',news:'Avisos',stats:'Indicadores'};
 const audiences={team:'Equipe',all:'Todos',confirmed:'Confirmados',waiting:'Fila',present:'Presentes'};
 const categories={message:'Comunicado',entry:'Entrada',booking:'Inscrição',system:'Operação'};
 const stamp=t=>date(t,{day:'2-digit',month:'short'})+' · '+hour(t);
@@ -35,7 +37,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 3.9</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.0</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -61,7 +63,7 @@ export function startRoom(main,access,row,back,scanner,b){
     if(node.isConnected)await visit(main,access,id,back,scanner);
   },b);
 }
-function visit(main,access,id,back,scanner,b){
+export function visit(main,access,id,back,scanner,b){
   return guard(main,async node=>{
     const url=space+'/'+id;
     const get=()=>api(url,null,access);
@@ -123,7 +125,26 @@ function stage(main,room,ops){
     nav.innerHTML=buttons({...labels,news:'Avisos'+(unread?' ('+unread+')':'')},tab,'view');
     for(const b of list('[data-view]'))b.onclick=()=>render(b.dataset.view);
     if(!selectedPass())selected=room.passes.at(-1)?.ticket||'';
+    const stats=sums(room.passes,d.capacity);
+    Object.assign(nav.dataset,{tab,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
+      free:stats.capacity-stats.confirmed-stats.pending,waiting:stats.waiting,closed:room.closed});
     if(tab==='event')eventView();
+    if(tab==='map'){
+      host.innerHTML=`<div class="scene39"><article class="box"><p class="eyebrow">Mapa de ocupação</p>
+        <h2>Setores e lugares</h2><label class="filter38">Setor<select id="sector40">${d.ticket_types.map((t,i)=>
+        `<option value="${i}">${esc(t.name)} · ${esc(t.sector||'Livre')}</option>`).join('')}</select></label>
+        <div id="floor40"></div></article><aside class="box"><h2>Capacidade por setor</h2>
+        ${d.ticket_types.map(t=>{
+          const s=sums(room.passes.filter(p=>p.ticket_type===t.name),t.capacity);
+          return `<div class="meter40 palette ${ticketTheme(t,d)}"><b>${esc(t.name)}</b>
+            <progress value="${s.confirmed+s.pending}" max="${t.capacity}" aria-label="Ocupação de ${esc(t.name)}"></progress>
+            ${s.confirmed+s.pending} de ${t.capacity} reservados · ${s.waiting} na fila</div>`;
+        }).join('')}
+        ${room.closed?'':'<button class="btn navy" data-tab="event">Escolher ingresso</button>'}</aside></div>`;
+      const picker=find('#sector40');
+      picker.onchange=()=>mountMap(find('#floor40'),d.ticket_types[+picker.value],room.passes,{theme:d.theme});
+      picker.onchange();
+    }
     if(tab==='tickets')walletView();
     if(tab==='news')newsView();
     if(tab==='door')doorView();
@@ -133,7 +154,7 @@ function stage(main,room,ops){
     if(friend){
       const tip=document.createElement('button');
       tip.type='button';tip.className=friend.className;
-      tip.innerHTML=puppet+'<span>Dica!</span>';tip.setAttribute('aria-label','Dica do mascote');
+      tip.innerHTML=puppet+'<span>Dica!</span>';tip.setAttribute('aria-label','Dica do Tato');
       friend.replaceWith(tip);
       const hints={
         event:['Escolha o lote. Se ele tiver um preço, confirme o pagamento simulado em Ingressos.', 'A fila é por modalidade. Cancele uma reserva gratuita para promover o próximo da fila.'],
@@ -176,13 +197,19 @@ function stage(main,room,ops){
           <span><b>${esc(t.name)} · ${t.price?money(t.price):'Grátis'}</b>
           <small>${free?free+(free===1?' vaga disponível':' vagas disponíveis'):t.price?'Esgotado':'Fila de espera'} ${esc(t.detail)}</small></span></label>`;
       }).join('')}</fieldset>
+      <div id="map40"></div>
       <label id="coupon39" hidden>Cupom opcional<input name="coupon" maxlength="24" placeholder="${esc(coupon)}"></label>
       <p id="price39" role="status"></p>${submit('Reservar ingresso')}</form>`}
       <button class="textBtn" data-tab="door">Assumir a portaria ${icon('arrow')}</button></aside></div>`;
     if(room.closed)return;
     const form=find('#join39');
+    let seat=null,last;
     function price(){
       const t=d.ticket_types.find(t=>t.name===form.elements.type.value);
+      if(t!==last){
+        last=t;seat=null;
+        mountMap(find('#map40'),t,room.passes,{theme:d.theme,select:n=>{seat=n;}});
+      }
       const paid=!!t?.price;
       find('#coupon39').hidden=!paid||!coupon;
       form.elements.coupon.disabled=!paid||!coupon;
@@ -192,18 +219,22 @@ function stage(main,room,ops){
         (promo?' com desconto':coupon?' · Experimente '+coupon:''):'Sem cobrança. Uma reserva por nome nesta edição.';
     }
     form.oninput=price;price();
-    onSubmit(form,v=>change({...v,action:'register'},'tickets','Reserva registrada. Confira a situação do ingresso.'));
+    form.addEventListener('change',e=>{if(e.target.name==='type')price();});
+    onSubmit(form,v=>change({...v,seat,action:'register'},'tickets','Reserva registrada. Confira a situação do ingresso.'));
   }
   function walletView(){
     const p=selectedPass();
     if(!p){host.innerHTML='<div class="box"><h2>Nenhuma reserva</h2><button class="textBtn" data-tab="event">Escolher ingresso</button></div>';return;}
+    const type=d.ticket_types.find(t=>t.name===p.ticket_type);
+    const place=position(type,p.seat);
     const confirmed=p.state==='confirmed';
     const updates=room.news.filter(n=>n.category==='message'&&(n.audience==='all'||n.audience===p.state||(n.audience==='present'&&p.checked_at)));
-    host.innerHTML=`<div class="scene39"><article class="box ticket39">
+    host.innerHTML=`<div class="scene39"><article class="box ticket39 palette ${ticketTheme(type,d)}">
       <div class="brand38">${icon('ticket')} BatataCore · ${demo?'Demonstração':'Privado'}</div>
       <p class="eyebrow">${p.checked_at?'Presença registrada':states[p.state]}</p>
       <h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
       <p>${stamp(d.starts_at)} (Brasília) · ${esc(d.venue)} · ${esc(d.city)}</p>
+      ${(place||type?.gate)&&['confirmed','pending'].includes(p.state)?`<div class="pass40"><strong>${esc(place||p.ticket_type)}</strong> ${esc(type.gate)}</div>`:''}
       ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
       <code>${code(p)}</code></div>
       <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button>'}
@@ -251,7 +282,7 @@ function stage(main,room,ops){
       <div class="box"><h2>Lista de participantes</h2><p>Selecione uma reserva para conferir na entrada.</p>
         <label class="filter38">Buscar por nome<input type="search" id="search39"></label>
         <div class="list39">${room.passes.map(t=>`<button data-pick="${t.ticket}" aria-pressed="${t===p}">
-          <span>${esc(t.name)}</span><small>${t.checked_at?'Presente':states[t.state]}</small></button>`).join('')||'<p>Aguardando reservas.</p>'}</div>
+          <span>${esc(t.name)}<small> ${esc(position(d.ticket_types.find(k=>k.name===t.ticket_type),t.seat))}</small></span><small>${t.checked_at?'Presente':states[t.state]}</small></button>`).join('')||'<p>Aguardando reservas.</p>'}</div>
         ${room.closed?'':`<details><summary>Encerrar evento</summary><p>As reservas e a portaria serão fechadas. A pesquisa ficará disponível na carteira de quem participou.</p>
           <button class="textBtn" id="finish39">Confirmar encerramento</button></details>`}</div></div>`;
     find('#search39').oninput=e=>{

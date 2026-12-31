@@ -32,11 +32,12 @@ const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="
 function hero(prelaunch){
   return `<section class="welcome"><div class="wrap opening">
     <div class="invite">
-      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 3.9':'Eventos e experiências'}</p>
+      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.0':'Eventos e experiências'}</p>
       <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
-      <p>${prelaunch?'Explore um evento por dentro, da primeira inscrição ao certificado. Experimente com dados fictícios antes da abertura ao público.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
+      <p>${prelaunch?'Escolha seu lugar, receba um ingresso de exemplo e assuma a portaria. O Tato te acompanha nessa oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
       <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
         <button class="textBtn" id="how">${icon('play')} Como funciona</button></div>
+        ${prelaunch?`<button class="guide40" data-guide>Conhecer o Tato ${icon('arrow')}</button>`:''}
       <button class="pauseMotion" data-pause>Pausar animações</button>
     </div>
     <div class="gallery" role="region" aria-label="Galeria de experiências">

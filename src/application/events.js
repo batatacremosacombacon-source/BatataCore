@@ -12,6 +12,7 @@ export function events({store, clock = () => new Date(), demo=false,checkout}) {
     return row;
   };
   function prices(org,event){
+    requireThat(!event.ticket_types.some(t=>t.columns),'A reserva numerada está disponível somente na operação privada.',409);
     const paid=event.ticket_types.some(t=>t.price);
     requireThat(!paid||checkout?.available(org),'Ative o recebedor Pix da organização antes de vender ingressos.',409);
     requireThat(paid||!event.coupons.length,'Configure um lote pago para usar cupons.');
