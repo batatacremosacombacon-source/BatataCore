@@ -1,7 +1,7 @@
 import {esc} from './ui.js';
 import {firstSeat,occupied,rowName,seatLabel,ticketTheme} from './lugares.js';
 
-export function mountMap(root,t,passes,{select,theme}={}){
+export function mountMap(root,t,passes,{select,theme,bottom=false}={}){
   const taken=occupied(t,passes);
   const count=Math.min(100000,Math.max(0,Math.floor(t.capacity)||0));
   const cols=t.columns;
@@ -32,6 +32,7 @@ export function mountMap(root,t,passes,{select,theme}={}){
   const find=s=>root.querySelector(s);
   const grid=find('.grid40');
   const jump=find('select');
+  if(bottom)grid.after(find('.stage40'));
   function draw(){
     jump.value=current;
     find('[data-prev]').disabled=!current;
@@ -50,6 +51,7 @@ export function mountMap(root,t,passes,{select,theme}={}){
       html+='</div>';
     }
     grid.innerHTML=html;
+    if(bottom)grid.replaceChildren(...Array.from(grid.children).reverse());
   }
   function choose(n){
     chosen=n;

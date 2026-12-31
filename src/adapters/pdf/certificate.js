@@ -20,20 +20,30 @@ export async function certificatePDF(row){
     doc.embedPng(await asset('marca.png')),
     QRCode.toBuffer(row.private?'BC3-CERT-PRIVADO:'+row.cert_code:row.sample?'EXEMPLO SEM VALIDADE':url,{margin:4,width:384}).then(b=>doc.embedPng(b))
   ]);
-  function line(value,y,start,font=regular,ink=navy,x=null,max=705){
+  function line(value,y,start,font=regular,ink=navy,x=null,max=705,center=421){
+    if(brand.layout==='atlas'&&y>=300&&y<=390)max=Math.min(max,564);
     const set=new Set(font.getCharacterSet());
     const text=[...String(value).normalize('NFC').replace(/\s+/g,' ')].map(s=>set.has(s.codePointAt(0))?s:'?').join('');
     const w=font.widthOfTextAtSize(text,1);
     const size=Math.min(start,max/(w||1));
-    page.drawText(text,{x:x??(842-w*size)/2,y,size,font,color:ink});
+    page.drawText(text,{x:x??center-w*size/2,y,size,font,color:ink});
   }
   page.drawRectangle({x:16,y:16,width:810,height:563,borderColor:accent,borderWidth:3});
-  if(brand.layout==='festival'){
+  if(brand.layout==='atlas'){
+    for(const x of [22,795])page.drawRectangle({x,y:22,width:25,height:551,color:accent});
+    for(const x of [65,713])for(let y=303;y<390;y+=13){
+      page.drawRectangle({x,y,width:64,height:2,color:accent,opacity:.19});
+    }
+    page.drawRectangle({x:335,y:179,width:172,height:2,color:accent});
+  }else if(brand.layout==='festival'){
     for(const x of [35,807])for(let y=42;y<=560;y+=22)page.drawCircle({x,y,size:3,color:accent});
     for(const x of [99,743])page.drawCircle({x,y:412,size:15,color:accent,opacity:.15});
   }else page.drawRectangle({x:25,y:25,width:792,height:545,borderColor:accent,borderWidth:.65});
   page.drawImage(mark,{x:64,y:500,width:160,height:35});
-  if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:719,y:491,width:56,height:56});
+  if(brand.monogram){
+    page.drawCircle({x:741,y:519,size:30,color:accent});
+    line(brand.monogram,512,18,bold,rgb(1,1,1),null,50,741);
+  }else if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:719,y:491,width:56,height:56});
   line(row.private?'USO PRIVADO • SEM VALIDADE EXTERNA':row.sample?'DEMONSTRAÇÃO • SEM VALIDADE':'PARTICIPAÇÃO CONFIRMADA',480,10,bold,accent);
   line(brand.heading||'Certificado de participação',419,36,bold,accent);
   line(row.organizer,378,17,bold);

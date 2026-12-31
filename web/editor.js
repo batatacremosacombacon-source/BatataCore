@@ -1,3 +1,5 @@
+import {floorPlan,slots} from './planta.js';
+import {identityEditor,readIdentity,certificatePreview,layout,seal} from './identidade.js';
 import {tones,ticketTheme,position} from './lugares.js';
 import {mountMap} from './mapa.js';
 import {$,all,esc,icon,label,notice,submit,onSubmit,api,date,hour} from './ui.js';
@@ -40,7 +42,8 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     ${draft?'<p class="lead">Só a equipe de produção pode ver esta edição. Data, cidade, endereço e descrição podem ficar para depois.</p>':''}
     <div class="steps40" role="group" aria-label="Atalhos do editor">
       <button data-field="title">Informações</button><button data-field="cover">Visual</button>
-      <button data-field="kind">Ingressos</button><button data-field="preview">Prévia</button>
+      <button data-field="kind">Ingressos</button>
+      ${draft?'<button data-field="identity">Documentos</button><button data-field="floor">Organizar setores</button>':''}<button data-field="preview">Prévia</button>
       <button data-guide>Ajuda do Tato</button>
     </div>
     <div class="editorGrid">
@@ -78,6 +81,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
           <p id="total" role="status"></p>
         </section>
         ${pageEditor(e?.page)}
+        ${draft?identityEditor(e?.studio):''}
         <p>${draft?'Salvar uma alteração reinicia a lista de preparo e o ensaio.':e?'Ao salvar, a agenda será atualizada e os inscritos receberão um aviso.':'Ao publicar, o evento ficará disponível na agenda e as inscrições serão abertas.'}</p>
         <button type="button" id="peek" class="textBtn">Conferir prévia ${icon('down')}</button>
         ${submit(draft?'Salvar rascunho':e?'Salvar alterações':'Publicar na agenda')}
@@ -86,11 +90,11 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
         <p class="eyebrow">Prévia privada</p>
         <div role="group" aria-label="Visualizar" class="tabs38">
           <button data-pane="page" aria-pressed="true">Página</button><button data-pane="ticket" aria-pressed="false">Ingresso</button>
-          ${draft?'<button data-pane="map" aria-pressed="false">Mapa</button>':''}</div>
+          ${draft?'<button data-pane="map" aria-pressed="false">Mapa</button><button data-pane="certificate" aria-pressed="false">Certificado</button>':''}</div>
         <label class="filter38" hidden id="pickLot40">Modalidade da prévia<select id="lot40"></select></label>
         <div id="sample40" hidden></div>
         <div class="box" id="proofCard"><img alt=""><div>
-          <p id="mockWhen"></p><h2></h2><p id="mockPlace"></p>
+          <div id="seal41"></div><p id="mockWhen"></p><h2></h2><p id="mockPlace"></p>
           <p id="mockDesc"></p><div id="mockTypes"></div><div id="mockSections"></div>
         </div></div>
         <button type="button" id="resume" class="textBtn">Voltar ao formulário</button>
@@ -106,7 +110,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     fields.certificate.checked=e.certificate;
     if(e.starts_at)fields.startsAt.value=new Date(Date.parse(e.starts_at)-10800000).toISOString().slice(0,16);
   }
-  let pane='page',sampleSeat=null;
+  let pane='page',sampleSeat=null,positions=e?.studio?.positions||[];
   for(const b of all('[data-pane]'))b.onclick=()=>{
     pane=b.dataset.pane;
     for(const tab of all('[data-pane]'))tab.setAttribute('aria-pressed',String(tab===b));
@@ -114,7 +118,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
   };
   for(const b of all('[data-field]'))b.onclick=()=>{
     const k=b.dataset.field;
-    const target=k==='preview'?$('.proof'):k==='kind'?$('.kind'):fields[k];
+    const target=k==='floor'?$('#floor41 button'):k==='identity'?$('#identity41 select'):k==='preview'?$('.proof'):k==='kind'?$('.kind'):fields[k];
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -137,9 +141,15 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     pick.innerHTML=entries.map((t,i)=>`<option value="${i}">${esc(t.name||'Modalidade '+(i+1))}</option>`).join('');
     pick.value=idx;
     const t=entries[idx],slot=$('#sample40');
+    positions=slots(entries,positions);
+    const s=draft?readIdentity(form,positions):{};
+    if(draft){
+      floorPlan($('#floor41'),entries,s,fields.theme.value,{move:next=>{positions=next;draw();}});
+      $('#seal41').innerHTML=seal(s);
+    }
     const showCard=pane==='page';
     card.hidden=!showCard;
-    slot.hidden=$('#pickLot40').hidden=showCard;
+    slot.hidden=showCard;$('#pickLot40').hidden=showCard||pane==='certificate';
     $('#mockDesc').textContent=fields.description.value;
     const total=entries.reduce((a,t)=>a+t.capacity,0);
     $('#total').textContent=total+(total===1?' vaga no total':' vagas no total');
@@ -160,19 +170,21 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     const img=card.querySelector('img');
     if(img.getAttribute('src')!==url)img.src=url;
     $('#restoreArt').hidden=!custom;
+    if(pane==='certificate')certificatePreview(slot,s,card.querySelector('h2').textContent,
+      $('#mockWhen').textContent,fields.duration.value,fields.certificate.checked,fields.theme.value);
     if(pane==='map'){
       sampleSeat=null;
-      mountMap(slot,t,[],{theme:fields.theme.value,select:n=>{sampleSeat=n;}});
+      mountMap(slot,t,[],{bottom:s.stage==='bottom',theme:fields.theme.value,select:n=>{sampleSeat=n;}});
     }
     if(pane==='ticket'){
       const place=position({...t,sector:t.sector||(t.columns?t.name:'')},sampleSeat<=t.capacity&&sampleSeat?sampleSeat:1);
-      slot.className='box ticket39 palette '+ticketTheme(t,{theme:fields.theme.value});
-      slot.innerHTML=`<div class="brand38">${icon('ticket')} BatataCore · Prévia</div>
+      slot.className='box ticket39 palette '+ticketTheme(t,{theme:fields.theme.value})+' '+layout(s,'ticket');
+      slot.innerHTML=`<div class="brand38">${icon('ticket')} BatataCore · Prévia</div>${seal(s)}
         <p class="eyebrow">${esc(t.name||'Ingresso')} · ${t.price?brl(t.price):'Grátis'}</p>
         <h2>${esc(card.querySelector('h2').textContent)}</h2>
         <p>${esc($('#mockWhen').textContent)}</p><p>${esc($('#mockPlace').textContent)}</p>
         <div class="pass40"><strong>${esc(place||'Entrada livre')}</strong> ${esc(t.gate)}</div>
-        <p>${esc(t.detail)}</p><small>Prévia sem validade. O QR aparece após a confirmação.</small>`;
+        <p>${esc(t.detail)}</p><p>${esc(s.note)}</p><small>Prévia sem validade. O QR aparece após a confirmação.</small>`;
     }
   }
   function add(t){
@@ -194,11 +206,12 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
         <small>Use um setor diferente por modalidade numerada. Confira as fileiras na aba Mapa da prévia.</small></div>`:''}
       <button type="button" class="textBtn">Remover modalidade</button>`;
     $('#classes').append(row);
-    row.querySelector('button').onclick=()=>{row.remove();draw();$('#more').focus();};
+    row.querySelector('button').onclick=()=>{positions.splice(all('.tier').indexOf(row),1);sampleSeat=null;row.remove();draw();$('#more').focus();};
     if(!t)row.querySelector('input').focus();
   }
   (e?types(e):[{name:'Geral',capacity:50}]).forEach(add);
   $('#more').onclick=()=>{if(readTypes().length<6)add();draw();};
+  if(draft)$('#reorder41').onclick=()=>{positions=[];draw();};
   form.oninput=()=>{sampleSeat=null;draw();};
   function restore(){
     custom=false;upload=null;$('#art').value='';
@@ -230,7 +243,7 @@ export function editEvent(main,demo,e,access,reload,brandColor,pix=false,draft=n
     const capacity=ticketTypes.reduce((n,t)=>n+t.capacity,0);
     if(capacity>100000)throw Error('O limite total é de 100 mil vagas.');
     const path=draft?'admin/drafts':'admin/events';
-    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,page:readPage(form),coupons,ticketTypes,capacity,banner:upload,
+    const saved=await api(e?.id?path+'/'+e.id+'/edit':path,{...values,...(draft?{studio:readIdentity(form,positions)}:{}),page:readPage(form),coupons,ticketTypes,capacity,banner:upload,
       revision:e?.revision,startsAt:values.startsAt?values.startsAt+':00-03:00':null,duration:+values.duration,certificate:!!values.certificate},access);
     if(form.isConnected)await (draft?draft.saved(saved.id):reload());
   });

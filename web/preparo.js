@@ -1,3 +1,4 @@
+import {taskCard} from './roteiro.js';
 import {api,esc,icon,label,onSubmit,submit,date,hour} from './ui.js';
 import {required,mailLoad} from './piloto.js';
 import {rehearse} from './ensaio.js';
@@ -100,11 +101,11 @@ export function preparation(main,demo,access,reload,actor,color,scanner){
       };
       page(`<p class="eyebrow">${r.archived?'Arquivo':'Rascunho privado'} · Revisão ${r.revision}</p><h1>${esc(d.title)}</h1>
         <p>${when(d)} · ${where(d)} · ${d.duration} min · ${d.capacity} vagas</p>
-        <p role="status">${message}</p>
+        <p role="status">${esc(message)}</p>${actor.owner?taskCard(r):''}
         <div class="actions">${r.archived?'':`<button id="change38" class="btn outline">Editar rascunho</button>
         ${actor.owner&&complete?'<button id="open39" class="btn navy">Abrir edição privada</button>':''}
         <button class="btn outline" id="run38">Ensaiar a entrada ${icon('play')}</button>
-        ${d.starts_at&&d.city&&d.venue?'<button class="textBtn" id="pdf38">Baixar ingresso de teste em PDF</button>':''}`}
+        `}
         <button id="file38" class="textBtn">${r.archived?'Restaurar':'Arquivar'}</button></div>
         ${r.archived?'':`<div class="cols38">
           <div><form class="box" id="checks38"><h2>Preparação · ${n} de ${total}</h2>
@@ -115,7 +116,10 @@ export function preparation(main,demo,access,reload,actor,color,scanner){
           ${submit('Salvar lista')}</form>
           <section class="box"><h2>Conferência do ingresso</h2>
             ${d.ticket_types.map(t=>`<p>${esc(t.name)} · ${t.capacity} vagas · ${t.price?money(t.price):'Grátis'}</p>`).join('')}
-            <p>${d.starts_at&&d.city&&d.venue?'O PDF usa o primeiro lote e um QR sem validade.':'Preencha data, cidade e local para baixar o PDF de teste.'}</p>
+            ${d.starts_at&&d.city&&d.venue?`<label class="filter38">Modalidade de teste<select id="proofLot41">${d.ticket_types.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')}</select></label>
+            <div class="actions"><button class="textBtn" id="pdf38" data-proof="ticket">Baixar ingresso de teste em PDF</button>
+            ${d.certificate?'<button class="textBtn" data-proof="certificate">Baixar certificado de teste em PDF</button>':''}</div>
+            <small>Os PDFs usam dados fictícios e QR sem validade.</small>`:'<p>Preencha data, cidade e local para baixar o PDF de teste.</p>'}
             <p>${allow?(paid&&!actor.pix?'Falta habilitar o recebedor Pix.':ready?'A edição está pronta para revisão final.':'Conclua os preparativos antes de publicar.'):actor.phase==='live'?'Somente a administração pode publicar.':'Publicação bloqueada durante o pré-lançamento.'}</p>
             ${ready?`<form id="release38">${label('Digite o título completo para publicar','title')}
               <label class="consent"><input type="checkbox" name="confirm" required> Confirmo a abertura das inscrições públicas.</label>${submit('Publicar na agenda')}</form>`:''}
@@ -127,11 +131,18 @@ export function preparation(main,demo,access,reload,actor,color,scanner){
       find('#change38').onclick=()=>edit(data);
       if(find('#open39'))find('#open39').onclick=({currentTarget:b})=>startRoom(main,access,r,()=>room(id),scanner,b);
       find('#run38').onclick=()=>rehearse(main,data,steps=>revise('rehearse',{steps}),()=>room(id));
-      if(find('#pdf38'))find('#pdf38').onclick=({currentTarget:b})=>safe(async()=>{
-        const file=await call(base+'/proof',{},true);
+      if(find('#advice41'))find('#advice41').onclick=()=>{
+        const step=find('[data-step]').dataset.step;
+        if(step==='edit')return find('#change38').click();
+        if(step==='run')return find('#run38').click();
+        const target=step==='checks'?find('#checks38 input:not(:checked)'):find('#open39');
+        if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}
+      };
+      for(const b of main.querySelectorAll('[data-proof]'))b.onclick=()=>safe(async()=>{
+        const file=await call(base+'/proof',{kind:b.dataset.proof,index:+find('#proofLot41').value},true);
         if(!b.isConnected)return;
         const link=document.createElement('a');
-        link.href=URL.createObjectURL(file);link.download='Ensaio-BatataCore.pdf';link.click();
+        link.href=URL.createObjectURL(file);link.download=b.dataset.proof==='ticket'?'Ensaio-BatataCore.pdf':'Certificado-Ensaio.pdf';link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),60000);
       },b);
       find('#print38').onclick=()=>window.print();
@@ -150,5 +161,5 @@ export function preparation(main,demo,access,reload,actor,color,scanner){
       update();
     });
   }
-  return {list,copy,edit};
+  return {list,copy,edit,room};
 }

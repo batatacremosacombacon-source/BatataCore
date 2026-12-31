@@ -4,6 +4,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
+import {readCode} from '../web/leitura.js';
 import {PDFDocument} from 'pdf-lib';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
@@ -46,7 +47,7 @@ test('painel → inscrição → PDF → recepção, em banco privado',async t=>
   if(process.env.BC_RENDER_TEST==='1'){
     const run=(name,args)=>execFileSync(name,args,{input:bytes,maxBuffer:10000000,windowsHide:true});
     const {data,width,height}=PNG.sync.read(run('pdftoppm',['-singlefile','-png','-r','120','-']));
-    const qr=jsQR(new Uint8ClampedArray(data),width,height);
+    const qr=readCode(jsQR,new Uint8ClampedArray(data),width,height);
     assert.equal(qr?.data,code);
     code=qr.data;
   }

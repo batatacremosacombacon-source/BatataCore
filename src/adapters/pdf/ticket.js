@@ -22,7 +22,7 @@ export async function ticketPDF(row){
   const [regularBytes,boldBytes,mark]=await resources;
   const [regular,bold,logo,qr]=await Promise.all([
     doc.embedFont(regularBytes,{subset:true}),doc.embedFont(boldBytes,{subset:true}),doc.embedPng(mark),
-    QRCode.toBuffer('BC3:'+row.ticket,{width:640,margin:4,errorCorrectionLevel:'M'}).then(buf=>doc.embedPng(buf))
+    QRCode.toBuffer('BC3:'+row.ticket,{scale:16,margin:4,errorCorrectionLevel:'Q'}).then(buf=>doc.embedPng(buf))
   ]);
   const W=420,H=738;
   const page=doc.addPage([W,H]);
@@ -65,12 +65,28 @@ export async function ticketPDF(row){
   rect(15,15,390,708,white);
   rect(15,15,390,type?.accent?9:5,accent);
   if(place)rect(15,440,5,283,accent);
+  if(brand.layout==='atlas'){
+    rect(15,15,390,73,rgb(.94,.96,.99));
+    rect(15,15,12,708,accent);
+    for(let i=0;i<8;i++)rect(350+i*6,18,3,10+i%3*4,accent);
+    for(let y=454;y<640;y+=18)page.drawCircle({x:382,y:H-y,size:2.3,color:accent,opacity:.48});
+    rect(34,232,65,3,accent);
+  }
   page.drawImage(logo,{x:31,y:H-73,width:170,height:37});
   put(row.private?'USO PRIVADO':row.sample?'DEMONSTRAÇÃO':row.checked_at?'JÁ UTILIZADO':'INGRESSO DIGITAL',268,46,11,bold,navy);
-  if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:215,y:H-73,width:40,height:40});
+  if(brand.monogram){
+    const tag=brand.monogram.replace(/[^A-Za-zÀ-ÿ0-9 .-]/g,'?');
+    const size=Math.min(14,36/bold.widthOfTextAtSize(tag,1));
+    page.drawCircle({x:234,y:H-54,size:22,color:navy});
+    put(tag,234-bold.widthOfTextAtSize(tag,size)/2,53-size/2,size,bold,white);
+  }else if(brand.logo)page.drawImage(await doc.embedJpg(brand.logo),{x:215,y:H-73,width:40,height:40});
   if(brand.layout==='festival'){
     for(let x=18;x<405;x+=19)page.drawCircle({x,y:H-19,size:4,color:accent});
     rect(15,30,4,382,accent);
+    for(const x of [60,360])for(const top of [500,535,570]){
+      page.drawCircle({x,y:H-top,size:14,color:accent,opacity:.13});
+      page.drawCircle({x,y:H-top,size:5,color:accent,opacity:.55});
+    }
   }
   rule(88);
   fit('INGRESSO  /  '+(row.ticket_type||'Geral')+(place?'  /  '+place:''),96,10,2);
@@ -90,7 +106,7 @@ export async function ticketPDF(row){
   for(let x=16;x<403;x+=9)rect(x,434,4,1,gray);
   for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
   center(row.private?(row.checked_at?'PRESENÇA PRIVADA REGISTRADA':'VÁLIDO SÓ NA SALA PRIVADA'):row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
-  page.drawImage(qr,{x:128,y:H-630,width:164,height:164});
+  page.drawImage(qr,{x:126,y:H-631,width:168,height:168});
   center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,row.private?10:12,bold);
   center(row.private?'Leia o QR no painel. Sem validade comercial.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);

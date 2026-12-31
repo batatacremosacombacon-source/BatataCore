@@ -1,3 +1,6 @@
+import {finances} from './resultado.js';
+import {floorPlan} from './planta.js';
+import {seal,layout} from './identidade.js';
 import {mountMap} from './mapa.js';
 import {position,ticketTheme} from './lugares.js';
 import {api,esc,icon,label,onSubmit,submit,date,hour,goBack} from './ui.js';
@@ -10,7 +13,7 @@ import {demo39,example39} from './cenario.js';
 import {charts,sums} from './graficos.js';
 
 const states={confirmed:'Confirmado',waiting:'Na fila',pending:'Pagamento pendente',cancelled:'Cancelado'};
-const labels={event:'Evento',map:'Mapa',tickets:'Ingressos',door:'Portaria',news:'Avisos',stats:'Indicadores'};
+const areas={event:'Evento',map:'Mapa',tickets:'Ingressos',door:'Portaria',news:'Avisos',stats:'Indicadores'};
 const audiences={team:'Equipe',all:'Todos',confirmed:'Confirmados',waiting:'Fila',present:'Presentes'};
 const categories={message:'Comunicado',entry:'Entrada',booking:'Inscrição',system:'Operação'};
 const stamp=t=>date(t,{day:'2-digit',month:'short'})+' · '+hour(t);
@@ -37,7 +40,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.0</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.1</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -63,13 +66,13 @@ export function startRoom(main,access,row,back,scanner,b){
     if(node.isConnected)await visit(main,access,id,back,scanner);
   },b);
 }
-export function visit(main,access,id,back,scanner,b){
+export function visit(main,access,id,back,scanner,b,initial='event'){
   return guard(main,async node=>{
     const url=space+'/'+id;
     const get=()=>api(url,null,access);
     const room=await get();
     if(!node.isConnected)return;
-    stage(main,room,{back,scanner,get,
+    stage(main,room,{back,scanner,get,initial,
       save:input=>api(url,input,access),
       qr:ticket=>api(url+'/qr',{ticket},access),
       document:(ticket,kind)=>api(url+'/document',{ticket,kind},access,true)});
@@ -78,6 +81,7 @@ export function visit(main,access,id,back,scanner,b){
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
+  const labels=demo?areas:{...areas,balance:'Resultado'};
   let tab='event',selected='',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
@@ -126,12 +130,13 @@ function stage(main,room,ops){
     for(const b of list('[data-view]'))b.onclick=()=>render(b.dataset.view);
     if(!selectedPass())selected=room.passes.at(-1)?.ticket||'';
     const stats=sums(room.passes,d.capacity);
-    Object.assign(nav.dataset,{tab,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
+    Object.assign(nav.dataset,{tab,private:!demo,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
       free:stats.capacity-stats.confirmed-stats.pending,waiting:stats.waiting,closed:room.closed});
     if(tab==='event')eventView();
+    if(tab==='balance'&&!demo)finances(host,room,budget=>change({action:'budget',budget},'balance','Despesas salvas nesta edição.'));
     if(tab==='map'){
       host.innerHTML=`<div class="scene39"><article class="box"><p class="eyebrow">Mapa de ocupação</p>
-        <h2>Setores e lugares</h2><label class="filter38">Setor<select id="sector40">${d.ticket_types.map((t,i)=>
+        <h2>Setores e lugares</h2><div id="area41"></div><label class="filter38">Setor<select id="sector40">${d.ticket_types.map((t,i)=>
         `<option value="${i}">${esc(t.name)} · ${esc(t.sector||'Livre')}</option>`).join('')}</select></label>
         <div id="floor40"></div></article><aside class="box"><h2>Capacidade por setor</h2>
         ${d.ticket_types.map(t=>{
@@ -142,7 +147,12 @@ function stage(main,room,ops){
         }).join('')}
         ${room.closed?'':'<button class="btn navy" data-tab="event">Escolher ingresso</button>'}</aside></div>`;
       const picker=find('#sector40');
-      picker.onchange=()=>mountMap(find('#floor40'),d.ticket_types[+picker.value],room.passes,{theme:d.theme});
+      picker.onchange=()=>{
+        floorPlan(find('#area41'),d.ticket_types,d.studio,d.theme,{index:+picker.value,select:i=>{
+          picker.value=i;picker.onchange();picker.focus({preventScroll:true});
+        }});
+        mountMap(find('#floor40'),d.ticket_types[+picker.value],room.passes,{theme:d.theme,bottom:d.studio?.stage==='bottom'});
+      };
       picker.onchange();
     }
     if(tab==='tickets')walletView();
@@ -179,7 +189,7 @@ function stage(main,room,ops){
     host.innerHTML=`<div class="scene39 ${pageClass(d.page)}"><article>
       <div class="photo39"><img alt="" src="${esc(room.bannerUrl||coverUrl({media:'padrao',cover:d.cover}))}">
       <span>${esc(d.category)} · ${d.duration} min</span></div>
-      <div class="copy39"><p class="eyebrow">${date(d.starts_at)} · ${hour(d.starts_at)} · Brasília</p>
+      <div class="copy39">${seal(d.studio)}<p class="eyebrow">${date(d.starts_at)} · ${hour(d.starts_at)} · Brasília</p>
       <h2>${esc(d.page?.subtitle||d.title)}</h2>
       <p>${icon('pin')} ${esc(d.venue)} · ${esc(d.city)}</p>
       <p>${esc(d.description)}</p>${sections(d.page)}</div></article>
@@ -208,7 +218,7 @@ function stage(main,room,ops){
       const t=d.ticket_types.find(t=>t.name===form.elements.type.value);
       if(t!==last){
         last=t;seat=null;
-        mountMap(find('#map40'),t,room.passes,{theme:d.theme,select:n=>{seat=n;}});
+        mountMap(find('#map40'),t,room.passes,{theme:d.theme,bottom:d.studio?.stage==='bottom',select:n=>{seat=n;}});
       }
       const paid=!!t?.price;
       find('#coupon39').hidden=!paid||!coupon;
@@ -229,12 +239,13 @@ function stage(main,room,ops){
     const place=position(type,p.seat);
     const confirmed=p.state==='confirmed';
     const updates=room.news.filter(n=>n.category==='message'&&(n.audience==='all'||n.audience===p.state||(n.audience==='present'&&p.checked_at)));
-    host.innerHTML=`<div class="scene39"><article class="box ticket39 palette ${ticketTheme(type,d)}">
+    host.innerHTML=`<div class="scene39"><article class="box ticket39 palette ${ticketTheme(type,d)} ${layout(d.studio,'ticket')}">
       <div class="brand38">${icon('ticket')} BatataCore · ${demo?'Demonstração':'Privado'}</div>
       <p class="eyebrow">${p.checked_at?'Presença registrada':states[p.state]}</p>
-      <h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
+      ${seal(d.studio)}<h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${p.cents?money(p.cents):'Grátis'}</p>
       <p>${stamp(d.starts_at)} (Brasília) · ${esc(d.venue)} · ${esc(d.city)}</p>
       ${(place||type?.gate)&&['confirmed','pending'].includes(p.state)?`<div class="pass40"><strong>${esc(place||p.ticket_type)}</strong> ${esc(type.gate)}</div>`:''}
+      ${d.studio?.note?`<p>${esc(d.studio.note)}</p>`:''}
       ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
       <code>${code(p)}</code></div>
       <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button>'}
@@ -326,6 +337,6 @@ function stage(main,room,ops){
     if(unread)find('#read39').onclick=()=>change({action:'seen',through:room.news[0].id},'news','Avisos marcados como lidos.');
     onSubmit(find('#post39'),v=>change({...v,action:'message'},'news','Comunicado salvo na carteira da edição.'));
   }
-  render('event',false);
+  render(ops.initial||'event',false);
   if(!demo){main.focus();window.scrollTo(0,0);}
 }

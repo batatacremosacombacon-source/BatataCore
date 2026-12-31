@@ -1,3 +1,4 @@
+import {budgetSettings,documentIdentity} from '../domain/studio.js';
 import {uuid,text,number,requireThat,allowCheckIn,newEvent} from '../domain/rules.js';
 import {occupied,position} from '../../web/lugares.js';
 import {quote,selling} from '../domain/sales.js';
@@ -40,10 +41,12 @@ export function privateService(store,clock){
       const row=valid(await tx.privateRoom(email,uuid(id),true)),d=row.details;
       requireThat(row.revision===input.revision,outdated,409);
       const action=input.action;
-      requireThat(!row.closed||['message','seen','rate'].includes(action),'Esta edição já foi encerrada.',409);
+      requireThat(!row.closed||['message','seen','rate','budget'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(action==='seen'){
+      if(action==='budget'){
+        await tx.saveBudget(id,budgetSettings(input.budget));
+      }else if(action==='seen'){
         await tx.readNews(id,number(Number(input.through),Number.MAX_SAFE_INTEGER));
       }else if(action==='message'){
         requireThat(['all','confirmed','present','waiting'].includes(input.audience),'Escolha um público.');
@@ -111,7 +114,7 @@ export function privateService(store,clock){
       requireThat(cert||input.kind==='ticket','Documento inválido.');
       requireThat(!cert||(r.details.certificate&&p.checked_at),'Certificado indisponível.',409);
       const org=await store.organization('batatacore');
-      return {...r.details,...p,organizer:org.name,branding:org.branding,private:true,sample:true,
+      return {...r.details,...p,...documentIdentity(r.details,org,input.kind),private:true,sample:true,
         ticket:'PRV-'+p.ticket,cert_code:'PRV-'+p.ticket};
     }
   };

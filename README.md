@@ -1,4 +1,8 @@
-# BatataCore 4.0
+# BatataCore 4.1
+
+A [operação 4.1](docs/operacao-41.md) adiciona criação assistida pelo Tato, planta interativa, modelos de documentos por evento, acompanhamento da preparação, calendário, central de avisos e simulação de resultados por edição. O painel continua exclusivo do proprietário. Antes da API, aplique a migração `batatacore_41` sobre a 4.0. Mantenha `BC_EVENT_RELEASE` ausente.
+
+## Base da versão 4.0
 
 O [guia da versão 4.0](docs/operacao-40.md) explica como usar o Tato, preparar a sala, personalizar cada modalidade de ingresso e testar os setores numerados. Aplique a migração `batatacore_40` após a 3.9 e antes de atualizar a API. Preserve a configuração exclusiva.
 
