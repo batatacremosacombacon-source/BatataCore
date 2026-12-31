@@ -27,10 +27,17 @@ export function leavePanel(){
   access='';canReadInbox=false;
 }
 
-async function camera(el,found) {
-  if(!window.jsQR) await new Promise((ok,fail)=>{
-    const s=document.createElement('script');s.src='/assets/leitor.js';s.onload=ok;s.onerror=fail;document.head.append(s);
+let loading43;
+export function preloadReader(){
+  if(window.jsQR)return Promise.resolve();
+  if(!loading43)loading43=new Promise((ok,fail)=>{
+    const s=document.createElement('script');s.src='/assets/leitor.js';s.onload=ok;
+    s.onerror=()=>{loading43=null;fail(Error('Leitor indisponível.'));};document.head.append(s);
   });
+  return loading43;
+}
+async function camera(el,found) {
+  await preloadReader();
   const input=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   if(!el.isConnected) {input.getTracks().forEach(t=>t.stop());return;}
   stream=input;
@@ -247,7 +254,7 @@ function dashboard(main,demo,list){
   all('[data-report]').forEach(btn=>btn.onclick=()=>report(main,list.find(e=>e.id===btn.dataset.report),access,reload,btn));
   $('#reload').onclick=reload;window.scrollTo(0,0);
   if(production){
-    const scanner={start:camera,stop:stopScan};
+    const scanner={start:camera,stop:stopScan,preload:preloadReader};
     if(actor.owner)$('#private39').onclick=({currentTarget:b})=>openPrivate(main,access,reload,scanner,b);
     const prep=()=>preparation(main,demo,access,reload,actor,org?.branding.color,scanner);
     $('#drafts38').onclick=()=>prep().list();

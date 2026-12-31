@@ -1,3 +1,4 @@
+import {tato} from './tato.js';
 import {sections,pageClass} from './pagina.js';
 import {paid,starting,optionsHTML,purchaseForm} from './pix.js';
 import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
@@ -62,7 +63,7 @@ const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="
 function hero(prelaunch){
   return `<section class="welcome"><div class="wrap opening">
     <div class="invite">
-      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.2':'Eventos e experiências'}</p>
+      <p class="eyebrow"><span></span> ${prelaunch?'Pré-lançamento · 4.3':'Eventos e experiências'}</p>
       <h1>Mais encontros.<br><em>Mais histórias.<svg viewBox="0 0 390 26" aria-hidden="true"><path d="M5 21Q180 -7 384 11Q250 6 114 21"/></svg></em></h1>
       <p>${prelaunch?'Escolha seu lugar, receba um ingresso de exemplo e assuma a portaria. O Tato te acompanha nessa oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
       <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
@@ -151,7 +152,8 @@ export function agenda(main,events,home,onlySaved=false,prelaunch=false) {
         <div class="findBar"><label class="search">${icon('search')}<input type="search" placeholder="Buscar evento" aria-label="Buscar evento"></label>
         <label class="city">${icon('pin')}<select aria-label="Cidade"><option value="">Todas as cidades</option>${cities.map(city=>`<option>${esc(city)}</option>`).join('')}</select></label></div>
       </div>
-      ${examples&&!home?'<p class="infoText">Ainda não há inscrições abertas. Conheça os formatos que você pode organizar.</p>':''}
+      ${examples&&!home?`<div class="guide43"><button data-dance43 class="dance43">${tato}<span class="motionOn43">Dançar com Tato</span><span class="motionOff43">Ativar animações do Tato</span></button>
+      <p><strong>Conheça os eventos com Tato</strong><br>Veja os vídeos nas capas. As inscrições destes exemplos ficam fechadas.</p></div>`:''}
       <div class="filters" role="group" aria-label="Categorias">${cats.map((cat,i)=>`<button data-cat="${i}" aria-pressed="${i===0}">${esc(cat)}</button>`).join('')}
       <a class="savedLink" href="${onlySaved?'#eventos':'#favoritos'}">${icon('heart')} ${onlySaved?'Ver todos':'Favoritos'} <span id="savedCount"></span></a></div>
       <div id="cards" class="cards"></div>

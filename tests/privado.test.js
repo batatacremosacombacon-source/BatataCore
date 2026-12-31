@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
+import {festival} from '../web/festival43.js';
 import {privateSample} from '../web/exemplos.js';
 import {readCode} from '../web/leitura.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
@@ -210,6 +211,62 @@ test('tarefas e relatório final exigem a conta reservada e revisão válida',as
     const out=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;pdf=PdfReader(io.BytesIO(sys.stdin.buffer.read()));assert len(pdf.pages)==1;print(pdf.pages[0].extract_text())'],{input,windowsHide:true}).toString();
     assert.match(out,/Varanda/);assert.match(out,/Resultado simulado/);assert.match(out,/1 de 1/);
     assert.doesNotMatch(out,/Sigiloso|Ajustar mesas|PRV-/);
+  }
+});
+test('portaria exclusiva sincroniza sem duplicar em múltiplos dias e dispara as regras uma vez',async()=>{
+  const path=await create(festival()),gate=path+'/gate';
+  const register=(name,revision)=>call(path,{action:'register',type:'Pista',name,revision});
+  const rules={action:'automations',active:['welcome','doors','wrap','capacity'],greeting:'Olá, pessoal!',threshold:1,revision:1};
+  await call(path,rules,403,'outro');
+  await call(path,{...rules,active:['falsa']},400);
+  await call(path,rules);
+  const {selected:ticket}=await register('Nome A',2);
+  const {selected:other}=await register('Nome B',3);
+  const items=[{ticket:'BC3:PRV-'+ticket,day:1}];
+  await call(gate,{items},403,'outro');
+  await call(path+'/pulse',null,403,'outro');
+  await call(gate,{items:[...items,{ticket,day:4}]},400);
+  await call(gate,{items:Array(51).fill(items[0])},400);
+  assert.equal((await call(path+'/pulse')).revision,4);
+  const races=await Promise.all([call(gate,{items}),call(gate,{items})]);
+  assert.deepEqual(races.flatMap(x=>x.results).sort(),['accepted','duplicate']);
+  assert.equal((await call(path+'/pulse')).revision,5);
+  await call(path,{action:'cancel',ticket:other,revision:5});
+  const batch=await call(gate,{items:[{ticket,day:2},{ticket,day:2},{ticket:other,day:1},{ticket,day:3}]});
+  assert.deepEqual(batch.results,['accepted','duplicate','invalid','accepted']);
+  const snapshot=await call(path);
+  assert.deepEqual(snapshot.passes.find(p=>p.ticket===ticket).days,[1,2,3]);
+  assert.equal(snapshot.tasks.length,1);
+  assert.equal(snapshot.news.filter(n=>n.body===rules.greeting).length,1);
+  assert.equal(snapshot.news.filter(n=>n.category==='entry').length,3);
+  assert.deepEqual(snapshot.automations.fired,['welcome','capacity','doors']);
+  const input=await call(path+'/document',{kind:'ticket',ticket});
+  if(process.env.BC_RENDER_TEST==='1'){
+    const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input,windowsHide:true,maxBuffer:10000000}));
+    assert.equal(readCode(jsQR,new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+ticket);
+  }
+  await call(path,{action:'close',confirm:true,revision:snapshot.revision});
+  assert.deepEqual((await call(gate,{items})).results,['closed']);
+  assert.equal((await call(path)).automations.fired.at(-1),'wrap');
+  if(process.env.BC_PDF_TEXT==='1'){
+    const report=await call(path+'/summary',{});
+    const text=execFileSync('python',['-X','utf8','-c','from pypdf import PdfReader;import sys,io;print(PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[0].extract_text())'],{input:report,windowsHide:true}).toString();
+    assert.match(text,/Dia 1 · 1.*Dia 2 · 1.*Dia 3 · 1/s);
+    assert.doesNotMatch(text,/Nome A|Nome B|PRV-/);
+  }
+});
+test('fila de espera cria tarefa interna e o ingresso Órbita mantém o QR utilizável',async()=>{
+  const path=await create({...draft,studio:{ticket:'orbit'}});
+  await call(path,{action:'automations',active:['waiting'],greeting:'Tudo pronto',threshold:80,revision:1});
+  for(let i=0;i<3;i++)await call(path,{action:'register',type:'Livre',name:'Pessoa '+i,revision:2+i});
+  const r=await call(path);
+  assert.equal(r.tasks.length,1);assert.deepEqual(r.automations.fired,['waiting']);
+  const ticket=r.passes[0].ticket;
+  await call(path+'/gate',{items:[{ticket,day:2}]},400);
+  const input=await call(path+'/document',{kind:'ticket',ticket});
+  if(process.env.BC_RENDER_TEST==='1'){
+    const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input,windowsHide:true,maxBuffer:10000000}));
+    assert.equal(readCode(jsQR,new Uint8ClampedArray(img.data),img.width,img.height)?.data,'BC3:PRV-'+ticket);
   }
 });
 test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo e do remetente',async()=>{

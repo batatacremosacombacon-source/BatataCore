@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import {dayCount,hasEntered} from '../../../web/acesso43.js';
 import {statement} from '../../../web/numeros.js';
 import {sums} from '../../../web/graficos.js';
 import {money} from '../../../web/precos.js';
@@ -57,6 +58,7 @@ export async function summaryPDF(room){
   rect(38,471,519,2,gold);
   column(['Total',s.capacity,s.confirmed,s.present,money(s.total)],492);
   put('Fila de espera · '+s.waiting+'      Pagamentos pendentes · '+s.pending+'      Cancelamentos · '+s.cancelled,38,520,519,10,bold,muted);
+  if(dayCount(d)>1)put('Entradas por dia    '+[1,2,3].map(i=>'Dia '+i+' · '+room.passes.filter(p=>hasEntered(p,i)).length).join('       '),38,538,519,10,bold,muted);
   put('Resultado simulado',38,560,500,16,bold);
   const rows=[['Receita após descontos',f.gross],['Custos fixos',f.fixed],['Custos por inscrição',f.variable],['Tarifas',f.fee],['Despesas totais',f.expense]];
   rows.forEach(([title,value],i)=>{

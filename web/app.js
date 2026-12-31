@@ -1,4 +1,5 @@
 import './aparencia.js';
+import {arrival} from './movimento43.js';
 import {accountPage,publicOrganization,headerAccount} from './conta.js';
 import {setupStage,resetStage,reveal} from './palco.js';
 import {walletPage} from './carteira.js';
@@ -169,7 +170,7 @@ async function show(){
     $('main button').onclick=show;
   } finally {
     if(version===current){
-      reveal();
+      reveal();arrival(route);
       main.setAttribute('aria-busy','false');
       window.scrollTo(0,0);
       if(current>1)main.focus({preventScroll:true});

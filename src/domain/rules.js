@@ -79,7 +79,12 @@ function eventPage(raw={}){
   const style=raw.style??'classic';
   requireThat(['classic','poster','studio'].includes(style),'Estilo inválido.');
   const field=(key,max)=>text(raw[key]??'','Conteúdo do evento',0,max);
-  return {style,subtitle:field('subtitle',90),host:field('host',120),access:field('access',300),
+  const blocks=['host','program','access','questions','highlights'];
+  const order=raw.order??blocks;
+  requireThat(Array.isArray(order)&&order.length===blocks.length&&new Set(order).size===blocks.length&&
+    order.every(k=>blocks.includes(k)),'Revise a ordem dos blocos.');
+  requireThat(raw.festival===undefined||raw.festival==='sol43','Festival inválido.');
+  return {style,order,...(raw.festival?{festival:raw.festival}:{}),highlights:field('highlights',400),subtitle:field('subtitle',90),host:field('host',120),access:field('access',300),
     program:field('program',700),questions:field('questions',600)};
 }
 export function newEvent(input, now) {

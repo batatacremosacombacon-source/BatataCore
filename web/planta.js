@@ -1,3 +1,4 @@
+import {zoomMap} from './zoom43.js';
 import {esc} from './ui.js';
 import {ticketTheme} from './lugares.js';
 
@@ -75,7 +76,13 @@ export function floorPlan(root,types,studio,theme,{move,select,index=0,paint,too
     selected=n;item.setAttribute('aria-pressed','true');
     status.textContent='Selecione o destino de '+cell(n)+' ou toque novamente para cancelar.';
   };
-  if(!move)return;
+  if(!move){
+    const frame=document.createElement('div');
+    frame.setAttribute('role','group');frame.setAttribute('aria-label','Planta da sala');
+    grid.before(frame);frame.append(grid);
+    zoomMap(frame,'planta');
+    return;
+  }
   grid.ondragstart=e=>{
     const el=target(e);if(!el?.draggable)return;
     drag=+el.dataset.cell;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',cell(drag));

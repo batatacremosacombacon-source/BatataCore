@@ -27,6 +27,16 @@ const checkout=commerce(store,{
 });
 const service=events({store,demo:true,checkout});
 const origin='http://127.0.0.1:3418';
+// Queda de serviço reproduzível para verificar o reenvio da fila da portaria.
+if(process.env.BC_PRIVATE_TEST==='1'&&process.env.BC_GATE_FAILURE==='1'){
+  const admit=service.privateGate;
+  service.privateGate=async()=>{
+    service.privateGate=admit;
+    const error=new Error('Falha temporária de ensaio');
+    error.statusCode=503;
+    throw error;
+  };
+}
 // Autenticação de teste exclusiva do servidor descartável em loopback.
 const testEmail='dono@example.org';
 const testAccess=process.env.BC_PRIVATE_TEST==='1'?{

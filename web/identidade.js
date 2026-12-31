@@ -1,5 +1,6 @@
 import {esc} from './ui.js';
 const templates={classic:'Essencial',festival:'Festival',atlas:'Atlas'};
+const tickets={...templates,aurora:'Aurora · especial',orbit:'Órbita · especial'};
 const motifs={plain:'Liso',grid:'Quadriculado',rays:'Ondas'};
 const props=[
   ['monogram','Sigla no selo',4,'Ex. LAB'],['host','Organização no documento',64,'Ex. Estúdio Horizonte'],
@@ -15,7 +16,7 @@ export function identityEditor(s={}){
     <p>A sigla substitui o logotipo da organização nesta edição. Deixe os textos vazios para usar os padrões da organização.</p>
     <div class="fieldPair">${choices('motif','Textura da página',motifs,s.motif)}
     ${choices('stage','Posição do palco',{top:'Acima',bottom:'Abaixo'},s.stage)}</div>
-    <div class="fieldPair">${choices('ticket','Modelo do ingresso',templates,s.ticket)}
+    <div class="fieldPair">${choices('ticket','Modelo do ingresso',tickets,s.ticket)}
     ${choices('certificate','Modelo do certificado',templates,s.certificate)}</div>
     <div class="position42">
       <h3>Composição dos documentos</h3>
@@ -39,7 +40,7 @@ export function identityEditor(s={}){
 export function readIdentity(form,positions,features){
   return {positions,features,...Object.fromEntries(Array.from(form.querySelectorAll('[data-style]'),el=>[el.dataset.style,el.value.trim()]))};
 }
-export const layout=(s,key)=>'doc41-'+(Object.hasOwn(templates,s?.[key])?s[key]:'classic');
+export const layout=(s,key)=>'doc41-'+(Object.hasOwn(key==='ticket'?tickets:templates,s?.[key])?s[key]:'classic');
 export function seal(s){
   if(!s?.host&&!s?.monogram&&!s?.motif)return '';
   const motif=Object.hasOwn(motifs,s.motif)?s.motif:'plain';
