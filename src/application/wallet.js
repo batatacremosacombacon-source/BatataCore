@@ -16,6 +16,12 @@ export function wallet(store){
     return p;
   }
   return {
+    email:async token=>(await person(token)).email,
+    async google(email){
+      const secret=randomBytes(32).toString('hex');
+      await store.atomic(tx=>tx.create(address(email),digest(secret)));
+      return secret;
+    },
     async request(input){
       requireThat(input.consent===true,'Aceite o aviso de privacidade.');
       await store.request(address(input.email));

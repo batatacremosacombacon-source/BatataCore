@@ -1,3 +1,6 @@
+import {commerce} from '../src/application/sales.js';
+import {mercadoPago} from '../src/adapters/http/mercado-pago.js';
+import {googleLogin} from '../src/adapters/http/google.js';
 import {wallet} from '../src/application/wallet.js';
 import {walletStore} from '../src/adapters/postgres/wallet.js';
 import { guide } from '../src/adapters/http/assistant.js';
@@ -23,7 +26,9 @@ async function start(env) {
     store, origin
   });
   const account=preview?undefined:wallet(walletStore(db));
-  const app = await createApi({account,service:events({store}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin,account), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
+  const checkout=preview?undefined:commerce(store,mercadoPago(env));
+  const google=preview?undefined:googleLogin({url:env.BC_SUPABASE_URL,key:env.BC_SUPABASE_PUBLISHABLE_KEY,origin});
+  const app = await createApi({google,checkout,account,service:events({store,checkout}), auth, origin, preview, assets:false, mail:preview?undefined:mailQueue(db,origin,account), assistant:env.BC_AI_GATEWAY==='enabled'?guide():undefined});
   await app.ready();
   return app;
 }
@@ -32,7 +37,10 @@ export default async function handler(req, res) {
   const url = new URL(req.url, 'https://localhost');
   const path = url.pathname.startsWith('/api/v1/') ? url.pathname.slice(8) : url.searchParams.get('route');
   if (!path || !/^[a-zA-Z0-9/-]+$/.test(path)) { res.writeHead(404); res.end(); return; }
-  req.url = '/api/v1/' + path;
+  const query=new URLSearchParams();
+  if(path.startsWith('pix/webhook/')&&url.searchParams.has('data.id'))query.set('data.id',url.searchParams.get('data.id'));
+  if(path==='google/callback'&&url.searchParams.has('code'))query.set('code',url.searchParams.get('code'));
+  req.url = '/api/v1/' + path+(query.size?'?'+query:'');
   try {
     instance ||= start(process.env);
     const app = await instance;

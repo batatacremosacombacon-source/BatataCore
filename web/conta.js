@@ -1,4 +1,6 @@
 import {$,all,api,consent,date,esc,goBack,hour,icon,label,onSubmit,submit} from './ui.js';
+import {payments} from './pix.js';
+import {highlights,personalCalendar} from './minha-agenda.js';
 import {theme} from './evento.js';
 import {burst} from './palco.js';
 import {puppet} from './mascote.js';
@@ -36,9 +38,23 @@ export function access(main,done,mode=''){
       <form>${create?label('Como gostaria de ser chamado?','name','autocomplete="given-name" minlength="2" maxlength="80"'):''}
       ${label('Seu e-mail','email','type="email" maxlength="254" autocomplete="email"')}
       ${consent}${submit('Receber código de acesso')}</form>
-      <button id="haveCode" class="textBtn">Já recebi um código</button>`;
+      <button id="haveCode" class="textBtn">Já recebi um código</button><div id="oauth37"></div>${mode==='google-erro'?'<p role="alert">O acesso pelo Google não foi concluído. Entre pelo e-mail ou tente novamente.</p>':''}`;
     const form=entry.querySelector('form');
     form.elements.email.value=email;
+    const google=entry.querySelector('#oauth37');
+    api('google/status').then(({enabled})=>{
+      if(!enabled||!google.isConnected)return;
+      google.innerHTML='<button type="button" class="btn outline">Continuar com Google</button><p>Use a mesma conta das suas inscrições. Ao continuar, você aceita o aviso de privacidade.</p>';
+      google.querySelector('button').onclick=async ev=>{
+        const btn=ev.currentTarget;
+        if(!form.elements.consent.reportValidity())return;
+        btn.disabled=true;
+        try{
+          const {url}=await api('google/start',{consent:true});
+          if(btn.isConnected)location.assign(url);
+        }catch(e){btn.disabled=false;form.querySelector('.feedback').textContent=e.message;}
+      };
+    }).catch(()=>{});
     $('#signUp').onclick=()=>start(true,form.elements.email.value);
     $('#signIn').onclick=()=>start(false,form.elements.email.value);
     $('#haveCode').onclick=()=>{
@@ -112,6 +128,9 @@ export async function accountPage(main,enabled,section=''){
     if(!scope.isConnected)return;
     headerAccount(data.connected);
     if(!data.connected){access(scope,show,section);return;}
+    if(section==='agenda')return personalCalendar(scope,data.upcoming);
+    if(section==='pagamentos'||/^pix-[a-f0-9-]{36}$/.test(section))return payments(scope,section.startsWith('pix-')?section.slice(4):null);
+    if(/^evento-[a-f0-9-]{36}$/.test(section)){location.hash='evento/'+section.slice(7);return;}
     if(section==='perfil'){profile(main,data);return;}
     if(section.startsWith('seguir-')&&/^[a-z0-9-]{2,64}$/.test(section.slice(7))){
       location.hash=orgHref(section.slice(7));return;
@@ -135,6 +154,7 @@ export async function accountPage(main,enabled,section=''){
       <div class="line36">${goBack()}<button class="textBtn" id="exit36">Sair da conta</button></div>
       <div class="hello36">${avatar(data)}<div><p class="eyebrow">Minha conta</p><h1>${data.name?'Olá, '+esc(data.name)+'!':'Que bom te ver!'}</h1><p>${esc(data.email)}</p></div>
         <a class="btn outline" href="#conta/perfil">Editar perfil ${icon('arrow')}</a></div>
+      <div id="extra37"><div class="actions"><a href="#conta/agenda">Meu calendário</a><a href="#carteira/avisos">Avisos</a><a href="#conta/pagamentos">Pagamentos</a></div></div>
       <div class="overview36">
         <section class="walletHero36"><div><h2>Minha carteira</h2><p>Ingressos, histórico, avisos e certificados.</p>
           <a class="btn orange" href="#carteira">Abrir carteira ${icon('ticket')}</a></div><div aria-hidden="true">${puppet}</div></section>
@@ -149,6 +169,7 @@ export async function accountPage(main,enabled,section=''){
       <a href="#eventos" class="textBtn">Explorar eventos ${icon('arrow')}</a></section>
       <section><h2>Seguindo (${data.followed.length})</h2>${data.followed.map(orgCard).join('')||'<p>Abra a página de um evento e toque no nome da organização para segui-la.</p>'}</section></div>
       <div id="local36"></div></section>`;
+    highlights($('#extra37')).catch(()=>{});
     if($('#refresh36'))$('#refresh36').onclick=()=>show().catch(e=>{scope.querySelector('#accountError').textContent=e.message;});
     $('#exit36').onclick=async()=>{
       try{await api('wallet/logout',{});headerAccount(false);if(scope.isConnected)location.hash='inicio';}

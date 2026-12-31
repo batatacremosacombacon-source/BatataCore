@@ -1,3 +1,4 @@
+import {paid,starting,optionsHTML,purchaseForm} from './pix.js';
 import {galleryMotion,mascot,sample,rehearsal,burst} from './palco.js';
 import {types,theme,themes,coverUrl,travel,calendarButton} from './evento.js';
 import { $, all, date, hour, icon, esc, link, normalize, goBack, notice, personal, consent, submit, onSubmit, api } from './ui.js';
@@ -52,7 +53,7 @@ function afterList(){
   return `<div class="wrap"><section id="steps" tabindex="-1"><p class="eyebrow"><span></span>Para participantes</p>
     <h2>Da escolha à entrada</h2>${sample}<div class="guideGrid">
     ${[['search','Escolha um evento','Encontre uma atividade na sua cidade e confira a data e as vagas.'],
-      ['ticket','Reserve a sua vaga','Inscreva-se gratuitamente. Se a turma lotar, acompanhe a lista de espera pelo código.'],
+      ['ticket','Reserve a sua vaga','Escolha a modalidade de ingresso. Se a turma lotar, acompanhe a lista de espera pelo código.'],
       ['qr','Mostre o seu QR Code','Baixe o PDF ou mostre o QR no celular. O certificado, quando oferecido, sai após o check-in.']]
       .map(([art,title,lead])=>`<article><span>${icon(art)}</span><h3>${title}</h3><p>${lead}</p></article>`).join('')}
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
@@ -69,7 +70,7 @@ function card(e,saved) {
       <p class="when">${e.showcase?'Evento de exemplo':time(e)}</p>
       <h3>${esc(e.title)} ${icon('diagonal')}</h3>
       <p>${icon('pin')} ${esc(e.city)}</p>
-      <p>${icon('clock')} ${e.duration} min · ${e.showcase?'Atividade ilustrativa':e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
+      <p>${icon('clock')} ${e.duration} min · ${e.showcase?'Atividade ilustrativa':paid(e)?starting(e):e.available>0?`Gratuito · ${e.available} ${e.available===1?'vaga':'vagas'}`:'Lista de espera'}</p>
     </div></a>
     <button class="save" data-save="${e.id}" aria-pressed="${saved.has(e.id)}" aria-label="Favoritar ${esc(e.title)}">${icon('heart')}</button>
     ${e.sample?play(e):''}</article>`;
@@ -180,10 +181,10 @@ export function detail(main,e,demo,showTicket,wallet=false) {
     ${e.showcase?`<aside class="box"><h2>Como seria o seu evento?</h2><p>Esta atividade é fictícia e não recebe inscrições. Veja o vídeo e conte o que você quer organizar.</p>
       <label class="themeDemo">Experimente uma cor para seu evento<select id="tryTheme">${Object.entries(themes).map(([key,name])=>`<option value="${key}" ${key===e.theme?'selected':''}>${name}</option>`).join('')}</select></label>
       <a href="#organizar" class="btn navy">Planejar meu evento ${icon('arrow')}</a></aside>`:
-    `<aside class="box"><h2>${e.available?'Inscrição gratuita':'Lista de espera'}</h2>
-      <p>${e.available?`${e.available} de ${e.capacity} ${e.capacity===1?'vaga disponível':'vagas disponíveis'}.`:'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
+    `<aside class="box"><h2>${paid(e)?'Ingressos':e.available?'Inscrição gratuita':'Lista de espera'}</h2>
+      <p>${e.available?`${e.available} de ${e.capacity} ${e.capacity===1?'vaga disponível':'vagas disponíveis'}.`:paid(e)?'Confira as modalidades abaixo.':'Se houver uma desistência, a vaga passa para a próxima pessoa na fila.'}</p>
       ${notice(demo)}
-      <form id="book"><fieldset class="choices"><legend>Selecione o ingresso</legend>${types(e).map((t,i,items)=>`<label><input required type="radio" name="ticketType" value="${esc(t.name)}" ${i===Math.max(0,items.findIndex(x=>x.available>0))?'checked':''}><span><b>${esc(t.name)}</b>${t.detail?`<span>${esc(t.detail)}</span>`:'' }<strong>${t.available?t.available+(t.available===1?' vaga disponível':' vagas disponíveis'):'Lista de espera'}</strong></span></label>`).join('')}</fieldset><p id="choiceNote" role="status"></p><p>Inscreva-se sem criar conta. Para recuperar o ingresso, use este e-mail em Minha carteira.</p>${personal()}
+      <form id="book"><fieldset class="choices"><legend>Selecione o ingresso</legend>${optionsHTML(e)}</fieldset><p id="choiceNote" role="status"></p><div id="purchase37" hidden><p>Pagamentos por Pix via Mercado Pago. Enviamos seu e-mail para emitir a cobrança. A reserva dura 35 minutos. Você pode retomar em <a href="#conta/pagamentos">Pagamentos</a>.</p><a id="login37" class="btn outline" href="#conta/evento-${e.id}">Entre para comprar</a><label>Cupom opcional<input maxlength="24" id="coupon37" autocomplete="off"></label><strong id="price37" role="status"></strong></div>${personal()}
       ${Date.parse(e.starts_at)-Date.now()>86400000?`<label class="consent"><input type="checkbox" name="reminder">Quero receber um lembrete por e-mail nas 24 horas antes do evento, se minha vaga estiver confirmada.</label>`:''}
       ${consent}${submit(e.available?'Confirmar inscrição':'Entrar na fila')}</form>
     </aside>`}</div></div>`;
@@ -197,23 +198,19 @@ export function detail(main,e,demo,showTicket,wallet=false) {
     return;
   }
   calendarButton(e);
-  $('#book').onchange=()=>{
-    const item=types(e).find(t=>t.name===$('#book').elements.ticketType.value);
-    const waiting=!item?.available;
-    $('#choiceNote').textContent=waiting?'Você entrará na fila desta modalidade. Aguarde a confirmação para comparecer.':'';
-    $('#book [type=submit]').innerHTML=(waiting?'Entrar na fila':'Confirmar inscrição')+' '+icon('arrow');
-  };
-  $('#book').onchange();
-  const book=$('#book');
+  const book=$('#book'),purchase=purchaseForm(book,e);
   let touched=false;
   book.addEventListener('input',()=>{touched=true;},{once:true});
   if(wallet)api('account').then(p=>{
-    if(touched||!p.connected||!book.isConnected)return;
+    if(!p.connected||!book.isConnected)return;
+    purchase.connect(p);
+    if(touched)return;
     book.elements.email.value ||=p.email;
     book.elements.namedItem('name').value ||=p.name;
     if(book.elements.reminder)book.elements.reminder.checked=p.prefer_reminder;
   }).catch(()=>{});
   onSubmit($('#book'),async (input,form)=>{
+    if(await purchase.handle(input))return;
     const ticket=await api('events/'+e.id+'/registrations',{...input,reminder:input.reminder==='on',consent:input.consent==='on'});
     if(form.isConnected)showTicket(ticket);
   });

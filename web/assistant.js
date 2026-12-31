@@ -5,7 +5,7 @@ import {normalize, date, hour,link,$,api} from './ui.js';
 export function answer(question,events,lastId) {
   const q=normalize(question);
   const route=(text,href,label)=>({text,links:[{href,label}]});
-  if (/pix|financeiro/.test(q))return route('O Pix está em simulação para a equipe BatataCore. Não há cobrança bancária no site. As inscrições dos participantes continuam gratuitas.','#planos','Ver planos');
+  if (/pix|financeiro/.test(q))return route('Nas organizações com Pix habilitado, entre com o e-mail da compra. Em Pagamentos você pode retomar uma cobrança e solicitar devolução.','#conta/pagamentos','Meus pagamentos');
   if (/seguir|seguindo/.test(q))return route('Na página de um evento, abra o nome da organização e escolha Seguir organização. As próximas datas aparecem em Minha conta.','#conta','Minha conta');
   if (/cadastrar organizacao|criar organizacao|meu espaco/.test(q))return route('Entre com seu e-mail, apresente a organização e acompanhe a análise na conta. Após a aprovação, o painel fica disponível ali.','#conta/organizar','Cadastrar organização');
   if (/lembrete|lembra[r ]/.test(q))return route('Em inscrições feitas com mais de um dia de antecedência, marque o lembrete. Você pode desativá-lo no ingresso. A mensagem só vai para vagas confirmadas.','#ingresso','Consultar ingresso');
@@ -21,7 +21,7 @@ export function answer(question,events,lastId) {
   if (/espera|fila|lotad/.test(q)) return route('Se a turma lotar, entre na lista de espera. Assim que surgir uma vaga, a primeira inscrição da fila daquela modalidade será confirmada. Guarde o código para acompanhar pelo site.','#ingresso','Consultar situação');
   if (/valid|autentic/.test(q)) return route('Digite o código impresso no certificado para conferir evento e carga horária.','#validar','Validar certificado');
   if (/certif|carga hor/.test(q)) return route('Quando o evento oferece certificado, ele aparece no ingresso depois que a equipe confirma sua presença. Escolha Baixar certificado em PDF.','#ingresso','Abrir meu ingresso');
-  if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('A inscrição nos eventos desta agenda é gratuita. Para organizar, há uma edição gratuita ou apoio por edição. Simule o valor sem compromisso.','#planos','Simular preços');
+  if (/pague|pre[cç]o|pagamento|custo|taxa|valor/.test(q))return route('Confira o preço de cada lote na página do evento. Para organizar, há uma edição gratuita ou apoio por edição. Simule o valor sem compromisso.','#planos','Simular preços');
   if (/organizar|criar|publicar|proposta/.test(q))return route('Uma pessoa da organização pode solicitar uma proposta. Quem já tem acesso cadastra data, local e limite de vagas no painel.','#organizar','Conhecer o piloto');
   if (/painel|leitor|escanear/.test(q))return route('Entre na conta da sua organização e escolha Lista e check-in. A câmera só é ligada quando você pede a leitura. Também é possível digitar o código.','#painel','Ir ao painel');
   if (/qr|pdf|baixar|meu ingresso|meu codigo|perdi|check.?in/.test(q))return route('Após confirmar a vaga, use Baixar ingresso em PDF para guardar o QR no celular. Para baixar de novo, digite o código em Meu ingresso. Se perdeu o código, entre em Minha carteira com o e-mail da inscrição.','#ingresso','Meu ingresso');

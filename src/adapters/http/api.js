@@ -18,7 +18,7 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,preview=false,mail,assistant}) {
+export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
   const keys=organizerKeys(organizers);
   api.addHook('onRequest',async (req,res)=>{
@@ -73,12 +73,47 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.6.0',wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'3.7.0',wallet:!!account,assistant:!!assistant}));
   if(account && !preview){
 
     const setSession=(reply,value)=>reply.header('Set-Cookie',
       cookie+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(value?28800:0)+(secure?'; Secure':''));
     const codeLimit={config:{rateLimit:{max:5,timeWindow:'5 minutes'}}};
+    if(google){
+      const proof='__Host-bcgoogle';
+      const transient=value=>proof+'='+value+'; Max-Age='+(value?600:0)+'; SameSite=Lax; HttpOnly; Secure; Path=/';
+      api.get('/api/v1/google/status',limited,async()=>({enabled:await google.ready()}));
+      api.post('/api/v1/google/start',codeLimit,async(req,res)=>{
+        requireThat(req.body?.consent===true&&req.headers.origin===origin,'Confirme a privacidade.');
+        requireThat(await google.ready(),'Google indisponível. Entre pelo e-mail.',503);
+        const {url,verifier}=google.start();
+        res.header('Set-Cookie',transient(verifier));
+        return {url};
+      });
+      api.get('/api/v1/google/callback',limited,async(req,res)=>{
+        const verifier=req.headers.cookie?.split(/;\s*/).find(s=>s.startsWith(proof+'='))?.slice(proof.length+1);
+        res.header('Set-Cookie',transient(''));
+        try{
+          const email=await google.complete(req.query.code,verifier);
+          const token=await account.google(email);
+          await account.logout(session(req));
+          setSession(res,token);
+          return res.redirect('/#conta');
+        }catch{return res.redirect('/#conta/google-erro');}
+      });
+    }
+    if(checkout){
+      const payer=req=>account.email(session(req));
+      const withQR=async order=>order.code?{...order,qr:await QRCode.toDataURL(order.code,{width:340,margin:4})}:order;
+      api.get('/api/v1/account/payments',limited,async req=>checkout.purchases(await payer(req)));
+      api.post('/api/v1/pix/quote',limited,async req=>checkout.quote(await payer(req),req.body||{}));
+      api.post('/api/v1/pix/checkout',codeLimit,async req=>withQR(await checkout.checkout(await payer(req),req.body||{})));
+      api.post('/api/v1/pix/:id/status',limited,async req=>withQR(await checkout.status(await payer(req),req.params.id)));
+      api.post('/api/v1/pix/:id/refund-request',limited,async req=>checkout.refund(await payer(req),req.params.id));
+      api.post('/api/v1/pix/webhook/:org',req=>checkout.webhook(req.params.org,req.query['data.id'],req.headers));
+      api.get('/api/v1/admin/sales',privateRoute,req=>checkout.ledger(req.org));
+      api.post('/api/v1/admin/sales/:id',privateRoute,req=>checkout.reconcile(req.org,req.params.id));
+    }
     api.get('/api/v1/account',limited,req=>account.account(session(req)));
     api.post('/api/v1/account/preferences',{...limited,bodyLimit:150000},req=>{
       const data=req.body||{};
@@ -112,7 +147,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
     async req=>assistant(req.body||{},await service.list()));
   api.get('/api/v1/organizations/:slug',limited,req=>service.publicPage(req.params.slug));
-  api.get('/api/v1/admin/session',venueRoute,req=>req.actor);
+  api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,pix:!!checkout?.available(req.org)}));
   api.get('/api/v1/admin/team',privateRoute,req=>service.team(req.actor));
   api.post('/api/v1/admin/team',privateRoute,req=>service.assign(req.actor,req.body||{}));
   api.get('/api/v1/admin/applications',privateRoute,req=>service.applications(req.actor));
@@ -145,7 +180,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
       return service.inbox(req.org);
     });
   }
-  api.get('/api/v1/events',async()=>service.list());
+  api.get('/api/v1/events',async()=>checkout?checkout.catalog(await service.list()):service.list());
   api.get('/api/v1/events/:id/banner',async(req,res)=>{
     const data=await service.banner(req.params.id);
     return res.type('image/jpeg').send(Buffer.from(data));

@@ -1,4 +1,6 @@
-# BatataCore 3.6
+# BatataCore 3.7
+
+A versão 3.7 adiciona calendário mensal, avisos, conquistas, lotes com preços e datas, cupons e o painel de vendas da organização. Aplique a migração `batatacore_37` antes da API. Consulte o [roteiro de homologação e ativação](docs/ativacao-37.md) para Pix e Google. Sem os provedores, a inscrição gratuita e o acesso por e-mail permanecem disponíveis.
 
 ## Acesso e atendimento
 
@@ -15,7 +17,7 @@ Aplique a migração `batatacore_36` antes de publicar a versão. Os acessos já
 - Em **Equipe**, libere o e-mail do integrante. Avise a pessoa diretamente, pois o sistema não dispara convite. Ela acessa **Minha conta → Abrir painel** com o mesmo e-mail. A administração central exige senha. Cada e-mail está vinculado a no máximo uma equipe. Uma suspensão mantém esse vínculo.
 - O administrador gerencia equipe, marca e eventos da organização. O produtor cria e edita eventos e acompanha indicadores. A recepção confere as inscrições e marca presença sem acesso aos e-mails. A API verifica o vínculo em cada operação.
 - Compartilhe a página `#organizacao/<slug>`. Quem segue a organização vê as próximas datas públicas na conta.
-- Veja o [guia de recebimentos e preparação para Pix](docs/pix-36.md). O ensaio está limitado ao financeiro da administração central.
+- O [simulador de propostas](docs/pix-36.md) da versão 3.6 continua separado da integração de pagamentos da 3.7.
 
 ## Documentos, lembretes e pesquisa
 

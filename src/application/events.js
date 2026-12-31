@@ -1,13 +1,20 @@
+import {selling} from '../domain/sales.js';
 import {communityService} from './community.js';
 import {estimate} from '../../web/precos.js';
 import {requireThat, identity, number, text, newEvent, uuid, reservation, allowCheckIn, options} from '../domain/rules.js';
 
 // Portas injetadas na inicialização. Nenhuma regra de negócio conhece HTTP ou SQL.
-export function events({store, clock = () => new Date(), demo=false}) {
+export function events({store, clock = () => new Date(), demo=false,checkout}) {
   const existing = row => {
     requireThat(row,'Ingresso não encontrado.',404);
     return row;
   };
+  function prices(org,event){
+    const paid=event.ticket_types.some(t=>t.price);
+    requireThat(!paid||checkout?.available(org),'Ative o recebedor Pix da organização antes de vender ingressos.',409);
+    requireThat(paid||!event.coupons.length,'Configure um lote pago para usar cupons.');
+    for(const type of event.ticket_types)requireThat(!type.opens||Date.parse(type.opens)<event.startsAt.getTime()-(type.price?36*60000:0),'Confira a abertura do lote em relação ao início do evento.');
+  }
   async function revise(org,id,input,cancelled) {
     return store.atomic(async tx=>{
       const e=await tx.owned(org,uuid(id));
@@ -15,6 +22,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
       requireThat(!e.cancelled_at && new Date(e.starts_at)>clock(),'Este evento já começou ou foi cancelado.',409);
       requireThat(input.revision===e.revision,'O evento mudou. Atualize o painel antes de continuar.',409);
       requireThat(!await tx.present(e.id),'Já existem presenças registradas.',409);
+      requireThat(!await tx.committed(e.id),'Há compras vinculadas. Conclua a conferência ou devolução antes de alterar o evento.',409);
       if(cancelled) {
         requireThat(input.confirm===true,'Confirme o cancelamento.');
         if(!demo) await tx.notify('cancel',e.id);
@@ -22,13 +30,16 @@ export function events({store, clock = () => new Date(), demo=false}) {
         return tx.withdrawEvent(e.id);
       }
       const next=newEvent({theme:e.theme,...input},clock());
+      prices(org,next);
       const counts=await tx.allocation(e.id);
       for(const group of counts){
         const type=next.ticket_types.find(t=>t.name===group.ticket_type);
         requireThat(type,'Não remova nem renomeie modalidades com inscrições ativas.',409);
+        requireThat(!type.price,'Crie um lote novo para cobrar ingressos. Preserve as modalidades com inscrições gratuitas.',409);
         requireThat(type.capacity>=group.confirmed,'Capacidade inferior às confirmações em '+type.name+'.',409);
       }
       const result=await tx.edit(e.id,next);
+      await tx.saveCodes(e.id,next.coupons);
       if(!demo) await tx.notify('change',e.id);
       const promoted=[];
       for(const group of counts){
@@ -99,7 +110,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
       const result=await store.atomic(async tx=>{
         const row=await tx.proposal(uuid(id));
         requireThat(row,'Proposta não encontrada.',404);
-        if(await tx.receipt(id))requireThat(stage==='fechada'&&amount===row.agreed_cents,'Corrija a baixa antes de mudar a proposta.',409);
+        if(await tx.receipt(id)||await tx.committed(id))requireThat(stage==='fechada'&&amount===row.agreed_cents,'Corrija a baixa antes de mudar a proposta.',409);
         return tx.stage(org,id,stage,amount);
       });
       requireThat(result,'Proposta não encontrada.',404);
@@ -125,6 +136,9 @@ export function events({store, clock = () => new Date(), demo=false}) {
         const types=options(event);
         const type=input.ticketType===undefined && types.length===1?types[0]:types.find(t=>t.name===input.ticketType);
         requireThat(type,'Escolha uma modalidade disponível.');
+        requireThat(!type.price,'Conclua o Pix para liberar este ingresso.',409);
+        selling(type,clock());
+        requireThat(!await tx.freeConflict(event.id,person.email),'Você já tem uma compra. Acesse Minha conta.',409);
         const status = reservation({...event,capacity:type.capacity},await tx.taken(event.id,type.name),clock());
         const result = await tx.reserve(event,person,status,type.name);
         requireThat(result,'Já existe uma inscrição ativa com este e-mail neste evento.',409);
@@ -141,6 +155,7 @@ export function events({store, clock = () => new Date(), demo=false}) {
         const event = await tx.lockEvent(before.event_id);
         const row = existing(await tx.ticket(token));
         requireThat(new Date(event.starts_at)>clock(),'O evento já começou.',409);
+        requireThat(!await tx.paidTicket(token),'Solicite a devolução em Minha conta → Pagamentos.',409);
         requireThat(await tx.cancel(token),'Esta inscrição já foi cancelada ou utilizada.',409);
         if(!demo) await tx.notify('withdraw',event.id,token);
         if(row.state==='confirmed') {
@@ -169,9 +184,14 @@ export function events({store, clock = () => new Date(), demo=false}) {
       return result;
     },
     async publish(org,input) {
-      const result = await store.publish(org,newEvent(input,clock()));
-      requireThat(result,'Organização não cadastrada.',403);
-      return result;
+      const event=newEvent(input,clock());
+      prices(org,event);
+      return store.atomic(async tx=>{
+        const result=await tx.publish(org,event);
+        requireThat(result,'Organização não cadastrada.',403);
+        if(event.coupons.length)await tx.saveCodes(result.id,event.coupons);
+        return result;
+      });
     },
     inbox: org => store.inbox(org),
     dashboard: org => store.eventsFor(org),

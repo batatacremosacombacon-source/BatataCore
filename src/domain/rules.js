@@ -48,7 +48,7 @@ function ticketTypes(items,capacity){
     requireThat(!names.has(key),'Dê um nome diferente a cada modalidade.');
     names.add(key);
     const detail=item.detail?text(item.detail,'Detalhes da modalidade',0,120):'';
-    return {name,capacity:number(item.capacity),detail};
+    return {name,capacity:number(item.capacity),detail,...lot(item)};
   });
   requireThat(types.reduce((sum,t)=>sum+t.capacity,0)===capacity,'A soma das modalidades deve ser igual ao total de vagas.');
   return types;
@@ -61,7 +61,7 @@ export function newEvent(input, now) {
   const theme=input.theme??'solar';
   requireThat(['solar','oceano','bosque','uva','cereja','noite'].includes(theme),'Paleta inválida.');
   return {
-    theme,banner:input.banner,ticket_types:ticketTypes(input.ticketTypes,input.capacity),
+    theme,banner:input.banner,coupons:promo(input.coupons),ticket_types:ticketTypes(input.ticketTypes,input.capacity),
     title:text(input.title,'Título',3,90), category:text(input.category,'Categoria',2,40),
     venue:text(input.venue,'Local'),city:text(input.city,'Cidade'),startsAt:date,
     duration:number(input.duration,1440),capacity:number(input.capacity),
@@ -82,4 +82,26 @@ export function allowCheckIn(row, now, rehearsal) {
   const start = new Date(row.starts_at).getTime();
   requireThat(rehearsal || (now.getTime() >= start-7200000 && now.getTime() <= start+row.duration*60000+7200000),
     'Check-in fora do período permitido.',409);
+}
+
+function lot(item){
+  const price=item.price??0;
+  requireThat(Number.isSafeInteger(price)&&price>=0&&price<=10000000&&(!price||price>=100),'Use um valor de R$ 1 a R$ 100.000 ou zero para ingresso gratuito.');
+  const data=price?{price}:{};
+  for(const key of ['opens','closes'])if(item[key]){
+    requireThat(typeof item[key]==='string'&&Number.isFinite(Date.parse(item[key])),'Data de lote inválida.');
+    data[key]=new Date(item[key]).toISOString();
+  }
+  requireThat(!data.opens||!data.closes||data.opens<data.closes,'O fim do lote deve ser posterior à abertura.');
+  return data;
+}
+function promo(items=[]){
+  requireThat(Array.isArray(items)&&items.length<=8,'Configure até oito cupons.');
+  const seen=new Set();
+  return items.map(item=>{
+    const code=text(item?.code,'Cupom',3,24).toUpperCase();
+    requireThat(/^[A-Z0-9_-]+$/.test(code)&&!seen.has(code),'Confira os códigos dos cupons.');
+    seen.add(code);
+    return {code,percent:number(item.percent,99)};
+  });
 }
