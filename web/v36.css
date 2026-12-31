@@ -1,0 +1,123 @@
+/* Conta, acesso e página de organização */
+.ticketLink svg{transform:none}
+.bar .ticketLink{white-space:nowrap}
+.create36{display:none}
+@media(min-width:1310px){.create36{display:inline}}
+@media(min-width:1220px){
+  .bar .ticketLink{border:1px solid #d6d8dd;padding:10px 16px;border-radius:40px;background:white}
+}
+.start36{margin:24px 0 14px;width:fit-content}
+.orgLine>svg{margin-left:auto}
+a.orgLine:hover{box-shadow:0 0 0 2px var(--tone)}
+.authSplit36{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:8%;padding:clamp(22px,4vw,52px);border-radius:42px;background:#fff4e2;margin-bottom:32px}
+.authSplit36 h1{font-size:clamp(2.2rem,4.2vw,4.5rem);max-width:16ch;margin:14px 0 20px}
+.authSplit36 h2{font-size:clamp(1.6rem,2.25vw,2rem);margin-bottom:12px}
+.authSplit36 .lead{margin:0;max-width:40ch}
+.login36{min-width:0;margin:0;box-shadow:0 16px 30px -18px #20304740;overflow-wrap:anywhere}
+.login36 form{margin:22px 0 8px}
+.login36 .textBtn{font-size:.93rem;margin-top:15px}
+.switch36{display:flex;gap:4px;background:#f1f4f8;padding:5px;border-radius:28px;margin:0 0 24px}
+.switch36 button{width:50%;font-size:.98rem;min-height:44px;font-weight:750;border-radius:24px;color:var(--ink);transition:background .24s,color .24s}
+.switch36 button[aria-pressed="true"]{background:var(--ink);color:white}
+.accessLinks36,.line36,.hello36,.avatarEdit36,.brand36,.directory36,.date36{display:flex;align-items:center;gap:18px}
+.accessLinks36,.line36{justify-content:space-between;flex-wrap:wrap}
+.line36 .back{margin:0}
+.line36{margin-bottom:28px}
+.salute36{position:relative;width:min(60%,270px);margin:25px 0 0 12%;isolation:isolate}
+.salute36:before{content:"";position:absolute;inset:12% -10% 0 -14%;border-radius:51% 62% 40% 53%;background:#ffce7c;transform:rotate(-6deg);z-index:-1}
+.salute36>span{position:absolute;left:74%;top:8%;background:white;border-radius:18px 18px 18px 4px;transform:rotate(6deg);border:2px solid var(--ink);box-shadow:0 4px var(--ink);font:800 .93rem/1.15 var(--heading);padding:10px 14px;width:135px;text-align:center}
+.salute36>svg,.walletHero36 svg.puppet{height:auto;width:100%}
+.hello36{flex-wrap:wrap;overflow-wrap:anywhere;margin-bottom:30px}
+.hello36 h1{font-size:clamp(1.85rem,3.7vw,3.2rem);margin:8px 0}
+.hello36 p,.date36 p,.brand36 p{margin:0}
+.hello36 .btn{margin-left:auto}
+.avatar36,.monogram36{width:78px;aspect-ratio:1;height:auto;flex-shrink:0;display:grid;place-items:center;background:#ffe2a2;color:#10274b;border-radius:50%;font:800 2.2rem var(--heading);object-fit:cover}
+.avatarEdit36 input{font-size:.85rem;max-width:100%}
+.avatarEdit36>div:last-child{min-width:0}
+.avatarEdit36 .textBtn{font-size:.88rem}
+.overview36,.feed36,.teamGrid36{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:30px}
+.walletHero36,.work36{margin:0;padding:clamp(22px,3.25vw,46px);border-radius:30px;overflow-wrap:anywhere}
+.walletHero36{display:flex;align-items:center;justify-content:space-between;gap:12px;color:white;background:#10274b;overflow:hidden}
+.walletHero36 p,.walletHero36 h2{color:white}
+.walletHero36 .btn,.work36 .btn{margin:20px 0 0;width:fit-content}
+.walletHero36>div:last-child{width:36%;flex:none;transform:rotate(5deg)}
+.work36{background:#fff5e5}
+.work36 h2{margin-top:10px}
+.work36 .textBtn{margin-top:17px}
+.account36 h2,.community36 h2{font-size:clamp(1.45rem,2.3vw,2.1rem)}
+.feed36{margin:40px 0 32px}
+.feed36 h2,.community36 h2{margin:0 0 18px}
+.feed36 .textBtn{margin-top:20px}
+.directory36,.date36{padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;transition:transform .25s}
+.directory36>svg,.date36>svg{margin-left:auto;flex-shrink:0}
+.directory36:hover,.date36:hover{transform:translateX(5px);color:#913f00}
+.date36>span{padding:10px 12px;background:#fff0d5;color:#723500;border-radius:14px;text-align:center;min-width:64px;font-weight:700;text-transform:uppercase;font-size:.8rem}
+.date36>span b{display:block;font:800 1.5rem var(--heading)}
+.brand36{margin:0 0 18px;background:var(--wash);border:1px solid var(--line);border-bottom:7px solid var(--stripe);border-radius:32px;padding:clamp(20px,4vw,62px);overflow-wrap:anywhere;flex-wrap:wrap}
+.brand36 h1{font-size:clamp(2rem,3.8vw,3.5rem);margin:8px 0}
+.brand36 .orgMark,.brand36 .monogram36{width:100px;height:100px}
+.monogram36{color:var(--tone);background:var(--wash);border:1px solid var(--tone);width:60px;border-radius:30%}
+.brand36 .monogram36{background:white}
+.brand36 .actions{margin-left:auto;flex-direction:column}
+#followMsg{min-height:28px;color:#085b48;margin:12px 0 30px}
+
+/* Equipes e recebimentos */
+.manage36 h1{margin:10px 0}
+.manage36 h2{font-size:clamp(1.4rem,2.2vw,2rem);margin:28px 0 18px}
+.manage36 .box{margin-block:16px;overflow-wrap:anywhere}
+.manage36 details{margin-top:16px}
+.manage36 details form,.application36 form{margin-top:20px}
+.manage36 .feedback{margin:0}
+.manage36 .stats strong{font-size:clamp(1.2rem,1.85vw,2rem);overflow-wrap:anywhere}
+#message36{color:#075642;font-weight:700}
+.help36{padding:0 12px 0 22px}
+.help36 li{margin-block:10px}
+.planRow36{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr;gap:16px;padding-block:16px;border-bottom:1px solid var(--line)}
+.finance36 .estimate35{margin-top:30px;padding:24px}
+.bill36 .textBtn{margin-top:12px}
+.bill36 code{display:block;overflow-wrap:anywhere}
+.contrast .authSplit36,.contrast .work36,.contrast .brand36,.contrast .switch36{background:white;border:2px solid black}
+.contrast .walletHero36{background:#000;color:white}
+.contrast .walletHero36 h2,.contrast .walletHero36 p{color:white}
+
+/* Expressões do mascote */
+.puppet :is(.wink36,.love36,.wow36,.grin36){display:none}
+#mascot[data-pose=wink] .rightEye,#mascot[data-pose=love] :is(.leftEye,.rightEye),#mascot[data-pose=wow] .smile36,#mascot[data-pose=grin] :is(.leftEye,.rightEye),.walletHero36 :is(.leftEye,.rightEye),.salute36:hover .rightEye{display:none}
+#mascot[data-pose=wink] .wink36,#mascot[data-pose=love] .love36,#mascot[data-pose=wow] .wow36,#mascot[data-pose=grin] .grin36,.walletHero36 .grin36,.salute36:hover .wink36{display:inline}
+form .consent input[type=checkbox]{min-width:24px;min-height:24px}
+@keyframes cheer36{0%,100%{scale:1}35%{scale:1.4}70%{scale:.92}}
+@keyframes catch36{0%,100%{transform:translate(-61px,-17px) rotate(-15deg)}50%{transform:translate(-64px,-60px) rotate(35deg)}}
+@keyframes intro36{from{transform:translateY(16px) rotate(-2deg)}to{transform:none}}
+.playing #mascot .love36{transform-box:fill-box;transform-origin:center;animation:cheer36 .6s ease-out 2}
+.playing .salute36>span{animation:speech 3.6s ease-in-out infinite}
+.playing .walletHero36:hover .toss,.playing .salute36:hover .toss{animation:catch36 .84s ease-in-out}
+.playing .login36 form,.playing .hello36 .avatar36,.playing .work36,.playing .planRow36{animation:intro36 .43s ease-out}
+@media(max-width:1000px){
+ .authSplit36{gap:4%;padding:24px;grid-template-columns:1fr 1.13fr}
+ .salute36>span{left:65%;top:0;font-size:.84rem;width:120px}
+ .walletHero36>div:last-child{width:32%}
+}
+@media(max-width:790px){
+ .authSplit36,.overview36,.feed36,.teamGrid36{grid-template-columns:minmax(0,1fr);gap:24px}
+ .authSplit36{padding:22px 15px;border-radius:28px}
+ .authSplit36>section{padding:0 6px}
+ .authSplit36 h1{font-size:clamp(1.9rem,6.8vw,2.6rem);margin:12px 0;max-width:100%}
+ .authSplit36 .lead{font-size:1rem}
+ .salute36{width:114px;margin:6px auto 0 14%}
+ .salute36>span{left:95%;top:5%}
+ .login36{padding:21px 17px}
+ .accessLinks36{gap:8px;align-items:start;flex-direction:column}
+ .hello36{gap:12px}.hello36 .btn,.brand36 .actions{margin-left:0}
+ .hello36 .avatar36{width:56px}
+ .brand36 .actions{align-items:start}
+ .planRow36{grid-template-columns:1fr 1fr;gap:10px}
+ .profile36 .avatarEdit36{align-items:start;flex-direction:column}
+ .walletHero36>div:last-child{width:30%}
+ .walletHero36 .btn{font-size:.89rem;padding:11px 14px}
+}
+@media(max-width:390px){
+ .salute36{width:92px;margin-left:10%}
+ .login36 .btn{font-size:.85rem;padding:13px 10px}
+ .walletHero36{padding:18px;gap:4px}
+ .walletHero36 .btn svg{display:none}
+}

@@ -1,8 +1,12 @@
+import {accountDetails,community} from './community.js';
 // Os filtros usam sempre o e-mail verificado da sessão, nunca parâmetros da carteira.
 function adapter(db){
   const rows=async(sql,...params)=>(await db.query(sql,params)).rows;
   const one=async(...args)=>(await rows(...args))[0];
   return {
+    ...accountDetails(one,rows),
+    member:community(one,rows).member,
+    profilePage:community(one,rows).profilePage,
     async request(email){
       await rows('DELETE FROM batata.login_codes WHERE requested_at<now()-interval \'1 day\'');
       await rows('DELETE FROM batata.wallet_sessions WHERE expires_at<=now()');

@@ -1,3 +1,4 @@
+import {accountPage,publicOrganization,headerAccount} from './conta.js';
 import {setupStage,resetStage,reveal} from './palco.js';
 import {walletPage} from './carteira.js';
 import {plans} from './planos.js';
@@ -17,7 +18,7 @@ if(/^#(?:access_token|error_description|error)=/.test(location.hash)){
   history.replaceState(null,'',location.pathname+'#painel');
 }
 const main=$('main');
-const titles={carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
+const titles={conta:'Minha conta',organizacao:'Organização',carteira:'Minha carteira',planos:'Planos',inicio:'Início',favoritos:'Favoritos',eventos:'Explorar eventos',evento:'Detalhes do evento',organizar:'Organizar evento',sobre:'Sobre',privacidade:'Privacidade',painel:'Painel',ingresso:'Meu ingresso',validar:'Validar certificado'};
 let pendingTicket,certificateFocus=false,walletTab='',version=0;
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 function menu(open){
@@ -96,12 +97,16 @@ async function show(){
     pendingTicket=null;
     const [{demo,individual,preview,wallet},list]=await Promise.all([
       api('config'),
-      ['inicio','eventos','evento','favoritos'].includes(route)?api('events'):Promise.resolve([])
+      ['inicio','eventos','evento','favoritos','organizacao'].includes(route)?api('events'):Promise.resolve([])
     ]);
     if(version!==current)return;
     const catalog=list.length||demo?list:examples;
     if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos');
-    if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';});
+    if(route==='evento')detail(main,[...list,...examples].find(e=>e.id===id),demo,created=>{pendingTicket=created;location.hash='ingresso';},wallet);
+    if(current===1&&wallet&&route!=='conta')api('account').then(person=>{if(current===version)headerAccount(person.connected);}).catch(()=>{});
+    if(route==='conta')await accountPage(main,wallet,id);
+    if(route==='organizacao')await publicOrganization(main,id,list,wallet);
+    if(current!==version)return;
     if(route==='planos')plans(main);
     if(route==='carteira'){
       const section=walletTab;walletTab='';
@@ -120,16 +125,17 @@ async function show(){
     }
     if(route==='validar')checkCertificate(main,id);
     if(route==='organizar')organize(main,demo,id);
-    if(route==='painel')login(main,demo,individual,false,resetToken);
+    if(route==='painel')await login(main,demo,individual,false,resetToken,id==='conta'&&wallet);
     resetToken='';
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>
+      <h2>Conta e organização</h2><p>A foto, os interesses e as organizações seguidas são privados. Suas preferências ajudam a mostrar eventos e a preencher a inscrição. A equipe do BatataCore recebe o pedido de organização com o e-mail confirmado. Após a aprovação, o nome da organização fica público. A administração da organização pode liberar e revogar o acesso de membros da equipe por e-mail. A recepção vê nomes e modalidades sem o endereço de e-mail.</p>
       <h2>Lembretes e pesquisa</h2><p>Se você optar pelo lembrete, usamos o e-mail da inscrição para avisar quando o evento estiver próximo. Você pode desativá-lo no ingresso antes do envio. Após o evento, a pesquisa opcional vincula a resposta à inscrição para impedir duplicidade. A organização vê indicadores e comentários sem o nome e o e-mail. Evite dados pessoais no comentário.</p>
       <h2>Minha carteira</h2><p>O primeiro acesso com o código enviado ao e-mail cria a conta do participante. A carteira reúne todas as inscrições desse endereço, inclusive as anteriores ao cadastro. A sessão usa um cookie de acesso restrito por até oito horas. Em um aparelho compartilhado, selecione Sair quando terminar. Os avisos na carteira registram mudanças de inscrição e de presença.</p>
-      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade, público estimado, plano e frequência. A equipe pode registrar o valor negociado e liberar o acesso do responsável ao painel de sua organização. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
+      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade, público estimado, plano e frequência. A equipe pode registrar o valor negociado, anotar recebimentos externos e liberar o acesso do responsável ao painel de sua organização. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
       <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda suas preferências de contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){

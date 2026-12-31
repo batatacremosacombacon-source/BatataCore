@@ -1,4 +1,5 @@
 const paths={
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
   heart:'M20.5 4.8a5.5 5.5 0 0 0-7.8 0L12 5.6l-.7-.8a5.5 5.5 0 1 0-7.8 7.8L12 21l8.5-8.4a5.5 5.5 0 0 0 0-7.8Z',
   arrow:'M4 12h16m-7-7 7 7-7 7',
   down:'M12 4v16m-7-7 7 7 7-7',
@@ -34,7 +35,8 @@ export const submit=text=>`<button type="submit" class="btn navy">${text} ${icon
 export const cleanCode=s=>s.trim().replace(/^BC3:/i,'');
 export async function api(path,body,token) {
   const headers={};
-  if(token) headers.Authorization='Bearer '+token;
+  if(token==='@account')headers['X-BC-Access']='account';
+  else if(token) headers.Authorization='Bearer '+token;
   if(body) headers['Content-Type']='application/json';
   let res;
   try {res=await fetch('/api/v1/'+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});}

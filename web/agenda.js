@@ -154,7 +154,7 @@ export function agenda(main,events,home,onlySaved=false) {
   $('.city select').onchange=update;
   update();
 }
-export function detail(main,e,demo,showTicket) {
+export function detail(main,e,demo,showTicket,wallet=false) {
   if(!e) {
     main.innerHTML=`<section class="wrap page">${goBack('#eventos','Eventos')}<h1>Este evento não está disponível.</h1></section>`;
     return;
@@ -164,9 +164,9 @@ export function detail(main,e,demo,showTicket) {
       <div class="detailPhoto">${image(e)}${play(e)}</div>
       <p class="eyebrow">${esc(e.category)} ${e.sample?' · Exemplo':''}</p>
       <h1>${esc(e.title)}</h1>
-      ${!e.showcase?`<div class="orgLine ${theme({theme:e.brand_color||e.theme})}">
+      ${!e.showcase?`<a href="#organizacao/${esc(e.org_slug)}" class="orgLine ${theme({theme:e.brand_color||e.theme})}">
         ${e.has_logo?`<img class="orgMark" alt="" src="/api/v1/logos/${esc(e.org_slug)}?v=${e.brand_revision}">`:''}
-        <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div></div>`:''}
+        <div><b>${esc(e.organizer)}</b>${e.tagline?`<p>${esc(e.tagline)}</p>`:''}</div>${icon('arrow')}</a>`:''}
       <p class="lead eventIntro">${esc(e.description)}</p>
       <ul class="info">
         ${e.showcase?'':`<li>${icon('calendar')} ${date(e.starts_at)} · ${hour(e.starts_at)} (Brasília)</li>`}
@@ -204,6 +204,15 @@ export function detail(main,e,demo,showTicket) {
     $('#book [type=submit]').innerHTML=(waiting?'Entrar na fila':'Confirmar inscrição')+' '+icon('arrow');
   };
   $('#book').onchange();
+  const book=$('#book');
+  let touched=false;
+  book.addEventListener('input',()=>{touched=true;},{once:true});
+  if(wallet)api('account').then(p=>{
+    if(touched||!p.connected||!book.isConnected)return;
+    book.elements.email.value ||=p.email;
+    book.elements.namedItem('name').value ||=p.name;
+    if(book.elements.reminder)book.elements.reminder.checked=p.prefer_reminder;
+  }).catch(()=>{});
   onSubmit($('#book'),async (input,form)=>{
     const ticket=await api('events/'+e.id+'/registrations',{...input,reminder:input.reminder==='on',consent:input.consent==='on'});
     if(form.isConnected)showTicket(ticket);

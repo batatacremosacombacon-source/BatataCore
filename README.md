@@ -1,10 +1,21 @@
-# BatataCore 3.5
+# BatataCore 3.6
 
 ## Acesso e atendimento
 
 Quem participa informa nome e e-mail sem criar uma conta. A carteira opcional usa código de uso único. Quem organiza pode pedir uma proposta antes de se cadastrar. O painel de cada organização exige uma conta individual liberada e confirmada.
 
-Na conta da equipe BatataCore, abra **Propostas recebidas**, registre o valor combinado em reais e a etapa. Após conferir o e-mail do responsável, escolha **Fechada → Salvar etapa → Criar espaço para esta organização**. O sistema cria o espaço e libera aquele e-mail sem enviar uma mensagem. Oriente o responsável a usar **Painel → Primeiro acesso**. Cada e-mail pertence a uma única organização. Mudar a etapa comercial depois da ativação mantém o acesso. O total acordado considera as propostas fechadas entre os 100 pedidos mais recentes. Controle pagamentos efetivos separadamente.
+Na conta da equipe BatataCore, abra **Propostas recebidas**, registre o valor combinado em reais e a etapa. Após conferir o e-mail do responsável, escolha **Fechada → Salvar etapa → Criar espaço para esta organização**. O sistema cria o espaço e libera aquele e-mail sem enviar uma mensagem. Oriente o responsável a usar **Painel → Primeiro acesso**. Cada e-mail pertence a uma única organização. Mudar a etapa comercial depois da ativação mantém o acesso. O total acordado considera as propostas fechadas entre os 100 pedidos mais recentes. O **Financeiro** consolida todas as propostas e permite registrar recebimentos externos após conferência.
+
+## Contas, equipes e organizações
+
+Aplique a migração `batatacore_36` antes de publicar a versão. Os acessos já existentes mantêm a função de administrador.
+
+- Em [Criar conta](https://batata-core.vercel.app/#conta/criar), confirme o e-mail com o código de oito dígitos. Quem já usava a carteira pode entrar pelo mesmo e-mail. A foto, a cidade, os interesses e a preferência por lembretes são privados. O lembrete pode ser alterado em cada inscrição.
+- Em **Minha conta → Cadastrar organização**, envie a solicitação. Confira a decisão nessa tela. Na administração central, entre com senha no **Painel → Novas organizações** e confira a legitimidade do pedido. Aprovar cria o espaço e vincula o e-mail confirmado. Recusar permite revisar e reenviar.
+- Em **Equipe**, libere o e-mail do integrante. Avise a pessoa diretamente, pois o sistema não dispara convite. Ela acessa **Minha conta → Abrir painel** com o mesmo e-mail. A administração central exige senha. Cada e-mail está vinculado a no máximo uma equipe. Uma suspensão mantém esse vínculo.
+- O administrador gerencia equipe, marca e eventos da organização. O produtor cria e edita eventos e acompanha indicadores. A recepção confere as inscrições e marca presença sem acesso aos e-mails. A API verifica o vínculo em cada operação.
+- Compartilhe a página `#organizacao/<slug>`. Quem segue a organização vê as próximas datas públicas na conta.
+- Veja o [guia de recebimentos e preparação para Pix](docs/pix-36.md). O ensaio está limitado ao financeiro da administração central.
 
 ## Documentos, lembretes e pesquisa
 

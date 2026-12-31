@@ -1,3 +1,5 @@
+import {managePage} from './gestao.js';
+import {roles,headerAccount} from './conta.js';
 import {studio,orgMark} from './estudio.js';
 import {money} from './precos.js';
 import {names} from './planos.js';
@@ -6,7 +8,7 @@ import {theme} from './evento.js';
 import {editEvent} from './editor.js';
 import { $, all, api, label, submit, esc, date, hour, icon, onSubmit, goBack, notice } from './ui.js';
 
-let access='',stream,frame,individual=false,canReadInbox=false;
+let actor={},access='',stream,frame,individual=false,canReadInbox=false;
 const states={confirmed:'Confirmado',waiting:'Em espera',cancelled:'Cancelado'};
 export function stopScan(){
   cancelAnimationFrame(frame);
@@ -15,7 +17,7 @@ export function stopScan(){
 }
 export function leavePanel(){
   stopScan();
-  if(individual && access) api('logout',{},access).catch(()=>{});
+  if(individual && access && access!=='@account') api('logout',{},access).catch(()=>{});
   access='';canReadInbox=false;
 }
 
@@ -47,12 +49,27 @@ async function camera(el,found) {
   frame=requestAnimationFrame(scan);
 }
 
-export function login(main,demo,personal=false,activate=false,resetToken=''){
+async function loadDashboard(main,demo,key,node){
+  const [person,list]=await Promise.all([api('admin/session',null,key),api('admin/events',null,key)]);
+  if(!node.isConnected)return;
+  actor=person;access=key;canReadInbox=person.role==='admin'&&person.org==='batatacore';
+  dashboard(main,demo,list);
+}
+export async function login(main,demo,personal=false,activate=false,resetToken='',viaAccount=false){
   leavePanel();
   individual=personal;
   if(personal && resetToken)return recover(main,resetToken);
+  if(viaAccount){
+    const node=main.firstElementChild;
+    try{await loadDashboard(main,demo,'@account',node);}
+    catch(err){if(node?.isConnected)main.innerHTML=`<section class="wrap page narrow">${goBack('#conta','Minha conta')}<h1>Acesso ao painel</h1><p>${esc(err.message)}</p><a class="btn navy" href="#conta">Ver minha conta</a><a class="textBtn" href="#painel">Acessar com senha</a></section>`;}
+    return;
+  }
   if(personal) {
     main.innerHTML=`<section class="wrap page narrow">${goBack()}<h1>${activate?'Primeiro acesso':'Painel do organizador'}</h1>
+      ${activate?'':`<div class="estimate35"><a class="textBtn" href="#conta">Acessar pela minha conta ${icon('arrow')}</a>
+        <p>Você pode usar o código por e-mail da sua organização. A equipe de administração central usa a senha abaixo.</p>
+        <a class="textBtn" href="#conta/organizar">Cadastrar uma organização</a></div>`}
       <div class="box"><p>${activate?'Use o e-mail autorizado pela equipe. Crie uma senha de pelo menos 12 caracteres.':'Entre com o e-mail da sua organização e sua senha pessoal.'}</p>
       <form>${label('E-mail','email','type="email" autocomplete="username" maxlength="254"')}
       ${label('Senha','password','type="password" maxlength="256" '+(activate?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"'))}
@@ -70,11 +87,7 @@ export function login(main,demo,personal=false,activate=false,resetToken=''){
         return;
       }
       form.reset();
-      const list=await api('admin/events',null,data.token);
-      if(!form.isConnected)return;
-      access=data.token;
-      canReadInbox=data.inbox;
-      dashboard(main,demo,list);
+      await loadDashboard(main,demo,data.token,form);
     });
     return;
   }
@@ -85,10 +98,7 @@ export function login(main,demo,personal=false,activate=false,resetToken=''){
     <p><a class="textBtn" href="#organizar">Ainda não organizo eventos ${icon('arrow')}</a></p>
     </section>`;
   onSubmit($('main form'),async({key},form)=>{
-    const list=await api('admin/events',null,key.trim());
-    if(!form.isConnected)return;
-    access=key.trim();
-    dashboard(main,demo,list);
+    await loadDashboard(main,demo,key.trim(),form);
   });
 }
 
@@ -110,27 +120,30 @@ function recover(main,token=''){
 
 function dashboard(main,demo,list){
   stopScan();
+  const admin=actor.role==='admin',production=actor.role!=='reception';
   const active=list.filter(e=>!e.cancelled_at);
   const sum=key=>active.reduce((n,item)=>n+Number(item[key]||0),0);
   const pct=(n,total)=>total?Math.round(100*n/total)+'%':'—';
   const metrics=items=>`<div class="stats">${items.map(([label,value])=>`<div><p>${label}</p><strong>${value}</strong></div>`).join('')}</div>`;
-  const editable=e=>!e.cancelled_at && !e.present && Date.parse(e.starts_at)>Date.now();
+  const editable=e=>production && !e.cancelled_at && !e.present && Date.parse(e.starts_at)>Date.now();
   main.innerHTML=`<section class="wrap page">
-    <div class="listHead"><h1>Meus eventos</h1><button class="btn outline" id="out">Sair</button></div>
+    <div class="listHead"><div><p class="eyebrow">${roles[actor.role]}</p><h1>Meus eventos</h1></div><button class="btn outline" id="out">Sair</button></div>
     <div id="orgHead"></div>
     ${notice(demo)}
     ${metrics([['Confirmados',sum('confirmed')],['Ocupação',pct(sum('confirmed'),sum('capacity'))],['Na fila',sum('waiting')],['Presenças',sum('present')],['Desistências',sum('withdrawals')]])}
-    <div class="actions"><button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button><button class="btn outline" id="reload">Atualizar</button>
+    <div class="actions">${production?`<button class="btn navy" id="new">Novo evento ${icon('diagonal')}</button>`:''}<button class="btn outline" id="reload">Atualizar</button>
+      ${admin?'<button class="btn outline" data-admin="team">Equipe</button>':''}
+      ${canReadInbox?'<button class="btn outline" data-admin="applications">Novas organizações</button><button class="btn outline" data-admin="finance">Financeiro</button>':''}
       ${canReadInbox?'<button class="btn outline" id="requests">Propostas recebidas</button>':''}</div>
     <p id="delivery" role="status"></p><p id="error" class="feedback" role="alert"></p>
     <div class="adminList">${list.map(e=>`<article class="box eventBox ${theme(e)}"><p class="eyebrow">${e.cancelled_at?'Cancelado':Date.parse(e.starts_at)>Date.now()?'Na agenda':'Iniciado'} · ${esc(e.category)}</p>
       <h2>${esc(e.title)}</h2><p>${date(e.starts_at)} · ${hour(e.starts_at)} · ${esc(e.city)}</p>
-      <button class="textBtn metricLink" data-report="${e.id}">Ver métricas ${icon('arrow')}</button>
+      ${production?`<button class="textBtn metricLink" data-report="${e.id}">Ver métricas ${icon('arrow')}</button>`:''}
       ${e.cancelled_at?'':`<progress aria-label="Ocupação" max="${e.capacity}" value="${e.confirmed}"></progress>
       <p>${e.confirmed}/${e.capacity} confirmados · ${e.waiting} em espera · ${e.present} presentes</p>
       <div class="actions"><button class="textBtn" data-manage="${e.id}">Lista e check-in ${icon('arrow')}</button>
       ${editable(e)?`<button class="textBtn" data-edit="${e.id}">Editar</button><a class="textBtn" href="#evento/${e.id}" target="_blank" rel="noopener">Ver página</a>`:''}</div>
-      ${editable(e)?`<details class="cancel"><summary>Cancelar evento</summary>
+      ${admin&&editable(e)?`<details class="cancel"><summary>Cancelar evento</summary>
         <p>O evento sairá da agenda e todos os ingressos serão invalidados. Confira a disponibilidade do envio de avisos.</p>
         <button class="btn outline" data-withdraw="${e.id}">Confirmar cancelamento</button>
         <p role="alert" class="feedback"></p></details>`:''}`}</article>`).join('')||'<p>Cadastre o primeiro evento da sua organização.</p>'}</div>
@@ -142,12 +155,12 @@ function dashboard(main,demo,list){
     org=space;
     orgHead.className='orgHead '+theme({theme:space.branding.color});
     orgHead.innerHTML=`${orgMark(space.branding)}<div><p class="eyebrow">Espaço da organização</p>
-      <h2>${esc(space.name)}</h2><p>${esc(space.branding.tagline)}</p></div>
-      <button class="btn navy" id="studio">Personalizar marca e documentos ${icon('arrow')}</button>`;
-    $('#studio').onclick=()=>studio(main,space,access,reload);
+      <h2>${esc(space.name)}</h2><p>${esc(space.branding.tagline)}</p><a class="textBtn" href="#organizacao/${esc(space.slug)}" target="_blank" rel="noopener">Página pública ${icon('diagonal')}</a></div>
+      ${admin?`<button class="btn navy" id="studio">Personalizar marca e documentos ${icon('arrow')}</button>`:''}`;
+    if(admin)$('#studio').onclick=()=>studio(main,space,access,reload);
   }).catch(()=>{orgHead.textContent='Não foi possível carregar a marca. Atualize o painel.';});
   const delivery=$('#delivery');
-  if(!demo) api('admin/mail',null,access).then(({ready})=>{
+  if(!demo&&production) api('admin/mail',null,access).then(({ready})=>{
     delivery.textContent=(ready?'Envio por e-mail ativo. ':'Envio por e-mail indisponível. ')+list.reduce((n,e)=>n+e.pending,0)+' aviso(s) pendente(s).';
   }).catch(()=>{delivery.textContent='Não foi possível conferir o envio de e-mails.';});
   all('[data-withdraw]').forEach(btn=>btn.onclick=async()=>{
@@ -156,7 +169,12 @@ function dashboard(main,demo,list){
     try{await api('admin/events/'+e.id+'/cancel',{confirm:true,revision:e.revision},access);if(btn.isConnected)await reload();}
     catch(err){btn.nextElementSibling.textContent=err.message;btn.disabled=false;}
   });
-  $('#out').onclick=()=>login(main,demo,individual);
+  all('[data-admin]').forEach(b=>b.onclick=()=>managePage(main,b.dataset.admin,actor,access,reload,b));
+  $('#out').onclick=async()=>{
+    if(access!=='@account')return login(main,demo,individual);
+    try{await api('wallet/logout',{});headerAccount(false);location.hash='inicio';}
+    catch(e){$('#error').textContent=e.message;}
+  };
   if(canReadInbox) $('#requests').onclick=async ev=>{
     const button=ev.currentTarget;
     button.disabled=true;
@@ -209,12 +227,12 @@ function dashboard(main,demo,list){
   };
   async function reload(){
     const key=access;
-    try {const data=await api('admin/events',null,key);if(access===key && key)dashboard(main,demo,data);}
+    try {if(key)await loadDashboard(main,demo,key,main.firstElementChild);}
     catch(err){if($('#error'))$('#error').textContent=err.message;}
   }
   all('[data-report]').forEach(btn=>btn.onclick=()=>report(main,list.find(e=>e.id===btn.dataset.report),access,reload,btn));
   $('#reload').onclick=reload;window.scrollTo(0,0);
-  $('#new').onclick=()=>editor();
+  if(production)$('#new').onclick=()=>editor();
   all('[data-edit]').forEach(btn=>btn.onclick=()=>editor(list.find(x=>x.id===btn.dataset.edit)));
   function editor(e){editEvent(main,demo,e,access,reload,org?.branding.color);}
   all('[data-manage]').forEach(btn=>btn.onclick=()=>{
@@ -222,7 +240,7 @@ function dashboard(main,demo,list){
     const base='admin/events/'+e.id;
     main.innerHTML=`<section class="wrap page"><button class="back">${icon('left')} Painel</button>
       <h1>${esc(e.title)}</h1>
-      <div class="split"><div><h2>Participantes</h2><div class="fieldPair filtersRoster"><label>Buscar<input id="findPerson" type="search" placeholder="Nome, e-mail ou modalidade"></label><label>Situação<select id="filterState"><option value="">Todas</option><option value="confirmed">Confirmados</option><option value="waiting">Em espera</option><option value="present">Presentes</option><option value="cancelled">Cancelados</option></select></label></div><p id="personCount" role="status"></p><div class="roster" id="roster"></div></div>
+      <div class="split"><div><h2>Participantes</h2><div class="fieldPair filtersRoster"><label>Buscar<input id="findPerson" type="search" placeholder="${production?'Nome, e-mail ou modalidade':'Nome ou modalidade'}"></label><label>Situação<select id="filterState"><option value="">Todas</option><option value="confirmed">Confirmados</option><option value="waiting">Em espera</option><option value="present">Presentes</option><option value="cancelled">Cancelados</option></select></label></div><p id="personCount" role="status"></p><div class="roster" id="roster"></div></div>
       <aside class="box"><h2>Confirmar presença</h2>
       <button class="textBtn" id="scan">${icon('qr')} Ler QR com câmera</button><video muted playsinline hidden id="reader"></video>
       <form>${label('Código do ingresso','ticket','autocomplete="off"')}${submit('Registrar entrada')}</form>
