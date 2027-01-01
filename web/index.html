@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/v44.css">
   <link rel="stylesheet" href="/v45.css">
   <link rel="stylesheet" href="/v46.css">
+  <link rel="stylesheet" href="/v47.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/app180.png">
   <script type="module" src="/app.js"></script>
@@ -80,7 +81,7 @@
   </button>
   <dialog id="look42" aria-labelledby="lookTitle42">
     <form method="dialog">
-      <p class="eyebrow">BatataCore · 4.6</p><h2 id="lookTitle42">Aparência</h2>
+      <p class="eyebrow">BatataCore · 4.7</p><h2 id="lookTitle42">Aparência</h2>
       <label>Tema<select id="scheme42"><option value="light">Claro</option><option value="dark">Escuro</option>
       <option value="auto">Seguir o dispositivo</option></select></label>
       <label>Paleta do modo escuro<select id="shade46"><option value="blue">Noite azul</option><option value="plum">Ameixa</option><option value="forest">Floresta</option></select></label>
@@ -103,12 +104,12 @@
       <button class="btn navy" aria-label="Enviar pergunta" data-icon="send"></button>
     </form>
     <div class="chatOptions"><label><input type="checkbox" id="allowAI" checked> Usar IA</label><span id="mode" role="status"></span><button id="clearChat">Limpar</button></div>
-    <small>A IA local interpreta sua pergunta neste navegador. Evite dados pessoais.</small>
+    <small>Evite dados pessoais. <a href="#privacidade" target="_blank" rel="noopener">Como funciona o assistente</a></small>
   </dialog>
   <dialog id="movie" aria-labelledby="movieTitle">
     <div class="chatBar"><h2 id="movieTitle">Vídeo do evento</h2><button class="icon" data-close aria-label="Fechar vídeo" data-icon="x"></button></div>
     <video controls playsinline muted preload="none" aria-describedby="transcript"></video>
-    <p id="transcript"></p><p id="credits42"></p>
+    <p id="transcript"></p><details class="note47"><summary>Créditos e licença</summary><p id="credits42"></p></details>
   </dialog>
   <div id="announce" class="sr" role="status"></div>
 </body>

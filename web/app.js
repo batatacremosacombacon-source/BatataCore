@@ -149,7 +149,7 @@ async function show(){
     if(route==='sobre')about();
     if(route==='privacidade')main.innerHTML=`<article class="wrap page narrow prose">${goBack()}
       <h1>Privacidade</h1>
-      <p>Durante o pré-lançamento, o acesso operacional é exclusivo do responsável. A demonstração completa usa apenas a memória desta página. A sala privada salva edições, nomes de teste, presenças, avaliações e comunicados separadamente. Os comunicados ficam dentro da sala.</p>
+      <p>Durante o pré-lançamento, o acesso operacional é exclusivo do responsável. O simulador do organizador mantém a lista de participantes na memória da página. A API privada recebe dados fictícios para gerar o QR e os modelos de documentos, sem salvar a simulação no banco. A demonstração pública também é descartável. A sala privada salva edições, nomes de teste, presenças, avaliações e comunicados separadamente. Os comunicados ficam dentro da sala.</p>
       <p>O ensaio público usa dados fictícios. A simulação de planos no pré-lançamento acontece no navegador. A equipe pode registrar respostas de entrevistas por categorias e números, sem campos de nome ou contato.</p>
       <p>${demo?'Este ambiente é uma demonstração local. Use nomes e e-mails de teste. O banco está neste computador.':'A plataforma registra os dados no servidor para atender a sua solicitação.'}</p>
       <h2>Inscrições</h2><p>O nome identifica o participante e o e-mail evita duplicidade no evento. A equipe responsável pode consultar os inscritos e marcar a presença. Quem tem o código do ingresso pode consultá-lo ou cancelá-lo antes do evento. Guarde esse código em local privado.</p>

@@ -506,8 +506,10 @@ test('desconto, confirmação e estorno privados ficam fora do Pix, do catálogo
   assert.deepEqual(await call('events'),[]);
   for(const table of ['events','registrations','outbox','sales','notices'])assert.equal((await db.query('SELECT * FROM batata.'+table)).rows.length,0);
   await db.exec('RESET ROLE;SET ROLE batata_catalog');
-  for(const table of ['private_rooms','private_passes','private_news','owner_access'])
-    await assert.rejects(db.query('SELECT * FROM batata.'+table),e=>e.code==='42501');
+  try{
+    for(const table of ['private_rooms','private_passes','private_news','private_profiles','owner_access'])
+      await assert.rejects(db.query('SELECT * FROM batata.'+table),e=>e.code==='42501');
+  }finally{await db.exec('RESET ROLE;SET ROLE batata_api');}
 });
 
 test('a demonstração pública reinicia sem dados do visitante e os gráficos respeitam o filtro de status',async()=>{
@@ -527,4 +529,45 @@ test('conteúdo da página é tratado como texto na programação e nas pergunta
   const html=sections({program:'12h | <b>Início</b>',questions:'Onde? | <a>Ali</a>',host:'Ana & Pedro'});
   assert.match(html,/&lt;b&gt;Início/);assert.match(html,/Ana &amp; Pedro/);assert.doesNotMatch(html,/<a>Ali/);
   assert.equal(pageClass({style:'inválido'}),'layout39-classic');
+});
+
+test('4.7 · simulador exclusivo, QR na tela e no PDF, certificado opcional e isolamento',async()=>{
+  const {qrValue}=await import('../web/leitor45.js');
+  const {reserve47,inspect47,admit47,canCertify}=await import('../web/laboratorio47.js');
+  const path=base+'/simulator';
+  const event={title:'Curso de fotografia',organizer:'Estúdio de Teste',venue:'Praça Oeste',city:'Recife, PE',starts_at:'2027-02-21T13:00',duration:80,capacity:2,cover:'design',certificate:true};
+  const input={event,kind:'issue',name:'Lia Exemplo',activities:[{title:'Abertura',minutes:10},{title:'Oficina',minutes:70,host:'Fábio'}]};
+  const before=await call(base),passes=[];
+  await call(path,input,403,'outro');
+  await call(path,{...input,event:{...event,cover:'https://example.org'}},400);
+  await call(path,{...input,activities:[input.activities[0]]},400);
+  const issue=await call(path,input),other=await call(path,input);
+  assert.notEqual(issue.code,other.code);
+  reserve47(event,passes,issue);
+  const pixels=PNG.sync.read(Buffer.from(issue.qr.split(',')[1],'base64'));
+  const qr=qrValue(jsQR,pixels,'SIM');
+  assert.equal(qr,'BC3:'+issue.code);
+  assert.throws(()=>qrValue(jsQR,pixels,'PRV'),/sem validade/);
+  assert.throws(()=>inspect47(passes,other.code),/outra simula/);
+  assert.equal(inspect47(passes,qr).name,input.name);
+  const request={...input,code:issue.code,kind:'ticket'};
+  const file=await call(path,request);
+  assert.equal(file.subarray(0,5).toString(),'%PDF-');
+  const cert={...request,kind:'certificate'};
+  await call(path,cert,409);
+  const p=admit47(passes,qr);
+  assert.ok(canCertify(event,p));
+  assert.throws(()=>admit47(passes,qr),/utilizado/);
+  await call(path,{...cert,entered:true,event:{...event,certificate:false}},409);
+  await call(path,{...cert,entered:true,code:'PRV-123'},400);
+  const certificate=await call(path,{...cert,entered:true});
+  assert.equal(certificate.subarray(0,5).toString(),'%PDF-');
+  if(process.env.BC_RENDER_TEST){
+    for(const [bytes,expected] of [[file,qr],[certificate,'EXEMPLO SEM VALIDADE']]){
+      const img=PNG.sync.read(execFileSync('pdftoppm',['-singlefile','-png','-r','140','-'],{input:bytes,windowsHide:true,maxBuffer:10000000}));
+      const code=jsQR(new Uint8ClampedArray(img.data),img.width,img.height)?.data;
+      assert.equal(code,expected);
+    }
+  }
+  assert.deepEqual(await call(base),before);
 });

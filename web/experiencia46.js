@@ -38,6 +38,10 @@ export function tour46(main){
 
 export function dashboardGuide(main){
   main.querySelector('#tour46').onclick=()=>tour46(main);
+  if(location.hash==='#painel/simulador'){
+    history.replaceState(null,'',location.pathname+'#painel');
+    queueMicrotask(()=>main.querySelector('#simulator47')?.click());return;
+  }
   if(location.hash==='#painel/passaporte'){
     history.replaceState(null,'',location.pathname+'#painel');main.querySelector('#passport46').click();return;
   }
@@ -103,7 +107,7 @@ export function experience(main){
       ['Voltar','left','#back39'],['Evento','calendar','[data-view="event"]'],['Ingresso','ticket','[data-view="tickets"]'],['Portaria','qr','[data-view="door"]'],['Ao vivo','clock','[data-view="live"]']
     ]:panel?[
       ['Painel','home','top'],['Edições','calendar','#first40'],['Carteira','ticket','#wallet44'],['BatataPass','passport','#passport46'],['Tema','moon','look']
-    ]:inPanel&&q('.room39,.editor,.creator41,#compose,#wizard41')?[]:[
+    ]:inPanel&&q('#screen47,.room39,.editor,.creator41,#compose,#wizard41')?[]:[
       ['Início','home','#inicio'],['Eventos','search','#eventos'],['Favoritos','heart','#favoritos'],['Painel','user','#painel'],['Tema','moon','look']
     ];
     const key=[route,area?'room':'',area?.dataset.tab,panel?'dashboard':'',entries.length].join('/');

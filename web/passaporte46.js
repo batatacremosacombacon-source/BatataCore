@@ -1,5 +1,6 @@
 import {api,esc,icon,date,hour,onSubmit,submit} from './ui.js';
 import {coverUrl,download} from './evento.js';
+import {milestones47,adventures} from './viagens47.js';
 import {achievements} from './conquistas46.js';
 import {dressed} from './tato.js';
 import {burst} from './palco.js';
@@ -72,7 +73,7 @@ export function passportView(host,access,open,startRef){
   }
   function draw(){
     const a=awards,p=profile,pass=q('#book46');
-    const tabs={journeys:'Histórico',link:'Vincular ingresso',cities:'Cidades',album:'Memórias',certs:'Certificados',rewards:'Conquistas',look:'Personalizar'};
+    const tabs={journeys:'Histórico',link:'Vincular ingresso',cities:'Cidades',map:'Mapa',themes:'Coleções',year:'Retrospectiva',album:'Memórias',certs:'Certificados',rewards:'Conquistas',look:'Personalizar'};
     pass.innerHTML=`<div class="duo46">
       <article class="passport46 ${p.color} foil46">
         <div class="serial46"><strong>BatataPass</strong><span>BC · ${p.id.slice(0,6).toUpperCase()}</span></div>
@@ -84,6 +85,7 @@ export function passportView(host,access,open,startRef){
       <div class="metrics46">${[['journeys',a.visits.length===1?'Evento visitado':'Eventos visitados',a.visits.length],['cities',a.cities.length===1?'Cidade':'Cidades',a.cities.length],['certs',a.certificates.length===1?'Certificado':'Certificados',a.certificates.length],['album',a.memories.length===1?'Memória':'Memórias',a.memories.length]].map(([tab,label,total])=>
         `<button data-part="${tab}"><strong>${total}</strong>${label}</button>`).join('')}</div>
       </div>
+      ${milestones47(trips)}
       <div class="tabs38 tabs46" role="group" aria-label="Seções do BatataPass">${Object.entries(tabs).map(([key,label])=>
         `<button data-part="${key}" aria-pressed="${key===section}">${label}</button>`).join('')}</div>
       <div id="part46" tabindex="-1"></div>`;
@@ -95,6 +97,7 @@ export function passportView(host,access,open,startRef){
       q('#part46').focus({preventScroll:true});q('.tabs46').scrollIntoView({block:'nearest'});
     };
     const part=q('#part46');
+    if(['map','themes','year'].includes(section))return adventures(part,section,trips,p,(t,b)=>open(t.id,b,'tickets',t.ticket));
     if(section==='link')return linking(part);
     if(section==='look'){
       part.innerHTML=`<form class="box" id="custom46"><h3>Seu estilo</h3>
