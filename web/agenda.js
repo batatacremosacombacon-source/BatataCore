@@ -46,7 +46,8 @@ export function video(media) {
   if(!Object.hasOwn(descriptions,media)) return;
   const player=$('#movie video');
   const source=cinema[media],credits=$('#credits42');
-  credits.innerHTML=source?`Capa gerada por IA. Montagem ilustrativa com trecho editado de <a href="${source[2]}" target="_blank" rel="noopener noreferrer">${esc(source[1])}</a> · <a href="${source[4]}" target="_blank" rel="noopener noreferrer">${source[3]}</a>${media==='luzes'?' · A mesma licença se aplica a esta montagem.':''}`:'';
+  credits.closest('details').hidden=!source;
+  credits.innerHTML=source?`Capa por IA · Trecho editado de <a href="${source[2]}" target="_blank" rel="noopener noreferrer">${esc(source[1])}</a> · <a href="${source[4]}" target="_blank" rel="noopener noreferrer">${source[3]}</a>${media==='luzes'?' · A mesma licença se aplica a esta montagem.':''}`:'';
   $('#movieTitle').textContent=media==='luzes'?'Vídeo com flashes':'Vídeo do evento';
   player.src='/filmes/'+media+'.mp4';
   $('#transcript').textContent='Vídeo de exemplo sem áudio. '+descriptions[media];
@@ -71,7 +72,7 @@ function hero(prelaunch){
     <video class="screen46" muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
     <div class="wrap scene44">
       <div class="story44">
-        <p class="edition44">${prelaunch?'Pré-lançamento · 4.6':'Eventos e experiências'}</p>
+        <p class="edition44">${prelaunch?'Pré-lançamento · 4.7':'Eventos e experiências'}</p>
         <h1>Viva o encontro.<br><em>Guarde a história.</em></h1>
         <p>${prelaunch?'Viaje pelos eventos de exemplo, escolha seu lugar e teste a entrada com o Tato. Sem cadastro ou cobrança.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
         <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
@@ -101,8 +102,8 @@ function afterList(){
     </div><a class="textBtn" href="#ingresso">Consultar meu ingresso ${icon('arrow')}</a></section>
     <section class="hostBanner"><div>${photo(scenes[2],'low')}</div><article>
       <p class="eyebrow"><span></span>Para organizadores</p><h2>Seu evento começa com uma ideia.</h2>
-      <p>Planeje uma edição gratuita com inscrições, check-in e certificados. Para várias datas ou apoio da equipe, simule seu orçamento.</p>
-      <div class="actions"><a class="btn orange" href="#planos">Simular preços ${icon('arrow')}</a><a class="textBtn" href="#organizar">Planejar uma edição</a></div></article></section></div>`;
+      <p>Escolha uma capa, monte o cronograma e teste a entrada com QR Code. O simulador completo fica na área privada.</p>
+      <div class="actions"><a class="btn orange" href="#painel/simulador">Simular meu evento ${icon('arrow')}</a><a class="textBtn" href="#planos">Simular preços</a></div></article></section></div>`;
 }
 
 function card(e,saved) {

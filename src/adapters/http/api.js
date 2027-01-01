@@ -1,5 +1,6 @@
 import {eventInput,designInput} from './banner.js';
 import Fastify from 'fastify';
+import {simulationProof} from '../../application/simulator.js';
 import rateLimit from '@fastify/rate-limit';
 import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +81,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.6.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.7.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -178,6 +179,13 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const inside='/api/v1/admin/private';
   api.get(inside,ownerRoute,req=>service.privateList(req.actor.email));
   api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
+  api.post(inside+'/simulator',ownerRoute,async(req,reply)=>{
+    const {row,kind}=simulationProof(req.body||{});
+    if(kind==='issue')return {code:row.ticket,name:row.name,qr:await QRCode.toDataURL('BC3:'+row.ticket,{width:440,margin:4,errorCorrectionLevel:'Q'})};
+    const bytes=kind==='ticket'?await (await import('../pdf/ticket.js')).ticketPDF(row)
+      :await (await import('../pdf/certificate.js')).certificatePDF(row);
+    return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Simulacao.pdf"').send(bytes);
+  });
   const passRoot=inside+'/passports';
   api.get(passRoot,ownerRoute,req=>service.profiles(req.actor.email));
   api.post(passRoot,ownerRoute,req=>service.newProfile(req.actor.email,req.body||{}));

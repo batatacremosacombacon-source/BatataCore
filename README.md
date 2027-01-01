@@ -1,4 +1,8 @@
-# BatataCore 4.6
+# BatataCore 4.7
+
+Acesse o [guia do simulador, do BatataPass e da central de inteligência](docs/operacao-47.md). Esta versão usa o esquema da 4.6. O simulador gera arquivos de ensaio apenas para o proprietário e mantém a lista na aba atual. Não exige migração nem mudança de permissões.
+
+## Base da versão 4.6
 
 Veja o [guia do BatataPass e da operação privada](docs/operacao-46.md). Aplique a migração `batatacore_46` após a versão 4.5 e antes da nova API. Mantenha o modo exclusivo e a lista de acesso original.
 

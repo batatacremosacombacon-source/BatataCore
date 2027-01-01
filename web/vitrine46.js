@@ -15,8 +15,8 @@ export function showcase(cinema){
       <p id="tip46" role="status"></p></div>
     <button class="passport46 heroPass46 foil46" aria-describedby="try46"></button>
   </section>
-  <details class="wrap credits46"><summary>Créditos dos filmes de abertura</summary>
-    <p>Capas geradas por IA e trechos editados, sem áudio.</p>
+  <details class="wrap credits46"><summary>Imagens e créditos</summary>
+    <p>Capas ilustrativas geradas por IA. Filmes editados e sem áudio.</p>
     ${[cinema.orbita,cinema.mare].map(v=>`<p><a href="${v[2]}" target="_blank" rel="noopener noreferrer">${esc(v[1])}</a> · <a href="${v[4]}" target="_blank" rel="noopener noreferrer">${v[3]}</a></p>`).join('')}</details>`;
 }
 

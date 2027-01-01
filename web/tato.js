@@ -61,7 +61,16 @@ export function guidance(q,area,data={}){
       return hint('Em Ingressos, defina a cor e a quantidade de lugares por fileira. Dê um nome diferente a cada setor numerado. Use a aba Mapa para testar a escolha.','lots','Configurar modalidades');
     return hint('A prévia muda junto com o formulário. Você pode salvar o rascunho incompleto e voltar depois. Complete os dados antes de abrir a edição privada.','preview','Conferir prévia');
   }
+  if(area==='simulation'){
+    if(/scanner|portaria|entrada|ler|validar/.test(text))return hint('Em Scanner QR, leia a imagem do ensaio ou uma foto. Confira o nome e confirme a entrada. Uma nova leitura do mesmo ingresso será bloqueada.');
+    if(/certific/.test(text))return hint('Marque a emissão no evento. Depois de confirmar a entrada, abra Certificados e baixe o modelo em PDF.');
+    if(/inscri|qr|ingresso/.test(text))return hint('Em Inscrições, escolha um nome fictício e gere um ingresso. Cada QR vale apenas para uma entrada neste ensaio.');
+    return hint('Escolha uma capa e a duração. No cronograma, as atividades se encaixam na ordem da lista. Ajuste os minutos antes de abrir inscrições.');
+  }
   if(area==='desk'){
+    if(/simulador|simular evento|area do cliente/.test(text))return hint('Monte o cronograma, gere um QR de ensaio e teste a entrada. Os registros ficam separados das edições privadas.','simulator47','Simular meu evento');
+    if(/inteligencia|indicador|prioridade/.test(text))return hint('Compare a ocupação com a presença e confira o próximo passo de cada edição.','insight47','Ver indicadores');
+    if(/retrospectiva|colecoes|nivel|mapa das experiencias/.test(text))return hint('Abra o BatataPass e escolha o perfil. Mapa, Coleções e Retrospectiva usam as entradas confirmadas.','passport46','Ver BatataPass');
     if(/batata ?pass|passaporte|medalha|memoria|figurino|cidades/.test(text))return hint('Crie um perfil, vincule um ingresso e registre a presença. Abra Memórias para guardar uma foto e Conquistas para ver os benefícios.','passport46','Abrir BatataPass');
     if(/tutorial|primeiros passos|por onde/.test(text))return hint('Vou mostrar onde criar uma edição, testar a entrada e abrir o BatataPass.','tour46','Começar tutorial');
     if(/carteira|ingresso|cracha/.test(text))return hint('Encontre ingressos de qualquer edição por nome ou evento. Abra um ingresso confirmado para baixar o crachá.','wallet44','Abrir carteira');
@@ -84,7 +93,7 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={passport46:'#passport46',tour46:'#tour46',rehearsal:'[data-view="rehearsal"]',business:'[data-view="business"]',live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+const controls={simulator47:'#simulator47',insight47:'#insight47',passport46:'#passport46',tour46:'#tour46',rehearsal:'[data-view="rehearsal"]',business:'[data-view="business"]',live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
   stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
@@ -94,16 +103,17 @@ const controls={passport46:'#passport46',tour46:'#tour46',rehearsal:'[data-view=
 export function localGuide(){
   const nav=document.querySelector('main #nav39');
   const task=document.querySelector('main #task41');
-  const area=nav?'room':task?'prep':document.querySelector('main #wizard41')?'wizard':document.querySelector('main #compose')?'editor':document.querySelector('main #private39')?'desk':
+  const area=document.querySelector('main .sim47')?'simulation':nav?'room':task?'prep':document.querySelector('main #wizard41')?'wizard':document.querySelector('main #compose')?'editor':document.querySelector('main #private39')?'desk':
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
     prep:['Próximo passo'],wizard:['Como funciona?'],
     room:['Próximo passo',...(nav?.dataset.private==='true'?['Ensaio geral','Proposta comercial','Simular despesas','Simular público','Tarefas','Conquistas','Relatório','Automações','Portaria offline',...(nav.dataset.festival==='true'?['Festival']:[])]:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
     editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
-    desk:['BatataPass','Tutorial','Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
+    simulation:['Montar cronograma','Gerar ingresso','Scanner de entrada','Certificado'],
+    desk:['Simulador','Indicadores','BatataPass','Tutorial','Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']
   };
-  const intros={prep:'Vamos revisar a preparação desta edição?',wizard:'Em três passos vamos preparar seu evento.',room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',
+  const intros={simulation:'Vamos testar o evento? Posso explicar o cronograma, o QR e o certificado.',prep:'Vamos revisar a preparação desta edição?',wizard:'Em três passos vamos preparar seu evento.',room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',
     editor:'Vamos preparar o evento? Posso ajudar com a prévia e os setores.',
     desk:'Qual é a tarefa de hoje? Posso te levar direto à ferramenta certa.',
     panel:'Posso te orientar no painel exclusivo.'};

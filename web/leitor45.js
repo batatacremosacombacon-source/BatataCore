@@ -4,12 +4,16 @@ import {icon} from './ui.js';
 export function qrValue(decode,pixels,kind){
   const qr=readCode(decode,pixels.data,pixels.width,pixels.height)?.data;
   if(!qr)throw Error('Não consegui ler o QR. Use uma imagem nítida com um único código completo.');
+  if(kind==='SIM'){
+    if(!/^BC3:SIM-[A-F0-9]{16}$/.test(qr))throw Error('Use o QR de um ingresso do simulador.');
+    return qr;
+  }
   const type=qr.match(/^BC3:(STAFF|PRV)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i)?.[1]?.toUpperCase();
   if(!type)throw Error('QR sem validade para esta operação privada.');
   if(type!==kind)throw Error(type==='STAFF'?'QR da equipe. Use Convites e equipe.':'QR de participante. Use a Portaria.');
   return qr;
 }
-async function readImage(source,preload,kind){
+export async function readImage(source,preload,kind){
   await preload();
   const image=await createImageBitmap(source);
   try{

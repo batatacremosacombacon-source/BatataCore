@@ -137,7 +137,7 @@ export async function ticketPDF(row){
   page.drawImage(qr,{x:126,y:H-631,width:168,height:168});
   center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
   center(row.ticket,648,row.private?10:12,bold);
-  center(row.private?'Leia o QR no painel. Sem validade comercial.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
+  center(row.private?'Leia o QR no painel. Sem validade comercial.':row.simulation?'Este QR funciona apenas no simulador desta sessão.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
   if(type?.gate)fit(type.gate,664,10,1,bold);
   if(brand.note)fit(brand.note,694,10,1,regular);
   else if(!row.sample)center('A validade é conferida pela organização no check-in.',694,10,regular,gray);
