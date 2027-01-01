@@ -1,3 +1,4 @@
+import {opening,showcase} from './vitrine46.js';
 import {tato} from './tato.js';
 import {sections,pageClass} from './pagina.js';
 import {paid,starting,optionsHTML,purchaseForm} from './pix.js';
@@ -67,15 +68,17 @@ const photo=([name,alt],priority='auto')=>`<img src="/assets/${name}.webp" alt="
 function hero(prelaunch){
   return `<section class="cinema44 gallery" aria-label="Galeria de experiências">
     <div class="largePhoto">${photo(gallery[0],'high')}</div>
+    <video class="screen46" muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
     <div class="wrap scene44">
       <div class="story44">
-        <p class="edition44">${prelaunch?'Pré-lançamento · 4.5':'Eventos e experiências'}</p>
-        <h1>Mais encontros.<br><em>Mais histórias.</em></h1>
-        <p>${prelaunch?'Escolha um lugar, gere um ingresso de exemplo e teste a entrada com o Tato. Tudo em uma oficina de faz de conta.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
+        <p class="edition44">${prelaunch?'Pré-lançamento · 4.6':'Eventos e experiências'}</p>
+        <h1>Viva o encontro.<br><em>Guarde a história.</em></h1>
+        <p>${prelaunch?'Viaje pelos eventos de exemplo, escolha seu lugar e teste a entrada com o Tato. Sem cadastro ou cobrança.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
         <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>
           <button id="how">Como funciona ${icon('down')}</button></div>
       </div>
       ${mascot.replace(/<svg[\s\S]*?<\/svg>/,()=>dressed({media:'orbita'}))}
+      <div><div class="shots46" role="group" aria-label="Cenas de abertura">${filmTitles.map((title,i)=>`<button data-shot="${i}" aria-label="Cena ${i+1} · ${title}"></button>`).join('')}</div>
       <div class="reel44">
         <button data-video="orbita" class="watch44">${icon('play')}<span><small>Ver filme de exemplo</small><b>${filmTitles[0]}</b></span></button>
         <div class="photoNav"><button data-shift="-1" aria-label="Foto anterior">${icon('left')}</button>
@@ -83,7 +86,7 @@ function hero(prelaunch){
         <button class="polaroid" aria-label="Próxima foto da galeria">${photo(gallery[1])}</button>
         <button class="pauseMotion" data-pause>Pausar animações</button>
         <button class="ask44" data-guide>Conhecer o Tato ${icon('arrow')}</button>
-      </div>
+      </div></div>
     </div>
   </section>`;
 }
@@ -117,6 +120,7 @@ function card(e,saved) {
 
 function initGallery() {
   let index=0;
+  const scene=opening();scene(gallery[0][0],0);
   const advance=(step,manual=true)=>{
     index=(index+step+gallery.length)%gallery.length;
     const holder=$('.largePhoto'),old=holder.lastElementChild;
@@ -135,13 +139,14 @@ function initGallery() {
     $('.polaroid').innerHTML=photo(gallery[(index+1)%gallery.length]);
     $('#position').textContent='0'+(index+1)+' / 03';
     const movie=$('.watch44'),media=gallery[index][0];
-    movie.dataset.video=media;
+    movie.dataset.video=media;scene(media,index);
     movie.querySelector('small').textContent=media==='luzes'?'Ver filme · contém flashes':'Ver filme de exemplo';
     movie.querySelector('b').textContent=filmTitles[index];
     $('#mascot svg').outerHTML=dressed({media});
     $('#hi').textContent=['Toca aqui!','Luz, câmera…','Bora brilhar!'][index];
   };
   galleryMotion(advance);
+  all('[data-shot]').forEach(btn=>btn.onclick=()=>{if(+btn.dataset.shot!==index)advance(+btn.dataset.shot-index);});
   rehearsal();
   all('[data-shift]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.shift)));
   $('.polaroid').onclick=()=>advance(1);
@@ -169,7 +174,7 @@ export function agenda(main,events,home,onlySaved=false,prelaunch=false) {
       <div class="filters" role="group" aria-label="Categorias">${cats.map((cat,i)=>`<button data-cat="${i}" aria-pressed="${i===0}">${esc(cat)}</button>`).join('')}
       <a class="savedLink" href="${onlySaved?'#eventos':'#favoritos'}">${icon('heart')} ${onlySaved?'Ver todos':'Favoritos'} <span id="savedCount"></span></a></div>
       <div id="cards" class="cards"></div>
-    </section>${home?afterList():'<div class="wrap bottomNote"><p>Quer trazer seu evento para cá?</p><a href="#organizar">Conheça o piloto para organizadores '+icon('arrow')+'</a></div>'}`;
+    </section>${home?showcase(cinema)+afterList():'<div class="wrap bottomNote"><p>Quer trazer seu evento para cá?</p><a href="#organizar">Conheça o piloto para organizadores '+icon('arrow')+'</a></div>'}`;
   if(home)initGallery();
   let cat=0;
   function count(){ $('#savedCount').textContent=onlySaved?'':'('+events.filter(e=>saved.has(e.id)).length+')'; }

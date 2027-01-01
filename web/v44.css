@@ -42,7 +42,7 @@
  .playing .story44>.actions{animation-delay:.19s}
  .playing .pass44{animation:title44 .3s ease-out both}
 }
-@keyframes title44{from{opacity:0;transform:translateY(14px)}}
+@keyframes title44{from{transform:translateY(14px)}}
 @keyframes shine44{50%{opacity:.45;transform:translateX(2px)}}
 @keyframes sweep44{0%{opacity:0;transform:scale(1.08) translateX(3%)}12%{opacity:1}100%{transform:scale(1.01)}}
 @keyframes back44{0%{opacity:0;transform:scale(1.08) translateX(-3%)}12%{opacity:1}100%{transform:scale(1.01)}}

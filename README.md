@@ -1,4 +1,8 @@
-# BatataCore 4.5
+# BatataCore 4.6
+
+Veja o [guia do BatataPass e da operação privada](docs/operacao-46.md). Aplique a migração `batatacore_46` após a versão 4.5 e antes da nova API. Mantenha o modo exclusivo e a lista de acesso original.
+
+## Base da versão 4.5
 
 O [guia de operação 4.5](docs/operacao-45.md) reúne o ensaio com o Tato, a agenda por ingresso e os estudos comerciais privados. Aplique a migração `batatacore_45` após a 4.4 antes de atualizar o servidor. Preserve a lista de acesso e mantenha `BC_EVENT_RELEASE` ausente.
 

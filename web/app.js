@@ -1,4 +1,5 @@
 import './aparencia.js';
+import {experience,transition} from './experiencia46.js';
 import {arrival} from './movimento43.js';
 import {accountPage,publicOrganization,headerAccount} from './conta.js';
 import {setupStage,resetStage,reveal} from './palco.js';
@@ -52,6 +53,7 @@ try{if(localStorage.getItem('bc-contrast')==='true')$('#contrast').click();}catc
 setupAssistant();
 instalar();
 setupStage();
+experience(main);
 
 function about(){
   main.innerHTML=`<div class="wrap page">${goBack()}<div class="split about">
@@ -171,7 +173,7 @@ async function show(){
     $('main button').onclick=show;
   } finally {
     if(version===current){
-      reveal();arrival(route);
+      reveal();arrival(route);transition(main);
       main.setAttribute('aria-busy','false');
       window.scrollTo(0,0);
       if(current>1)main.focus({preventScroll:true});

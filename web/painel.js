@@ -68,6 +68,7 @@ async function loadDashboard(main,demo,key,node){
   actor=person;access=key;canReadInbox=person.role==='admin'&&person.org==='batatacore';
   dashboard(main,demo,list);
 }
+import {entranceGuide} from './experiencia46.js';
 export async function login(main,demo,personal=false,activate=false,resetToken='',viaAccount=false){
   leavePanel();
   individual=personal;
@@ -91,6 +92,7 @@ export async function login(main,demo,personal=false,activate=false,resetToken='
       ${activate?'':'<button class="textBtn" id="forgot">Esqueci minha senha</button>'}
       <button class="textBtn" id="switchLogin">${activate?'Voltar para entrar':'Primeiro acesso'} ${icon('arrow')}</button></div>
       <p><a class="textBtn" href="#organizar">Quero organizar um evento ${icon('arrow')}</a></p></section>`;
+    if(exclusive)entranceGuide(main,activate);
     if($('#forgot'))$('#forgot').onclick=()=>recover(main);
     $('#switchLogin').onclick=()=>login(main,demo,true,!activate);
     onSubmit($('main form'),async(input,form)=>{

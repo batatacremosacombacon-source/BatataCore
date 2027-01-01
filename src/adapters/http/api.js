@@ -80,7 +80,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
     return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.5.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.6.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -178,6 +178,16 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const inside='/api/v1/admin/private';
   api.get(inside,ownerRoute,req=>service.privateList(req.actor.email));
   api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
+  const passRoot=inside+'/passports';
+  api.get(passRoot,ownerRoute,req=>service.profiles(req.actor.email));
+  api.post(passRoot,ownerRoute,req=>service.newProfile(req.actor.email,req.body||{}));
+  api.get(passRoot+'/:profile',ownerRoute,req=>service.passport(req.actor.email,req.params.profile));
+  api.get(passRoot+'/:profile/photos/:ref',ownerRoute,req=>service.memoryPhoto(req.actor.email,req.params.profile,req.params.ref));
+  api.post(passRoot+'/:profile',{...ownerRoute,bodyLimit:810000},req=>{
+    const v={...req.body};
+    if(v.action==='memory'&&v.photo!=null)v.photo=eventInput({banner:v.photo}).banner;
+    return service.updatePassport(req.actor.email,req.params.profile,v);
+  });
   api.post(inside+'/wallet',ownerRoute,req=>service.privateWallet(req.actor.email,req.body||{}));
   api.get(inside+'/:id/board',ownerRoute,req=>service.privateBoard(req.actor.email,req.params.id));
   api.post(inside+'/:id/quote',ownerRoute,async(req,reply)=>{

@@ -5,12 +5,13 @@ import {api,date,esc,hour,icon} from './ui.js';
 import {tato} from './tato.js';
 import {visit} from './sala.js';
 
+import {dashboardGuide} from './experiencia46.js';
 export function central(main,access,reload,scanner,prep){
   const page=main.querySelector('.page');
   const root=document.createElement('div');
   root.className='desk40';
   root.innerHTML=`<aside class="side40" aria-label="Ferramentas do organizador">
-    <p class="eyebrow">Meu espaço · 4.5</p>
+    <p class="eyebrow">Meu espaço · 4.6</p>
     <button class="toggle40" aria-controls="tools40" aria-expanded="false">Ferramentas ${icon('menu')}</button>
     <div id="tools40"><div id="primary40"></div><div id="business40"><p>Comercial</p></div>
     <div id="extra40"><button data-look42>Aparência</button><button data-install>Instalar aplicativo ${icon('down')}</button></div></div>
@@ -20,8 +21,10 @@ export function central(main,access,reload,scanner,prep){
         <div><p class="eyebrow">Operação exclusiva</p><h2>Vamos preparar seu evento?</h2>
         <p>Suas edições ficam aqui. As cobranças são simuladas e a agenda continua fechada.</p>
         <div class="actions"><button class="btn navy" id="first40">Abrir operação privada ${icon('arrow')}</button>
+        <button class="btn passBtn46" id="passport46">BatataPass ${icon('passport')}</button>
         <button class="btn outline" id="wallet44">Carteira privada ${icon('ticket')}</button>
         <button class="textBtn" id="org44">Organizadores</button>
+        <button class="textBtn" id="tour46">Tutorial com Tato</button>
         <button class="textBtn" id="guided41">Criar com Tato ${icon('diagonal')}</button></div></div>
         <button class="friend40" data-guide aria-label="Pedir ajuda ao Tato">${tato}</button>
       </section>
@@ -51,6 +54,7 @@ export function central(main,access,reload,scanner,prep){
   find('#guided41').onclick=()=>guidedCreator(main,item=>prep().edit(item),reload);
   const open=(id,b,tab,ticket)=>visit(main,access,id,reload,scanner,b,tab,ticket);
   collections(root,access,open);
+  dashboardGuide(main);
   const summary=find('#summary40');
   api('admin/private',null,access).then(rooms=>{
     if(!root.isConnected)return;

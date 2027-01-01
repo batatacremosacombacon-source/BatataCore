@@ -41,9 +41,10 @@ export function privateService(store,clock){
       return r;
     },
     privateRoom:snapshot,
-    privateWallet:async(email,{q='',status='all',offset=0})=>{
+    privateWallet:async(email,{q='',status='all',offset=0,ref=null})=>{
       requireThat(['all','confirmed','waiting','pending','cancelled'].includes(status)&&Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000,'Filtro inválido.');
-      const rows=await store.wallet(email,text(q,'Busca',0,90),status,offset);
+      requireThat(ref===null||typeof ref==='string'&&/^[1-9]\d{0,17}$/.test(ref),'Referência inválida.');
+      const rows=await store.wallet(email,text(q,'Busca',0,90),status,offset,ref);
       return {items:rows.slice(0,12),more:rows.length>12};
     },
     privateBoard:(email,id)=>store.atomic(async tx=>{
