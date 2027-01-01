@@ -1,3 +1,4 @@
+import {passportView} from './passaporte46.js';
 import {api,date,esc,hour,icon,goBack,link,onSubmit,submit} from './ui.js';
 import {theme,coverUrl} from './evento.js';
 import {examples} from './exemplos.js';
@@ -38,9 +39,11 @@ export function collections(root,access,open){
     panel.hidden=false;
     panel.innerHTML=`<div class="split"><h2>${title}</h2><button class="textBtn" id="hide44">Fechar ${icon('x')}</button></div><div id="inside44">Consultando…</div>`;
     panel.focus();panel.scrollIntoView({block:'start'});
-    q('#hide44').onclick=()=>{panel.replaceChildren();panel.hidden=true;q(title==='Carteira privada'?'#wallet44':'#org44').focus();};
+    q('#hide44').onclick=()=>{panel.replaceChildren();panel.hidden=true;q(title==='Carteira privada'?'#wallet44':title==='BatataPass'?'#passport46':'#org44').focus();};
     return q('#inside44');
   };
+  const launch=ref=>passportView(view('BatataPass'),access,open,ref);
+  q('#passport46').onclick=()=>launch();
   q('#org44').onclick=async()=>{
     const host=view('Organizadores');
     try{
@@ -85,14 +88,16 @@ export function collections(root,access,open){
         const {items,more}=await api('admin/private/wallet',{...filters,offset},access);
         if(!host.isConnected||request!==serial)return;
         q('#count44').textContent=items.length?'Reservas '+(offset+1)+' a '+(offset+items.length):'Nenhum ingresso encontrado.';
-        passes.innerHTML=items.map((p,i)=>`<article class="box pass44 ${theme(p)}">${photo(p)}
+        passes.innerHTML=items.map((p,i)=>`<article class="box pass44 foil46 ${theme(p)}">${photo(p)}
           <div><p class="eyebrow">${states[p.state]}${p.checked_at?' · Presente':''}${p.closed?' · Edição encerrada':''}</p>
           <h3>${esc(p.title)}</h3><b>${esc(p.name)}</b>
           <p>${date(p.starts_at)} · ${hour(p.starts_at)} · ${esc(p.city)}</p>
           ${p.festival==='sol43'&&p.state==='confirmed'?`<p>3 dias · ${p.itinerary.length} ${p.itinerary.length===1?'atração':'atrações'} no roteiro</p>`:''}
           <p>${esc(p.ticket_type)} · Lote ${p.batch} · ${p.cents?money(p.cents):'Grátis'}</p>
-          <button class="textBtn" data-pass="${i}">Abrir ingresso ${icon('arrow')}</button></div></article>`).join('');
-        for(const b of passes.querySelectorAll('button'))b.onclick=()=>{
+          <button class="textBtn" data-pass="${i}">Abrir ingresso ${icon('arrow')}</button>
+          ${p.passport_id?'<small>Vinculado ao BatataPass</small>':p.state==='cancelled'?'':`<button class="textBtn" data-addpass="${i}">Vincular ao BatataPass</button>`}</div></article>`).join('');
+        for(const b of passes.querySelectorAll('[data-addpass]'))b.onclick=()=>launch(items[b.dataset.addpass].ref);
+        for(const b of passes.querySelectorAll('[data-pass]'))b.onclick=()=>{
           const item=items[b.dataset.pass];open(item.id,b,'tickets',item.ticket);
         };
         for(const [delta,title] of [[-12,'Anterior'],[12,'Próxima página']]){

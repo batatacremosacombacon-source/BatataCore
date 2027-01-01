@@ -1,3 +1,4 @@
+import {fullTicket,transition} from './experiencia46.js';
 import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
 import {rehearsalView,walletExtras,bindWallet} from './ensaio45.js';
 import {commercialView} from './comercial45.js';
@@ -51,7 +52,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.5</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.6</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -136,9 +137,15 @@ function stage(main,room,ops){
     const p=find(bad?'#error':'#success39');p.textContent=s;
     if(bad)p.scrollIntoView({block:'nearest'});
   };
+  function react(mood){
+    const friend=document.querySelector('#help');
+    friend.dataset.feel=mood;
+    clearTimeout(react.timer);
+    if(mood!=='waiting')react.timer=setTimeout(()=>delete friend.dataset.feel,2300);
+  }
   async function change(input,destination,note){
     if(busy||!host.isConnected)return;
-    busy=true;
+    busy=true;react('waiting');
     try{
       const result=input?await ops.save({...input,revision:room.revision}):{};
       if(result.selected)selected=result.selected;
@@ -146,10 +153,10 @@ function stage(main,room,ops){
       if(!demo)room=await ops.get();
       if(!host.isConnected)return;
       if(destination==='news')filter='all';
-      render(destination);message(note);
+      render(destination);message(note);react(input?.action==='pay'?'wow':'joy');
       if(['check','pay','register','rate'].includes(input?.action))burst(find('.buddy39')||find('#success39'));
-    }catch(err){message(err.message,true);}
-    finally{busy=false;}
+    }catch(err){message(err.message,true);react('doubt');}
+    finally{busy=false;if(!host.isConnected)react('hello');}
   }
   function render(next,focus=true){
     ops.scanner?.stop();
@@ -158,6 +165,7 @@ function stage(main,room,ops){
     message('');find('#error').textContent='';
     const unread=room.news.filter(n=>!n.seen).length;
     const nav=find('#nav39');
+    nav.dataset.private=String(!demo);nav.dataset.tab=tab;
     const titles={...labels,news:'Avisos'+(unread?' ('+unread+')':'')};
     nav.innerHTML=buttons(titles,tab,'view');
     if(!demo){
@@ -252,7 +260,7 @@ function stage(main,room,ops){
         <p>Os indicadores gerais contam cada participante uma única vez.</p>`);
       charts(find('#charts42'),room);
     }
-    host.setAttribute('aria-label',labels[tab]);
+    host.setAttribute('aria-label',labels[tab]);transition(host);
     const friend=host.querySelector('.buddy39');
     if(friend){
       const tip=document.createElement('button');
@@ -349,7 +357,7 @@ function stage(main,room,ops){
     const place=position(type,p.seat);
     const confirmed=p.state==='confirmed';
     const updates=room.news.filter(n=>n.category==='message'&&(n.audience==='all'||n.audience===p.state||(n.audience==='present'&&p.checked_at)));
-    host.innerHTML=`<div class="scene39"><article class="box ticket39 palette ${ticketTheme(type,d)} ${layout(d.studio,'ticket')}">
+    host.innerHTML=`<div class="scene39"><article class="box ticket39 foil46 palette ${ticketTheme(type,d)} ${layout(d.studio,'ticket')}">
       <div class="brand38">${icon('ticket')} BatataCore · ${demo?'Demonstração':'Privado'}</div>
       <p class="eyebrow">${p.checked_at?'Presença registrada':states[p.state]}</p>
       ${seal(d.studio)}<h2>${esc(p.name)}</h2><p>${esc(d.title)} · ${esc(p.ticket_type)} · ${type?.batches?.length?'Lote '+p.batch+' · ':''}${p.cents?money(p.cents):'Grátis'}</p>
@@ -359,7 +367,7 @@ function stage(main,room,ops){
       ${d.studio?.note?`<p>${esc(d.studio.note)}</p>`:''}
       ${confirmed?`<div class="stub39">${demo?'<p>Código fictício para a portaria</p>':'<img id="qr39" hidden alt="QR Code de entrada privada">'}
       <code>${code(p)}</code></div>
-      <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button><button class="btn outline" data-doc="badge">Baixar crachá</button><button id="show44" class="textBtn" hidden>Ampliar QR</button>'}
+      <div class="actions">${demo?'':'<button class="btn navy" data-doc="ticket">Baixar ingresso em PDF</button><button class="btn outline" data-doc="badge">Baixar crachá</button><button id="show44" class="textBtn" hidden>Ingresso em tela cheia</button>'}
       ${!room.closed?`<button class="btn outline" data-tab="door">Ir à portaria ${icon('qr')}</button>`:''}</div>
       ${p.checked_at&&d.certificate?`<div class="result38"><h3>Certificado de participação</h3><p>${esc(p.name)} · ${d.duration} minutos · Sem validade externa</p>
         ${demo?'':'<button class="textBtn" data-doc="certificate">Baixar certificado em PDF</button>'}</div>`:''}
@@ -382,13 +390,7 @@ function stage(main,room,ops){
       if(!host.isConnected||serial!==sequence)return;
       const img=find('#qr39');img.src=qr;img.hidden=false;
       const zoom=find('#show44');zoom.hidden=false;
-      zoom.onclick=()=>{
-        const modal=document.createElement('dialog');
-        modal.className='qr44';modal.setAttribute('aria-label','Ingresso de '+p.name);
-        modal.innerHTML=`<h3>${esc(d.title)}</h3><p>${esc(p.name)} · ${esc(p.ticket_type)}</p><form method="dialog"><button class="btn navy">Fechar</button></form>`;
-        modal.querySelector('form').before(img.cloneNode(false));modal.querySelector('img').removeAttribute('id');
-        host.append(modal);modal.onclose=()=>modal.remove();modal.showModal();
-      };
+      zoom.onclick=()=>fullTicket(host,d,p,qr,stamp(d.starts_at)+' · Brasília');
     }).catch(err=>{if(sequence===serial)message(err.message,true);});
     if(confirmed&&!demo)bindWallet(host,room,p);
     find('#pick39').onchange=e=>{selected=e.target.value;render('tickets');find('#pick39').focus({preventScroll:true});};

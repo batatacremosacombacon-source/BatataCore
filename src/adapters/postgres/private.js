@@ -40,13 +40,13 @@ export function privateStore(one,rows){
       WHERE p.room_id=$1 AND a.value::timestamptz>$2::timestamptz-interval '1 hour' AND a.value::timestamptz<=$2::timestamptz
       GROUP BY 1,2`,id,now.toISOString()),
     saveRoster:(id,roster)=>one('UPDATE batata.private_rooms SET roster=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(roster)),
-    wallet:(email,q,status,offset)=>rows(`SELECT p.id::text AS ref,p.ticket,p.ticket_type,p.name,p.state,p.checked_at,p.batch,p.itinerary,r.details->'page'->>'festival' AS festival,
+    wallet:(email,q,status,offset,ref)=>rows(`SELECT p.id::text AS ref,p.ticket,p.ticket_type,p.name,p.state,p.checked_at,p.batch,p.itinerary,p.passport_id,r.details->'page'->>'festival' AS festival,
       p.cents,r.id,r.details->>'title' AS title,r.details->>'city' AS city,r.details->>'theme' AS theme,
       r.details->>'starts_at' AS starts_at,r.details->>'cover' AS cover,r.closed
       FROM batata.private_rooms r JOIN batata.private_passes p ON p.room_id=r.id
-      WHERE r.owner_email=$1 AND ($3='all' OR p.state=$3)
+      WHERE r.owner_email=$1 AND ($3='all' OR p.state=$3) AND ($5::bigint IS NULL OR p.id=$5)
         AND strpos(lower(p.name||' '||(r.details->>'title')),lower($2))>0
-      ORDER BY r.closed,r.details->>'starts_at',p.id DESC LIMIT 13 OFFSET $4`,email,q,status,offset),
+      ORDER BY r.closed,r.details->>'starts_at',p.id DESC LIMIT 13 OFFSET $4`,email,q,status,offset,ref),
     board:(email,id)=>rows(`SELECT p.ticket_type,count(*)::int AS issued,max(p.batch)::int AS highest,
       count(*) FILTER(WHERE p.state='confirmed')::int AS confirmed,
       count(*) FILTER(WHERE p.state='pending')::int AS pending,

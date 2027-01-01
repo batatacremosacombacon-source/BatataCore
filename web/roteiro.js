@@ -1,4 +1,4 @@
-import {tato} from './tato.js';
+import {tato,dressed} from './tato.js';
 import {esc,icon} from './ui.js';
 import {required} from './piloto.js';
 import {money} from './precos.js';
@@ -72,6 +72,9 @@ export function guidedCreator(main,edit,back){
     prev.hidden=!page;
     main.querySelector('progress').value=page+1;
     const genre=styles[f.genre.value][0].toLowerCase();
+    const guide=main.querySelector('.lead41>div');
+    guide.innerHTML=dressed({cover:styles[f.genre.value][1]});
+    guide.dataset.feel=['hello','doubt','joy'][page];
     main.querySelector('#prompt41').textContent=[
       'Conte o que está imaginando. Vou sugerir duração, vagas e um estilo para os documentos.',
       'Para '+genre+', sugiro '+styles[f.genre.value][5]+' minutos. Se ainda não souber a data ou o local, complete depois.',
@@ -80,7 +83,9 @@ export function guidedCreator(main,edit,back){
     button.textContent=page===2?'Revisar no editor':'Continuar';
     estimate();steps[page].querySelector('input,select').focus({preventScroll:true});window.scrollTo(0,0);
   }
-  f.genre.onchange=suggest;form.oninput=estimate;
+  f.genre.onchange=()=>{suggest();const guide=main.querySelector('.lead41>div');guide.innerHTML=dressed({cover:styles[f.genre.value][1]});};
+  form.oninput=estimate;
+  form.addEventListener('invalid',()=>{main.querySelector('.lead41>div').dataset.feel='doubt';},true);
   prev.onclick=()=>{page--;show();};
   form.onsubmit=e=>{
     e.preventDefault();

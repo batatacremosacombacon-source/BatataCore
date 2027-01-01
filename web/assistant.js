@@ -1,4 +1,4 @@
-import {tato,localGuide} from './tato.js';
+import {tato,localGuide,dressed} from './tato.js';
 import {converse} from './conversa.js';
 import {normalize, date, hour,link,$,api} from './ui.js';
 
@@ -66,7 +66,7 @@ export function setupAssistant(){
   const hello=$('#hello');
   function reset(){
     context=[];session={};lastId=null;history.replaceChildren();form.reset();
-    hello.classList.remove('happy40');
+    hello.classList.remove('happy40');delete hello.dataset.feel;
   }
   chat.onclose=reset;
   window.addEventListener('hashchange',()=>chat.close());
@@ -74,6 +74,8 @@ export function setupAssistant(){
   document.addEventListener('click',e=>{if(e.target.closest('[data-guide]'))$('#help').click();});
   $('#help').onclick=()=>{
     reset();
+    const costume=document.querySelector('.passport46 [data-salute] .outfit46')?.dataset.costume;
+    hello.innerHTML=costume?dressed({studio:{outfit:costume}}):tato;
     const guide=localGuide();
     $('#allowAI').parentElement.hidden=!!guide.area;
     $('#mode').textContent=guide.area?'Guia local · Só neste navegador':'Guia do BatataCore';
@@ -96,7 +98,7 @@ export function setupAssistant(){
   async function ask(q){
     if(!q.trim()||busy)return;
     busy=true;$('#clearChat').disabled=true;form.querySelector('button').disabled=true;
-    say(q,true);
+    say(q,true);hello.dataset.feel='waiting';
     const out=say('Consultando…');
     try {
       const guide=localGuide();
@@ -129,7 +131,7 @@ export function setupAssistant(){
     }catch{out.textContent='Não consegui atualizar a agenda. Tente novamente em instantes.';}
     finally{
       busy=false;$('#clearChat').disabled=false;form.querySelector('button').disabled=false;
-      if(out.isConnected){hello.classList.add('happy40');history.scrollTop=history.scrollHeight;}
+      if(out.isConnected){hello.dataset.feel=/nao consegui|nao entendi|qual|duvida/.test(normalize(out.textContent))?'doubt':'joy';hello.classList.add('happy40');history.scrollTop=history.scrollHeight;}
     }
   }
   form.onsubmit=event=>{event.preventDefault();ask(form.elements.question.value);form.reset();};

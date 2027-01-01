@@ -62,6 +62,8 @@ export function guidance(q,area,data={}){
     return hint('A prévia muda junto com o formulário. Você pode salvar o rascunho incompleto e voltar depois. Complete os dados antes de abrir a edição privada.','preview','Conferir prévia');
   }
   if(area==='desk'){
+    if(/batata ?pass|passaporte|medalha|memoria|figurino|cidades/.test(text))return hint('Crie um perfil, vincule um ingresso e registre a presença. Abra Memórias para guardar uma foto e Conquistas para ver os benefícios.','passport46','Abrir BatataPass');
+    if(/tutorial|primeiros passos|por onde/.test(text))return hint('Vou mostrar onde criar uma edição, testar a entrada e abrir o BatataPass.','tour46','Começar tutorial');
     if(/carteira|ingresso|cracha/.test(text))return hint('Encontre ingressos de qualquer edição por nome ou evento. Abra um ingresso confirmado para baixar o crachá.','wallet44','Abrir carteira');
     if(/organizacao|organizador/.test(text))return hint('O perfil usa o nome e a apresentação da edição mais recente. Edite a identidade do rascunho antes de criar uma edição.','org44','Ver organizadores');
     if(/comparar|financeir|saldo/.test(text))return hint('Compare o saldo, a receita, as despesas e a ocupação das edições privadas.','compare','Comparar edições');
@@ -82,7 +84,7 @@ export function guidance(q,area,data={}){
   return null;
 }
 
-const controls={rehearsal:'[data-view="rehearsal"]',business:'[data-view="business"]',live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
+const controls={passport46:'#passport46',tour46:'#tour46',rehearsal:'[data-view="rehearsal"]',business:'[data-view="business"]',live:'[data-view="live"]',desk44:'[data-view="desk"]',wallet44:'#wallet44',org44:'#org44',rules:'[data-view="rules"]',festival:'[data-view="festival"]',crowd:'[data-view="crowd"]',badges:'[data-view="badges"]',work:'[data-view="work"]',compare:'#compare41',pending:'#pending41',
   stats:'[data-view="stats"]',map:'[data-view="map"]',news:'[data-view="news"]',door:'[data-view="door"]',
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
@@ -98,7 +100,7 @@ export function localGuide(){
     prep:['Próximo passo'],wizard:['Como funciona?'],
     room:['Próximo passo',...(nav?.dataset.private==='true'?['Ensaio geral','Proposta comercial','Simular despesas','Simular público','Tarefas','Conquistas','Relatório','Automações','Portaria offline',...(nav.dataset.festival==='true'?['Festival']:[])]:[]),'Quantas vagas?','Ver mapa','Meus ingressos','Abrir avisos',...(nav?.dataset.closed==='true'?[]:['Como faço check-in?'])],
     editor:['Configurar assentos','Mover setores','Documentos','Ver prévia'],
-    desk:['Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
+    desk:['BatataPass','Tutorial','Criar com Tato','Comparar edições','Central de tarefas','Preparação','Calendário','Avisos','Operação privada'],
     panel:['Como começar?','Como emitir ingressos?']
   };
   const intros={prep:'Vamos revisar a preparação desta edição?',wizard:'Em três passos vamos preparar seu evento.',room:'Posso conferir os números desta edição e abrir o mapa ou a carteira.',
@@ -110,6 +112,20 @@ export function localGuide(){
 }
 
 const costumes={
+  explorer:`<path fill="#048b7f" d="M-34 20Q3 41 33 20L25 34L5 39L-6 36L-27 45L-25 34Z"/>
+    <path fill="#ffcd65" d="M-31-28L-25-43Q-23-49-6-46Q7-42 17-47L24-43L30-25Z"/>
+    <path fill="#a95f31" d="M-29-32Q-6-27 28-35L30-26L-31-23Z"/>
+    <path fill="#ffe4a9" d="M-41-24Q-35-31-3-28Q13-26 40-31Q51-18 9-18Q-43-14-41-24Z"/>
+    <circle cx="-8" cy="32" r="7" fill="#fffde0"/><path d="M-10 36L-6 28" stroke="#f05037"/>`,
+  maestro:`<path fill="#261b58" d="M-27-25L-35-47Q-1-57 27-49L24-24Z"/>
+    <path stroke="#ea4867" stroke-width="6" d="M-25-31Q-4-26 23-32"/>
+    <path fill="#452995" d="M-38-25Q-8-23 37-30L36-23Q-8-13-38-20Z"/>
+    <path fill="#090f3b" d="M-31 23L-7 28L0 36L8 28L34 22L19 38H-17Z"/>
+    <path fill="#fa416f" d="M-15 26L0 31L15 26L14 40L0 35L-14 40Z"/><circle cx="0" cy="33" r="4" fill="#ffcf37"/>`,
+  royal:`<path fill="#9858cf" d="M-33 19Q1 37 34 19L26 39L7 37L0 44L-25 40Z"/>
+    <path d="M-28 25Q-1 39 28 25" stroke="#fff" stroke-width="6" stroke-dasharray="4 4"/>
+    <path fill="#ffe053" d="M-27-20L-34-47L-15-35L-5-53L10-37L28-50L23-24Q-5-18-27-20Z"/>
+    <path fill="#ff4d6e" d="M-10-33L-4-41L3-33L-3-26Z"/><circle fill="#0ad5d4" cy="34" r="6"/>`,
   sky:`<path fill="#eaf7ff" d="M-36 20Q0 46 36 20L31 33Q0 49-31 33Z"/>
     <ellipse rx="38" ry="22" cy="-3" fill="#49cdff" fill-opacity=".2" stroke="#f1f7ff" stroke-width="4"/>
     <path d="M-29-9q5-9 18-10m4 0h3" stroke="white"/><rect x="-11" y="29" width="22" height="11" rx="4" fill="#2670d8"/>
@@ -134,5 +150,5 @@ export function dressed(event){
   const choice=event.studio?.outfit;
   const key=choice&&choice!=='auto'?choice:({orbita:'sky',mare:'director',luzes:'show',conexao:'tech',design:'art',cafe:'tech',encontro:'show',producao:'director',comunidade:'art'})[event.cover||event.media];
   if(!Object.hasOwn(costumes,key))return tato;
-  return tato.replace(headset,`<g class="outfit44 ${key}" stroke="#071e46" stroke-width="2.7">${costumes[key]}</g>`+headset);
+  return tato.replace(headset,`<g class="outfit44 outfit46 ${key}" data-costume="${key}" stroke="#071e46" stroke-width="2.7">${costumes[key]}</g>`+headset);
 }

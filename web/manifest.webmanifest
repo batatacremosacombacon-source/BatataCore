@@ -9,6 +9,11 @@
   "display": "standalone",
   "background_color": "#fffaf3",
   "theme_color": "#112852",
+  "shortcuts": [
+    {"name":"Meu painel","url":"/#painel"},
+    {"name":"BatataPass privado","url":"/#painel/passaporte"},
+    {"name":"Explorar eventos","url":"/#eventos"}
+  ],
   "icons": [
     {
       "src": "/assets/app192.png",

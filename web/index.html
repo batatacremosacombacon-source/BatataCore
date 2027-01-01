@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/v43.css">
   <link rel="stylesheet" href="/v44.css">
   <link rel="stylesheet" href="/v45.css">
+  <link rel="stylesheet" href="/v46.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/app180.png">
   <script type="module" src="/app.js"></script>
@@ -45,6 +46,7 @@
         <a href="#painel" class="mobile">Painel do organizador</a>
       </nav>
       <div class="right">
+        <button type="button" class="shade46" aria-label="Aparência e tema" data-look42 data-icon="moon"></button>
         <a class="ticketLink" href="#conta"><span data-icon="user"></span><span id="accountLabel">Entrar<span class="create36"> ou criar conta</span></span></a>
         <a class="btn navy desktop" href="#organizar">Organizar evento <span data-icon="diagonal"></span></a>
         <button id="menu" class="mobile icon" aria-label="Menu" aria-controls="nav" aria-expanded="false" data-icon="menu"></button>
@@ -78,9 +80,10 @@
   </button>
   <dialog id="look42" aria-labelledby="lookTitle42">
     <form method="dialog">
-      <p class="eyebrow">BatataCore · 4.4</p><h2 id="lookTitle42">Aparência</h2>
+      <p class="eyebrow">BatataCore · 4.6</p><h2 id="lookTitle42">Aparência</h2>
       <label>Tema<select id="scheme42"><option value="light">Claro</option><option value="dark">Escuro</option>
       <option value="auto">Seguir o dispositivo</option></select></label>
+      <label>Paleta do modo escuro<select id="shade46"><option value="blue">Noite azul</option><option value="plum">Ameixa</option><option value="forest">Floresta</option></select></label>
       <label>Texto<select id="size42"><option value="normal">Padrão</option><option value="large">Maior</option></select></label>
       <p>As escolhas ficam neste navegador. O alto contraste tem prioridade sobre o tema.</p>
       <button class="btn navy" type="submit">Concluir</button>
