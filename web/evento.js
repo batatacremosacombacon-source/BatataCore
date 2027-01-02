@@ -3,11 +3,7 @@ import {esc,icon} from './ui.js';
 export const themes={solar:'Solar',oceano:'Oceano',bosque:'Bosque',uva:'Uva',cereja:'Cereja',noite:'Noite'};
 export const theme=e=>'palette '+(Object.hasOwn(themes,e.theme)?e.theme:'solar');
 export const types=e=>e.ticket_types?.length?e.ticket_types:[{name:'Geral',capacity:e.capacity,available:e.available}];
-export function coverUrl(e){
-  if(e.has_banner)return '/api/v1/events/'+e.id+'/banner?v='+e.revision;
-  const art=e.media==='padrao'?(e.cover||'comunidade'):e.media;
-  return '/assets/'+art+'.'+(['comunidade','producao','encontro','orbita','mare','luzes'].includes(art)?'webp':'png');
-}
+export {coverUrl} from '../src/core/eventos/capa.js';
 
 export function travel(e){
   const query=[e.venue,e.city].join(', ');

@@ -2,7 +2,7 @@ import {esc,icon,goBack} from './ui.js';
 import {burst} from './palco.js';
 import {puppet} from './mascote.js';
 import {coverUrl} from './evento.js';
-import {runSteps} from './piloto.js';
+import {runSteps} from '../src/core/eventos/piloto.js';
 
 const samples=[
   {title:'Design na Prática',cover:'design',capacity:20,certificate:true},

@@ -50,7 +50,7 @@ $('#contrast').onclick=()=>{
   try{localStorage.setItem('bc-contrast',String(on));}catch{}
 };
 try{if(localStorage.getItem('bc-contrast')==='true')$('#contrast').click();}catch{}
-setupAssistant();
+const updateAssistant=setupAssistant();
 instalar();
 setupStage();
 experience(main);
@@ -92,14 +92,17 @@ function about(){
 async function show(){
   resetStage();
   const current=++version;
-  let [route,id]=(location.hash.slice(1)||'inicio').split('/');
+  const deepLink=/^\/(eventos|evento\/[a-z0-9-]+)\/?$/i.exec(location.pathname);
+  if(deepLink&&location.hash)history.replaceState(null,'','/'+location.hash);
+  let [route,id]=(location.hash.slice(1)||deepLink?.[1]||'inicio').split('/');
   if(!Object.hasOwn(titles,route))route='inicio';
   leavePanel();
   all('dialog[open]').forEach(d=>d.close());
   all('#nav a').forEach(a=>a.hash==='#'+route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  document.title=titles[route]+' · BatataCore';
+  if(!deepLink||route!=='evento')document.title=titles[route]+' · BatataCore';
   main.setAttribute('aria-busy','true');
-  main.innerHTML='<p class="wrap loading" role="status">Carregando…</p>';
+  const initialPage=current===1&&['inicio','evento','eventos'].includes(route)&&main.querySelector('[data-catalog]');
+  if(!initialPage)main.innerHTML='<p class="wrap loading" role="status">Carregando…</p>';
   try {
     const ticket=pendingTicket;
     pendingTicket=null;
@@ -113,6 +116,7 @@ async function show(){
       $('.ticketLink').href='#painel';
       $('#accountLabel').textContent='Área privada';
     }
+    if(['inicio','eventos','evento','favoritos','organizacao'].includes(route))updateAssistant(exclusive?[]:list);
     const catalog=exclusive?examples:list.length||demo?list:examples;
     if(route==='inicio'||route==='eventos'||route==='favoritos')agenda(main,catalog,route==='inicio',route==='favoritos',prelaunch);
     if(route==='demo'){
@@ -157,8 +161,8 @@ async function show(){
       <h2>Lembretes e pesquisa</h2><p>Se você optar pelo lembrete, usamos o e-mail da inscrição para avisar quando o evento estiver próximo. Você pode desativá-lo no ingresso antes do envio. Após o evento, a pesquisa opcional vincula a resposta à inscrição para impedir duplicidade. A organização vê indicadores e comentários sem o nome e o e-mail. Evite dados pessoais no comentário.</p>
       <h2>Minha carteira</h2><p>O primeiro acesso com o código enviado ao e-mail cria a conta do participante. A carteira reúne todas as inscrições desse endereço, inclusive as anteriores ao cadastro. A sessão usa um cookie de acesso restrito por até oito horas. Em um aparelho compartilhado, selecione Sair quando terminar. Os avisos na carteira registram mudanças de inscrição e de presença.</p>
       <h2>Pagamentos e login</h2><p>Para emitir um Pix, enviamos ao Mercado Pago o e-mail, valor e referência da compra. O sistema registra a confirmação, o lote, o desconto e pedidos de devolução. A organização consulta os dados financeiros de suas vendas. Quando disponível, o login pelo Google usa o Supabase para confirmar seu e-mail. A agenda e as conquistas usam as suas inscrições, presenças e organizações seguidas.</p>
-      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade, público estimado, plano e frequência. A equipe pode registrar o valor negociado, anotar recebimentos externos e liberar o acesso do responsável ao painel de sua organização. O assistente próprio interpreta perguntas no navegador. A opção de geração externa está desativada. A conversa fica em memória nesta aba. Desative a IA para usar o guia local e evite enviar informações pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
-      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. O navegador guarda suas preferências de aparência, contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
+      <h2>Propostas e assistente</h2><p>As solicitações de proposta incluem nome, e-mail, tipo de atividade, público estimado, plano e frequência. A equipe pode registrar o valor negociado, anotar recebimentos externos e liberar o acesso do responsável ao painel de sua organização. O assistente próprio interpreta perguntas no navegador. Os atalhos são locais. Quando disponível, a IA externa só recebe perguntas abertas com a opção ativada, além de trechos recentes da conversa e informações públicas da agenda. Evite informar dados pessoais. A câmera do organizador processa as imagens no próprio navegador.</p>
+      <h2>Armazenamento</h2><p>O cancelamento mantém o registro com a situação atualizada. Ao abrir um ingresso confirmado, o navegador salva uma cópia do QR de entrada e dados públicos do evento para uso offline. Qualquer pessoa com acesso a este aparelho poderá vê-los. Você pode apagar as cópias e desativar essa opção na carteira. Elas são removidas ao sair da conta ou na próxima consulta após o prazo de entrada. O navegador guarda suas preferências de aparência, contraste, movimento e favoritos. Para o envio de ingressos e avisos, o serviço do BatataCore usa o Google para entregar as mensagens no endereço informado. Para pedir revisão ou exclusão dos dados, procure a organização responsável pelo evento.</p>
       </article>`;
     if(preview){
       const notice=document.createElement('p');
@@ -167,8 +171,13 @@ async function show(){
       main.prepend(notice);
       main.querySelectorAll('form button[type=submit]').forEach(b=>b.disabled=true);
     }
-  } catch {
+  } catch(error) {
     if(version!==current)return;
+    if((!navigator.onLine||error.message?.startsWith('Conexão indisponível'))&&navigator.serviceWorker?.controller){
+      location.replace('/offline.html');
+      return;
+    }
+    if(initialPage?.isConnected)return;
     main.innerHTML='<section class="wrap page"><h1>Não foi possível abrir esta página.</h1><button class="btn navy">Tentar novamente</button></section>';
     $('main button').onclick=show;
   } finally {

@@ -1,10 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import {dayCount,hasEntered} from '../../../web/acesso43.js';
-import {statement} from '../../../web/numeros.js';
-import {sums} from '../../../web/graficos.js';
-import {money} from '../../../web/precos.js';
+import {dayCount,hasEntered} from '../../core/eventos/acesso43.js';
+import {statement} from '../../core/eventos/numeros.js';
+import {sums} from '../../core/eventos/indicadores.js';
+import {money} from '../../core/planos/precos.js';
 
 const asset=name=>readFile(new URL('./'+name,import.meta.url));
 const navy=rgb(.055,.14,.29),muted=rgb(.28,.36,.47),gold=rgb(1,.63,.21),wash=rgb(.94,.96,.99);

@@ -1,11 +1,12 @@
+import {admissionCodes} from '../security/admission.js';
 import {walletStore} from './wallet.js';
 import {createHash,timingSafeEqual} from 'node:crypto';
-import {requireThat,uuid,number} from '../../domain/rules.js';
+import {requireThat,uuid,number} from '../../core/validacao.js';
 import QRCode from 'qrcode';
 
 const schedule=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'long',timeStyle:'short'});
 
-export async function message(row,origin){
+export async function message(row,origin,admission){
   if(!row.published && !row.cancelled_at && row.kind==='booking')return {
     id:row.id,lease:row.lease,to:row.email,subject:'BatataCore • Teste de entrega 3.1',
     body:'Este é o teste solicitado pela equipe BatataCore. Atividade fictícia, sem inscrição real. O QR anexo não vale para entrada. Nenhuma ação é necessária.',
@@ -20,15 +21,15 @@ export async function message(row,origin){
     title+' • '+simple(row.title),schedule.format(new Date(row.starts_at))+' (horário de Brasília)',
     simple(row.venue)+' · '+simple(row.city),'Modalidade • '+simple(row.ticket_type||'Geral'),'',
     row.state==='cancelled'?'O ingresso perdeu a validade.':
-      [active?'Apresente o QR em anexo ou o código na entrada.':'Aguarde a confirmação da vaga antes de comparecer.',
-        'Código pessoal '+row.ticket,'Guarde este código em segurança. Consulte ou cancele em '+origin+'/#ingresso'].join('\n'),
+      [active?'Apresente apenas o QR em anexo na entrada.':'Aguarde a confirmação da vaga antes de comparecer.',
+        'Código privado de consulta '+row.ticket,'Guarde este código em segurança. Consulte ou cancele em '+origin+'/#ingresso'].join('\n'),
     '','Equipe BatataCore'
   ];
-  const qr=active?(await QRCode.toBuffer('BC3:'+row.ticket,{width:420,margin:4})).toString('base64'):null;
+  const qr=active?(await QRCode.toBuffer(admission.sign(row),{width:420,margin:4})).toString('base64'):null;
   return {id:row.id,lease:row.lease,to:row.email,subject:'BatataCore • '+title,body:details.join('\n'),qr};
 }
 
-export function mailQueue(db,origin,account){
+export function mailQueue(db,origin,account,admission=admissionCodes("local")){
   async function authorize(token){
     requireThat(typeof token==='string' && token.length>=50,'Acesso restrito.',401);
     const {rows}=await db.query('SELECT fingerprint FROM batata.mailer WHERE singleton');
@@ -57,7 +58,7 @@ export function mailQueue(db,origin,account){
         UPDATE batata.outbox q SET attempts=q.attempts+1,lease=gen_random_uuid(),
           available_at=now()+interval '12 minutes'
         FROM batch b WHERE q.id=b.id RETURNING q.*
-      ) SELECT q.id,q.lease,q.kind,r.email,r.ticket,r.ticket_type,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
+      ) SELECT q.id,q.lease,q.kind,r.id AS admission_id,r.event_id,e.sample,r.email,r.ticket,r.ticket_type,r.state,e.published,e.title,e.venue,e.city,e.starts_at,e.cancelled_at
           FROM claimed q JOIN batata.registrations r ON r.id=q.registration_id
           JOIN batata.events e ON e.id=r.event_id`,[limit-codes.length]);
       // Prioridade para acessos e avisos. Reservas nas últimas 24 h já recebem a confirmação.
@@ -76,12 +77,12 @@ export function mailQueue(db,origin,account){
         ), claimed AS (
           UPDATE batata.reminders m SET attempts=m.attempts+1,lease=gen_random_uuid(),
             available_at=now()+interval '12 minutes' FROM batch b WHERE m.id=b.id RETURNING m.*
-        ) SELECT m.id,m.lease,'reminder' AS kind,r.email,r.ticket,r.ticket_type,r.state,e.published,
+        ) SELECT m.id,m.lease,'reminder' AS kind,r.id AS admission_id,r.event_id,e.sample,r.email,r.ticket,r.ticket_type,r.state,e.published,
           e.title,e.venue,e.city,e.starts_at,e.cancelled_at FROM claimed m JOIN batata.registrations r
           ON r.id=m.registration_id JOIN batata.events e ON r.event_id=e.id`,[remaining]);
         rows.push(...due.rows);
       }
-      return codes.concat(await Promise.all(rows.map(row=>message(row,origin))));
+      return codes.concat(await Promise.all(rows.map(row=>message(row,origin,admission))));
     },
     async finish(token,results){
       await authorize(token);

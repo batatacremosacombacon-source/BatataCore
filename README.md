@@ -1,4 +1,10 @@
-# BatataCore 4.7
+# BatataCore 4.8
+
+## Evolução da arquitetura
+
+A [arquitetura modular](docs/arquitetura.md) separa a portaria, as inscrições, o catálogo, os pagamentos, os ensaios e o Tato. Consulte o [roteiro de verificação e publicação](docs/publicacao-modular.md) antes de ativar vendas ou trocar a chave de assinatura. Esta revisão preserva o pré-lançamento e o esquema do banco.
+
+## Operação privada da versão 4.7
 
 Acesse o [guia do simulador, do BatataPass e da central de inteligência](docs/operacao-47.md). Esta versão usa o esquema da 4.6. O simulador gera arquivos de ensaio apenas para o proprietário e mantém a lista na aba atual. Não exige migração nem mudança de permissões.
 
@@ -101,7 +107,7 @@ O ingresso e a confirmação por e-mail informam a modalidade. **Salvar na agend
 
 Entre em **Painel → Primeiro acesso** com o e-mail convidado e confirme o cadastro. Em **Novo evento**, confira o horário de Brasília, o local, a capacidade, a capa e a opção de certificado. **Publicar na agenda** abre as inscrições gratuitas imediatamente. Compartilhe o link da página do evento.
 
-A inscrição confirmada libera o botão **Baixar ingresso em PDF**. O código pessoal permite consultar o ingresso em **Meu ingresso**. A fila de espera só libera o PDF quando a vaga é confirmada. O QR contém o mesmo código com o prefixo `BC3:`. Mantenha o arquivo privado. Na recepção, use a câmera ou digite o código no painel conectado à internet. A API verifica cancelamentos e recusa presença duplicada.
+A inscrição confirmada libera o botão **Baixar ingresso em PDF**. O código pessoal permite consultar o ingresso em **Meu ingresso**. A fila de espera só libera o PDF quando a vaga é confirmada. O QR contém uma assinatura exclusiva da portaria. Guarde o código de consulta em sigilo. Na recepção, use a câmera ou cole o código de entrada completo com o prefixo `BC3:S1.` no painel conectado à internet. A API verifica cancelamentos e recusa presença duplicada.
 
 A confirmação por e-mail envia o código e o QR quando há vaga. O PDF é gerado sob demanda por `POST /api/v1/tickets/pdf`, sem gravar arquivos no servidor. Para testar sem abrir inscrições reais, use `npm run demo` com dados fictícios. Com o Poppler instalado, defina `BC_RENDER_TEST=1` ao executar `npm test` para renderizar o PDF e usar o QR lido no teste da portaria.
 

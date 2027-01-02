@@ -5,7 +5,7 @@ import {homedir} from 'node:os';
 import {database,migrate} from './adapters/postgres/connection.js';
 import {postgres} from './adapters/postgres/repository.js';
 import {createApi} from './adapters/http/api.js';
-import {events} from './application/events.js';
+import {events} from './core/eventos/servico.js';
 
 const demo=process.argv.includes('--demo');
 const port=Number(process.env.PORT||3417);
@@ -30,7 +30,7 @@ if (demo) {
 }
 const db=demo ? await database({directory:join(root,'pg')}) : await database({url:process.env.DATABASE_URL});
 if(demo) await migrate(db,true);
-const api=await createApi({phase:demo?'local':process.env.BC_EVENT_RELEASE==='enabled'?'live':'rehearsal',service:events({store:postgres(db),demo}),origin,demo,organizers});
+const api=await createApi({signingKey:process.env.BC_ADMISSION_KEY,phase:demo?'local':process.env.BC_EVENT_RELEASE==='enabled'?'live':'rehearsal',service:events({store:postgres(db),demo}),origin,demo,organizers});
 api.addHook('onClose',async()=>db.close());
 await api.listen({port,host:demo?'127.0.0.1':'0.0.0.0'});
 console.log('BatataCore disponível em '+origin);

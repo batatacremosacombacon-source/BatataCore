@@ -233,3 +233,9 @@ dialog::backdrop{background:#07173490}
   .onlyCert #certificate{border:8px double #102a53;padding:60px 22px;font-size:1.4rem}
   .onlyCert .box{border:none}
 }
+
+.catalogGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1.5rem}
+.catalogBody{padding:1rem}
+[data-catalog] .cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:1rem}
+[data-catalog] :is(h1,h2,p),.pass code{overflow-wrap:anywhere}
+@media print{.no-print{display:none!important}}

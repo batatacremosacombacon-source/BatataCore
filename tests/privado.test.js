@@ -1,3 +1,4 @@
+import {randomBytes,randomUUID} from 'node:crypto';
 import test,{after,beforeEach,afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -8,7 +9,7 @@ import {privateSample} from '../web/exemplos.js';
 import {readCode} from '../web/leitura.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 import {createApi} from '../src/adapters/http/api.js';
 
 const db=await database();
@@ -533,7 +534,7 @@ test('conteúdo da página é tratado como texto na programação e nas pergunta
 
 test('4.7 · simulador exclusivo, QR na tela e no PDF, certificado opcional e isolamento',async()=>{
   const {qrValue}=await import('../web/leitor45.js');
-  const {reserve47,inspect47,admit47,canCertify}=await import('../web/laboratorio47.js');
+  const {reserve47,inspect47,admit47,canCertify}=await import('../src/core/ensaios/laboratorio47.js');
   const path=base+'/simulator';
   const event={title:'Curso de fotografia',organizer:'Estúdio de Teste',venue:'Praça Oeste',city:'Recife, PE',starts_at:'2027-02-21T13:00',duration:80,capacity:2,cover:'design',certificate:true};
   const input={event,kind:'issue',name:'Lia Exemplo',activities:[{title:'Abertura',minutes:10},{title:'Oficina',minutes:70,host:'Fábio'}]};
@@ -570,4 +571,23 @@ test('4.7 · simulador exclusivo, QR na tela e no PDF, certificado opcional e is
     }
   }
   assert.deepEqual(await call(base),before);
+});
+
+test('4.8 · chave de assinatura configurada preserva a operação exclusiva',async t=>{
+  const signingKey=randomBytes(32).toString('hex');
+  const server=await createApi({phase:'rehearsal',ownerCheck:store.owner,signingKey,service,origin,auth,
+    account:{},checkout:{available:()=>false},assets:false});
+  t.after(()=>server.close());
+  const request=(path,actor,payload)=>server.inject({url:'/api/v1/'+path,method:payload?'POST':'GET',
+    headers:{origin,...(actor?{authorization:'Bearer '+actor}:{})},payload});
+  const config=await request('config');
+  assert.equal(config.json().version,'4.8.0');
+  assert.ok(config.json().prelaunch&&config.json().exclusive&&!config.body.includes(signingKey));
+  assert.deepEqual((await request('events')).json(),[]);
+  assert.equal((await request('admin/private','privado')).statusCode,200);
+  assert.equal((await request('admin/private','outro')).statusCode,403);
+  const id=randomUUID();
+  for(const route of ['events/'+id+'/registrations','pix/checkout','requests','admin/events/'+id+'/checkin']){
+    assert.equal((await request(route,'privado',{})).statusCode,403,route);
+  }
 });

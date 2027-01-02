@@ -1,5 +1,5 @@
 import {$,all,goBack,icon} from './ui.js';
-import {money,priceText,estimate} from './precos.js';
+import {money,priceText,estimate} from '../src/core/planos/precos.js';
 import {burst} from './palco.js';
 
 const offers={

@@ -1,5 +1,5 @@
 import jpeg from 'jpeg-js';
-import {requireThat,DomainError} from '../../domain/rules.js';
+import {requireThat,DomainError} from '../../core/validacao.js';
 
 // O navegador recorta a arte em 16:9. Decodificar e regravar descarta EXIF e outros anexos.
 export function eventInput(body={}){

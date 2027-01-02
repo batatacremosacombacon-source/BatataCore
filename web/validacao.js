@@ -1,6 +1,6 @@
 import {api,icon,label,submit,onSubmit,date} from './ui.js';
-import {options38,model,interviewStats} from './piloto.js';
-import {money} from './precos.js';
+import {options38,model,interviewStats} from '../src/core/eventos/piloto.js';
+import {money} from '../src/core/planos/precos.js';
 
 const names={segment:'Segmento',channel:'Origem',pain:'Principal dificuldade',phase:'Etapa',
   plan:'Plano avaliado',interest:'Resposta ao preço do plano',blocker:'Obstáculo'};

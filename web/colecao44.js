@@ -3,7 +3,7 @@ import {api,date,esc,hour,icon,goBack,link,onSubmit,submit} from './ui.js';
 import {theme,coverUrl} from './evento.js';
 import {examples} from './exemplos.js';
 import {dressed} from './tato.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 
 const bios={
   orbita:'Um clube de observação na Mantiqueira. Nosso primeiro encontro começa com um mapa do céu e termina com o desenho de uma cratera.',

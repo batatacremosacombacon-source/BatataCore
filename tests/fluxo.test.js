@@ -6,7 +6,7 @@ import jsQR from 'jsqr';
 import { database, migrate } from '../src/adapters/postgres/connection.js';
 import { postgres } from '../src/adapters/postgres/repository.js';
 import { createApi } from '../src/adapters/http/api.js';
-import { events } from '../src/application/events.js';
+import { events } from '../src/core/eventos/servico.js';
 
 const db = await database();
 await migrate(db,true);
@@ -43,13 +43,18 @@ test('última vaga, fila, desistência, QR legível, presença única e certific
   assert.equal(other.qr,null);
   await call(url,data(1),null,409);
   assert.equal((await call('events')).find(e=>e.id===event.id).available,0);
-  await call(panel+'/checkin',{ticket:other.ticket},keys.estudio,409);
+  await call(panel+'/checkin',{ticket:other.ticket},keys.estudio,400);
   await call('tickets/cancel',{ticket:first.ticket});
   const next=await call('tickets/read',{ticket:other.ticket});
   assert.equal(next.state,'confirmed');
   const {data:buf,width,height}=PNG.sync.read(Buffer.from(next.qr.split(',')[1],'base64'));
   const qr=jsQR(new Uint8ClampedArray(buf),width,height).data;
-  assert.equal(qr,'BC3:'+other.ticket);
+  assert.equal(qr,next.entryCode);
+  assert.ok(!qr.includes(other.ticket)&&!next.admission_id&&next.isDemo);
+  await call(panel+'/checkin',{ticket:first.entryCode},keys.estudio,409);
+  for(const ticket of ['BC3:'+other.ticket,'BC3:PRV-'+other.ticket,'BC3:SIM-'+other.ticket,qr.slice(0,-2)+'!!'])
+    await call(panel+'/checkin',{ticket},keys.estudio,400);
+  await call('tickets/certificate',{ticket:other.ticket},null,409);
   await call(panel+'/checkin',{ticket:qr},keys.coletivo,404);
   await call(panel+'/checkin',{ticket:qr},null,401);
   await call(panel+'/checkin',{ticket:qr},keys.estudio);
@@ -69,7 +74,7 @@ test('painel por organização e período de check-in em eventos reais',async()=
   const created=await call('admin/events',{title:'Curso de teste',category:'Oficina',city:'Online',venue:'Sala teste',duration:60,
     capacity:5,description:'Atividade de integração',startsAt:new Date(Date.now()+86400000).toISOString()},keys.coletivo,201);
   const result=await call('events/'+created.id+'/registrations',data(3),null,201);
-  await call('admin/events/'+created.id+'/checkin',{ticket:result.ticket},keys.coletivo,409);
+  await call('admin/events/'+created.id+'/checkin',{ticket:result.entryCode},keys.coletivo,409);
   assert.ok(!(await call('admin/events',null,keys.estudio)).some(r=>r.id===created.id));
 });
 test('o modo novo sem exemplos começa vazio',async()=>{

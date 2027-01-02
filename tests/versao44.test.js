@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {currentLot,batchPrice} from '../web/lotes44.js';
+import {currentLot,batchPrice} from '../src/core/eventos/lotes44.js';
 import {dressed,guidance,tato} from '../web/tato.js';
 import {simulate} from '../web/resultado.js';
 import {profileLink} from '../web/colecao44.js';

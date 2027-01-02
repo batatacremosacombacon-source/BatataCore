@@ -1,3 +1,4 @@
+import {offlineControls} from './offline-store.js';
 import {access,headerAccount} from './conta.js';
 import {$,all,api,icon,esc,goBack,submit,consent,label,onSubmit,date,hour} from './ui.js';
 import {theme} from './evento.js';
@@ -36,11 +37,13 @@ export async function walletPage(main,enabled,openTicket,initialTab){
           <button class="btn outline" id="logout">Sair</button></div></div>
       <nav class="walletNav" aria-label="Seções da carteira">${Object.entries(choices).map(([id,title])=>`<button data-page="${id}">${title}${id==='avisos'?'<span id="unread"></span>':''}</button>`).join('')}</nav>
       <div id="walletList"></div>
+      <div id="offlineOptions"></div>
       <p id="walletError" class="feedback" role="alert"></p>
       <div class="actions"><a class="textBtn" href="#eventos">Explorar eventos ${icon('arrow')}</a>
       <a class="textBtn" href="#ingresso">Consultar outro código ${icon('ticket')}</a></div>
       <p>Faltou um ingresso? Confira se usou o e-mail da inscrição. Para trocar de conta, saia e entre com o outro endereço.</p>
     </section>`;
+    offlineControls($('#offlineOptions'),tickets);
     const output=$('#walletList');
     const error=$('#walletError');
     const act=action=>async event=>{

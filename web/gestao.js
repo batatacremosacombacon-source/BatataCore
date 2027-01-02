@@ -1,5 +1,5 @@
 import {$,all,api,esc,icon,label,date,onSubmit,submit} from './ui.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 import {roles} from './conta.js';
 import {names} from './planos.js';
 

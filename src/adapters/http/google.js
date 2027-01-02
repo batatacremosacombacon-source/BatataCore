@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
-import {requireThat} from '../../domain/rules.js';
+import {requireThat} from '../../core/validacao.js';
 
 // Supabase Auth owns the Google client secret and OAuth state. Only PKCE crosses this boundary.
 export function googleLogin({url,key,origin,send=fetch}){

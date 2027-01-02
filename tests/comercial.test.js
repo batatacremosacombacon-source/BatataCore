@@ -4,8 +4,11 @@ import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {mailQueue} from '../src/adapters/postgres/mail.js';
-import {events} from '../src/application/events.js';
-import {guide} from '../src/adapters/http/assistant.js';
+import {events} from '../src/core/eventos/servico.js';
+import {PNG} from 'pngjs';
+import jsQR from 'jsqr';
+import {admissionCodes} from '../src/adapters/security/admission.js';
+import {guide} from '../src/adapters/ai/assistant.js';
 import {supabaseAuth} from '../src/adapters/http/auth.js';
 
 const db=await database();
@@ -30,6 +33,10 @@ test('edição, fila, invalidação de avisos antigos, entrega, cancelamento e i
   const first=await mail.claim(token,10);
   assert.equal(first.length,2);
   assert.equal(first.filter(m=>m.qr).length,1);
+  const img=PNG.sync.read(Buffer.from(first.find(m=>m.qr).qr,'base64'));
+  const qr=jsQR(new Uint8ClampedArray(img.data),img.width,img.height).data;
+  assert.equal(qr,admissionCodes('local').sign(a));
+  assert.equal(admissionCodes('local').verify(id,qr),a.admission_id);
   assert.equal((await mail.claim(token,10)).length,0);
   assert.equal(await mail.status(),true);
   await assert.rejects(service.edit('escola',id,{...data,revision:1}),code(404));
@@ -52,7 +59,7 @@ test('edição, fila, invalidação de avisos antigos, entrega, cancelamento e i
   assert.equal((await service.list()).length,0);
   assert.equal((await service.ticket(a.ticket)).state,'cancelled');
   await assert.rejects(service.register(id,person(3)),code(409));
-  await assert.rejects(service.checkIn('batatacore',id,a.ticket),code(409));
+  await assert.rejects(service.checkIn('batatacore',id,(await service.ticket(a.ticket)).admission_id),code(409));
   const canceled=await mail.claim(token,10);
   assert.equal(canceled.length,2);
   assert.ok(canceled.every(m=>!m.qr&&m.subject.includes('cancelado')));
@@ -60,7 +67,7 @@ test('edição, fila, invalidação de avisos antigos, entrega, cancelamento e i
 test('evento com presença não pode ser alterado ou cancelado',async()=>{
   const {id}=await service.publish('escola',{...data,startsAt:new Date(Date.now()+3600000).toISOString()});
   const a=await service.register(id,person(4));
-  await service.checkIn('escola',id,a.ticket);
+  await service.checkIn('escola',id,(await service.ticket(a.ticket)).admission_id);
   await assert.rejects(service.withdraw('escola',id,{revision:1,confirm:true}),code(409));
   await assert.rejects(service.edit('escola',id,{...data,revision:1}),code(409));
 });

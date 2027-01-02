@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {achievements} from '../web/conquistas46.js';
+import {achievements} from '../src/core/ingressos/conquistas46.js';
 import {dressed,guidance} from '../web/tato.js';
 
 const visit={state:'confirmed',city:'Belo Horizonte',checked_at:'2027-01-01',festival:'sol43',days:[1,2]};

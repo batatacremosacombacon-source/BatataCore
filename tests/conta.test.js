@@ -5,10 +5,10 @@ import jpeg from 'jpeg-js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {walletStore} from '../src/adapters/postgres/wallet.js';
-import {events} from '../src/application/events.js';
-import {wallet} from '../src/application/wallet.js';
+import {events} from '../src/core/eventos/servico.js';
+import {wallet} from '../src/adapters/security/wallet.js';
 import {createApi} from '../src/adapters/http/api.js';
-import {chargeSpec} from '../src/domain/pix.js';
+import {chargeSpec} from '../src/core/pagamentos/pix.js';
 
 const db=await database();
 await db.exec('CREATE ROLE batata_api NOLOGIN;CREATE ROLE batata_catalog NOLOGIN;');
@@ -85,7 +85,7 @@ test('cadastro verificado, aprovação única e permissões de equipe consultada
   assert.equal(list[0].name,'João');assert.ok(!('email' in list[0]));
   await call('admin/events',reception,eventInput,403);
   await call(path+'/report',reception,null,403);
-  await call(path+'/checkin',reception,{ticket:token.ticket});
+  await call(path+'/checkin',reception,{ticket:(await call('tickets/read',{},{ticket:token.ticket})).entryCode});
   await call('admin/team',owner,{...target,role:'producer'});
   await call(path+'/report',reception);
   await call('admin/events',reception,eventInput,201);

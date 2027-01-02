@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guidance,tato} from '../web/tato.js';
 import {demo39} from '../web/cenario.js';
-import {firstSeat,seatLabel,position,occupied,ticketTheme} from '../web/lugares.js';
+import {firstSeat,seatLabel,position,occupied,ticketTheme} from '../src/core/eventos/lugares.js';
 
 test('fileiras grandes, setores e reserva na oficina de exemplo',()=>{
   const {data,act}=demo39(),type=data.details.ticket_types[0];
@@ -54,7 +54,7 @@ test('aplicativo instalável guarda apenas a orientação estática para falta d
     URL,caches:{open:async()=>cache},fetch:async()=>{throw Error('offline');}});
   let wait;
   events.install({waitUntil:p=>{wait=p;}});await wait;
-  assert.deepEqual(cached,['/offline.html','/offline.css','/assets/app192.png']);
+  assert.deepEqual(cached,['/offline.html','/offline.css','/offline.js','/offline-store.js','/assets/app192.png']);
   for(const f of cached)assert.ok(read(f.slice(1)).length);
   for(const [path,method] of [['/api/v1/admin/private','GET'],['/api/v1/admin/private','POST'],['/?code=ficticio','GET'],['/api/v1/wallet','GET']]){
     events.fetch({request:{url:origin+path,method,mode:'navigate'},respondWith:()=>assert.fail(path)});

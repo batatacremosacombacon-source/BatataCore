@@ -4,7 +4,7 @@ import {readImage,photoReader} from './leitor45.js';
 import {burst} from './palco.js';
 import {dressed} from './tato.js';
 import {transition} from './experiencia46.js';
-import {covers47,event47,suggestions,clock47,schedule47,participant47,reserve47,inspect47,admit47,canCertify} from './laboratorio47.js';
+import {covers47,event47,suggestions,clock47,schedule47,participant47,reserve47,inspect47,admit47,canCertify} from '../src/core/ensaios/laboratorio47.js';
 
 const banner=cover=>coverUrl({media:'padrao',cover});
 const day=e=>e.starts_at.slice(0,10).split('-').reverse().join('/');

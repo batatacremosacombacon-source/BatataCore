@@ -1,6 +1,6 @@
 import {zoomMap} from './zoom43.js';
 import {esc} from './ui.js';
-import {ticketTheme} from './lugares.js';
+import {ticketTheme} from '../src/core/eventos/lugares.js';
 
 export function slots(types,previous=[],features=[]){
   const used=new Set();

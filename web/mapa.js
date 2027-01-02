@@ -1,6 +1,6 @@
 import {zoomMap} from './zoom43.js';
 import {esc} from './ui.js';
-import {firstSeat,occupied,rowName,seatLabel,ticketTheme} from './lugares.js';
+import {firstSeat,occupied,rowName,seatLabel,ticketTheme} from '../src/core/eventos/lugares.js';
 
 export function mountMap(root,t,passes,{select,theme,bottom=false}={}){
   const taken=occupied(t,passes);

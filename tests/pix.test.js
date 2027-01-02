@@ -4,10 +4,10 @@ import {createHmac,randomUUID} from 'node:crypto';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {walletStore} from '../src/adapters/postgres/wallet.js';
-import {wallet} from '../src/application/wallet.js';
-import {events} from '../src/application/events.js';
-import {commerce} from '../src/application/sales.js';
-import {mercadoPago} from '../src/adapters/http/mercado-pago.js';
+import {wallet} from '../src/adapters/security/wallet.js';
+import {events} from '../src/core/eventos/servico.js';
+import {commerce} from '../src/core/pagamentos/servico.js';
+import {mercadoPago} from '../src/adapters/payments/mercado-pago.js';
 import {googleLogin} from '../src/adapters/http/google.js';
 import {createApi} from '../src/adapters/http/api.js';
 

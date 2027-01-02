@@ -13,7 +13,7 @@ export function central(main,access,reload,scanner,prep){
   const root=document.createElement('div');
   root.className='desk40';
   root.innerHTML=`<aside class="side40" aria-label="Ferramentas do organizador">
-    <p class="eyebrow">Meu espaço · 4.7</p>
+    <p class="eyebrow">Meu espaço · 4.8</p>
     <button class="toggle40" aria-controls="tools40" aria-expanded="false">Ferramentas ${icon('menu')}</button>
     <div id="tools40"><div id="primary40"></div><div id="business40"><p>Comercial</p></div>
     <div id="extra40"><button id="insight47">Central de inteligência</button><button data-look42>Aparência</button><button data-install>Instalar aplicativo ${icon('down')}</button></div></div>
