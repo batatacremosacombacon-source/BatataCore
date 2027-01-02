@@ -1,3 +1,4 @@
+import {appearance,scheduleStaff} from './operacao49.js';
 import {jpegUrl} from '../eventos/imagem.js';
 import {proposalData,itineraryData} from './regras.js';
 import {businessCase} from '../planos/negocio45.js';
@@ -31,7 +32,7 @@ export function privateService(store,clock){
       const row=valid(await tx.privateRoom(email,uuid(id)));
       const bannerUrl=row.banner?jpegUrl(row.banner):null;
       const {banner,...data}=row;
-      return {...data,bannerUrl,passes:await tx.passes(id),news:await tx.news(id)};
+      return {...data,bannerUrl:data.custom_cover?null:bannerUrl,originalBanner:data.custom_cover?bannerUrl:null,passes:await tx.passes(id),news:await tx.news(id)};
     });
   }
   return {
@@ -58,7 +59,7 @@ export function privateService(store,clock){
       if(!row)return {state:'unknown'};
       if(row.closed)return {state:'closed'};
       if(row.state!=='active')return {state:'revoked'};
-      return {state:'active',name:row.name,role:row.role,note:row.note};
+      return {state:'active',name:row.name,role:row.role,note:row.note,...(row.shifts?{shifts:row.shifts}:{})};
     },
     async privateQuote(email,id,input){
       const room=await snapshot(email,id);
@@ -95,14 +96,17 @@ export function privateService(store,clock){
       const batch=items.map(item=>{
         const day=item?.day;
         requireThat(Number.isInteger(day)&&day>=1&&day<=dayCount(row.details),'Dia inválido.');
-        return {ticket:code(item.ticket),day};
+        const lane=item.lane??null;
+        requireThat(lane===null||(Number.isInteger(lane)&&lane>=0&&lane<row.details.ticket_types.length),'Posto de entrada inválido.');
+        return {ticket:code(item.ticket),day,lane};
       });
       const passes=new Map((await tx.passes(id)).map(p=>[p.ticket,p]));
       const results=[];
-      for(const {ticket,day} of batch){
+      for(const {ticket,day,lane} of batch){
         const pass=passes.get(ticket);
         if(row.closed)results.push('closed');
         else if(!pass||pass.state!=='confirmed')results.push('invalid');
+        else if(lane!==null&&row.details.ticket_types[lane].name!==pass.ticket_type)results.push('redirect');
         else if(hasEntered(pass,day)||!await tx.admitPrivate(id,ticket,day))results.push('duplicate');
         else{
           results.push('accepted');
@@ -132,7 +136,12 @@ export function privateService(store,clock){
       requireThat(!row.closed||['message','seen','rate','budget','proposal','task','toggleTask','editTask'].includes(action),'Esta edição já foi encerrada.',409);
       const notify=(category,body,audience)=>tx.postNews(id,category,body,audience);
       let selected;
-      if(action==='proposal'){
+      if(action==='appearance'){
+        await tx.savePresentation(id,appearance(d,input.settings));
+      }else if(action==='shift'){
+        scheduleStaff(row,input);
+        await tx.saveRoster(id,row.roster);
+      }else if(action==='proposal'){
         await tx.saveProposal(id,proposalData(input.settings));
       }else if(['issue','respond'].includes(action)){
         await editRoster(tx,row,input);

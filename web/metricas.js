@@ -5,7 +5,7 @@ import {types,theme,download} from './evento.js';
 const pct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
 const fields=['confirmed','waiting','present','withdrawals'];
 const labels=['Confirmados','Na fila','Presenças','Cancelamentos'];
-function csv(value){
+export function csv(value){
   const s=String(value).replace(/[\t\r\n]/g,' ').replaceAll('"','""');
   return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":'')+s+'"';
 }

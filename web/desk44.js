@@ -1,3 +1,4 @@
+import {teamPlan,shiftLabel} from './equipe49.js';
 import {esc,icon,date,hour,onSubmit,submit} from './ui.js';
 import {photoReader} from './leitor45.js';
 import {badgePrint} from './comercial45.js';
@@ -8,7 +9,7 @@ import {dayCount} from '../src/core/eventos/acesso43.js';
 const labels={pending:'Aguardando resposta',active:'Credencial ativa',declined:'Convite recusado',accepted:'Convite usado',revoked:'Revogado'};
 export function deskView(host,room,ops,save,accept){
   const q=s=>host.querySelector(s),d=room.details;
-  host.innerHTML=`<div class="scene39"><div class="box">
+  host.innerHTML=`<div id="team49"></div><div class="scene39"><div class="box">
     <p class="eyebrow">Lista privada · ${room.roster.length} de 400</p><h2>Convites e equipe</h2>
     ${room.closed?'<p>Edição encerrada.</p>':`<p>Crie um PDF para testar aqui. Um convite só vira reserva ao concluir a inscrição. Nenhum envio automático.</p>
     <form id="issue44"><label>Documento<select name="kind"><option value="invite">Convite personalizado</option><option value="staff">Credencial de equipe</option></select></label>
@@ -26,6 +27,7 @@ export function deskView(host,room,ops,save,accept){
     <h2>Documentos da edição</h2>
     <label>Filtrar lista<input id="filter44" type="search" placeholder="Nome, função ou situação"></label>
     <p id="err44" class="feedback" role="alert"></p><div id="list44" class="grid44"></div>`;
+  teamPlan(q('#team49'),room,save);
   badgePrint(q('#sheet45'),room,ops);
   const form=q('#issue44');
   if(form){
@@ -83,7 +85,7 @@ export function deskView(host,room,ops,save,accept){
       const record=id?await ops.staff(id):null;
       if(!out.isConnected||serial!==turn)return;
       out.textContent=!record||record.state==='unknown'?'Credencial não reconhecida nesta edição.':record.state==='closed'?'Evento encerrado.':
-        record.state!=='active'?'Credencial revogada.':'Ativa · '+[record.name,record.role,record.note].filter(Boolean).join(' · ');
+        record.state!=='active'?'Credencial revogada.':'Ativa · '+[record.name,record.role,record.note,...(record.shifts||[]).map(shiftLabel)].filter(Boolean).join(' · ');
     }catch{if(serial===turn)out.textContent='Sem conexão. Verifique novamente antes de liberar o acesso.';}
   }
   onSubmit(q('#verify44'),v=>check(v.code));

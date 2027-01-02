@@ -1,3 +1,5 @@
+import {analytics} from './relatorio49.js';
+import {visual} from './visual49.js';
 import {fullTicket,transition} from './experiencia46.js';
 import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
 import {rehearsalView,walletExtras,bindWallet} from './ensaio45.js';
@@ -52,7 +54,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.8</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.9</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>
@@ -111,12 +113,12 @@ export function visit(main,access,id,back,scanner,b,initial='event',initialTicke
 
 function stage(main,room,ops){
   const demo=ops.publicDemo;
-  const labels=demo?areas:{rehearsal:'Ensaio geral',...areas,desk:'Convites e equipe',live:'Ao vivo',business:'Comercial',balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
+  const labels=demo?areas:{rehearsal:'Ensaio geral',...areas,stats:'Relatório',design:'Identidade',desk:'Convites e equipe',live:'Ao vivo',business:'Comercial',balance:'Resultado',work:'Tarefas',crowd:'Simulador',badges:'Conquistas',rules:'Automações',...(dayCount(room.details)>1?{festival:'Festival'}:{})};
   const tour={day:1,minute:0,picks:[]},verified=new Set();
   let invitation=null,tab='event',selected=ops.initialTicket||'',filter='all',busy=false,sequence=0;
   const find=s=>main.querySelector(s);
   const list=s=>main.querySelectorAll(s);
-  const d=room.details;
+  let d=room.details;
   main.innerHTML=`<section class="wrap page room39 ${theme(d)}">
     <div class="tool39">${demo?goBack():`<button class="back" id="back39">${icon('left')} Voltar</button>`}
     <button class="textBtn" id="restart39">${demo?'Reiniciar demonstração':'Atualizar sala'}</button></div>
@@ -152,6 +154,8 @@ function stage(main,room,ops){
       if(input?.action==='register')invitation=null;
       if(!demo)room=await ops.get();
       if(!host.isConnected)return;
+      d=room.details;
+      find('.room39').className='wrap page room39 '+theme(d);
       if(destination==='news')filter='all';
       render(destination);message(note);react(input?.action==='pay'?'wow':'joy');
       if(['check','pay','register','rate'].includes(input?.action))burst(find('.buddy39')||find('#success39'));
@@ -169,7 +173,7 @@ function stage(main,room,ops){
     const titles={...labels,news:'Avisos'+(unread?' ('+unread+')':'')};
     nav.innerHTML=buttons(titles,tab,'view');
     if(!demo){
-      const primary=['rehearsal','event','tickets','door','live','business'];
+      const primary=['event','design','tickets','door','desk','stats'];
       for(const b of nav.querySelectorAll('[data-view]'))if(!primary.includes(b.dataset.view))b.classList.add('secondary45');
       const options=Object.entries(titles).map(([key,name])=>`<option value="${key}" ${key===tab?'selected':''}>${esc(name)}</option>`).join('');
       nav.insertAdjacentHTML('beforeend',`<label class="switch45"><span>Área da edição</span><select>${options}</select></label>
@@ -190,6 +194,7 @@ function stage(main,room,ops){
     const stats=sums(room.passes,d.capacity);
     Object.assign(nav.dataset,{tab,private:!demo,festival:dayCount(d)>1,confirmed:stats.confirmed,present:stats.present,pending:stats.pending,
       free:stats.capacity-stats.confirmed-stats.pending,waiting:stats.waiting,closed:room.closed});
+    if(!demo&&tab==='design')visual(host,room,settings=>change({action:'appearance',settings},'design','Identidade da edição atualizada.'));
     if(tab==='event')eventView();
     if(tab==='balance'&&!demo)finances(host,room,budget=>change({action:'budget',budget},'balance','Despesas salvas nesta edição.'));
     if(tab==='map'){
@@ -220,7 +225,7 @@ function stage(main,room,ops){
       ops.scanner.preload?.().catch(()=>{});
       liveGate(host,room,ops,{day:tour.day,selected,setDay:day=>{tour.day=day;},pick:t=>{selected=t;},
         replace:r=>{
-          room=r;
+          room=r;d=r.details;
           const stats=sums(room.passes,d.capacity);
           Object.assign(nav.dataset,{present:stats.present,confirmed:stats.confirmed,pending:stats.pending,waiting:stats.waiting,
             free:d.capacity-stats.confirmed-stats.pending,closed:room.closed});
@@ -258,6 +263,12 @@ function stage(main,room,ops){
       if(dayCount(d)>1)host.insertAdjacentHTML('afterbegin',`<div class="tiles42">${[1,2,3].map(i=>
         `<div><small>Dia ${i} · ${date(dayDate(d,i))}</small><strong>${entryCount(room.passes,i)}</strong></div>`).join('')}</div>
         <p>Os indicadores gerais contam cada participante uma única vez.</p>`);
+      if(!demo){
+        const details=document.createElement('details');
+        details.className='box';details.innerHTML='<summary>Indicadores gerais da edição</summary>';
+        details.append(find('#charts42'));host.append(details);
+        const report=document.createElement('div');host.prepend(report);analytics(report,room);
+      }
       charts(find('#charts42'),room);
     }
     host.setAttribute('aria-label',labels[tab]);transition(host);

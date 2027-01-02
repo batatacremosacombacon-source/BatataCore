@@ -8,7 +8,7 @@ export function passportStore(one,rows){
       WHERE owner_email=$1 AND id=$2 ${write?'FOR UPDATE':'FOR SHARE'}`,email,id),
     profileTrips:(email,id)=>rows(`SELECT r.id,r.closed,p.id::text AS ref,p.ticket,p.name,p.state,p.ticket_type,p.days,p.checked_at,
       p.keepsake,p.photo IS NOT NULL AS has_photo,r.details->>'title' AS title,r.details->>'city' AS city,
-      r.details->>'starts_at' AS starts_at,r.details->>'cover' AS cover,r.details->>'category' AS category,
+      r.details->>'starts_at' AS starts_at,coalesce(r.presentation->>'cover',r.details->>'cover') AS cover,r.details->>'category' AS category,
       (r.details->>'certificate')::boolean AS certificate,r.details->'page'->>'festival' AS festival
       FROM batata.private_passes p JOIN batata.private_rooms r ON r.id=p.room_id
       WHERE r.owner_email=$1 AND p.passport_id=$2 ORDER BY r.details->>'starts_at' DESC,p.id DESC`,email,id),

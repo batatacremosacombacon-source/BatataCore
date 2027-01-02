@@ -96,7 +96,7 @@ export async function createApi({service,signingKey,organizers={},origin,demo=fa
   async function present(row) {
     return {...await pass(row),mail:!!mail && await mail.status().catch(()=>false)};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.8.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.9.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))

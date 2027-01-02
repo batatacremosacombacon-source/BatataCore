@@ -1,4 +1,8 @@
-# BatataCore 4.8
+# BatataCore 4.9
+
+Veja o [guia da operação privada 4.9](docs/operacao-49.md) para organizar as edições, personalizar a identidade, montar a escala de equipe, conferir entradas por posto e exportar relatórios. Aplique a migração `batatacore_49` antes de atualizar o servidor.
+
+## Base da versão 4.8
 
 ## Evolução da arquitetura
 

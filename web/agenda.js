@@ -72,7 +72,7 @@ function hero(prelaunch){
     <video class="screen46" muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
     <div class="wrap scene44">
       <div class="story44">
-        <p class="edition44">${prelaunch?'Pré-lançamento · 4.8':'Eventos e experiências'}</p>
+        <p class="edition44">${prelaunch?'Pré-lançamento · 4.9':'Eventos e experiências'}</p>
         <h1>Viva o encontro.<br><em>Guarde a história.</em></h1>
         <p>${prelaunch?'Viaje pelos eventos de exemplo, escolha seu lugar e teste a entrada com o Tato. Sem cadastro ou cobrança.':'Explore encontros, palestras e oficinas. Escolha o seu evento e leve o ingresso no celular.'}</p>
         <div class="actions"><a class="btn orange" href="#${prelaunch?'demo':'eventos'}">${prelaunch?'Explorar demonstração':'Explorar eventos'} ${icon('arrow')}</a>

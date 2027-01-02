@@ -1,5 +1,6 @@
 // Somente módulos públicos e sem dependências de infraestrutura.
 export const sharedModules = [
+  "src/core/ensaios/indicadores49.js",
   "src/core/eventos/capa.js",
   "src/core/eventos/exemplos.js",
   "src/core/assistente-tato/privacidade.js",
