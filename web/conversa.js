@@ -1,4 +1,4 @@
-import {priceText} from './precos.js';
+import {priceText} from '../src/core/planos/precos.js';
 import {normalize} from './ui.js';
 
 // Classificador de intenções por vizinhos mais próximos, com vetores TF-IDF de palavras e trigramas.

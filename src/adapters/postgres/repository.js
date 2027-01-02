@@ -4,7 +4,7 @@ import {preparation} from './preparation.js';
 import {sales} from './sales.js';
 import {community} from './community.js';
 import {workspace} from './workspace.js';
-import {options} from '../../domain/rules.js';
+import {options} from '../../core/eventos/regras.js';
 
 const eventColumns='id,org_id,starts_at,duration,capacity,published,sample,revision,cancelled_at,ticket_types,theme';
 const publicTypes=({counts,...e})=>({...e,ticket_types:options(e).map(t=>({
@@ -78,7 +78,7 @@ function repository(db) {
     reserve: (event,person,state,type) => one(`INSERT INTO batata.registrations(org_id,event_id,name,email,state,ticket_type)
       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING ticket`,
       event.org_id,event.id,person.name,person.email,state,type),
-    ticket: token => one(`SELECT r.ticket,r.name,r.state,r.ticket_type,EXISTS(SELECT FROM batata.sales WHERE ticket=r.ticket) AS paid,e.theme,coalesce(r.issued_design,o.branding) AS branding,
+    ticket: token => one(`SELECT r.id AS admission_id,r.ticket,r.name,r.state,r.ticket_type,EXISTS(SELECT FROM batata.sales WHERE ticket=r.ticket) AS paid,e.theme,coalesce(r.issued_design,o.branding) AS branding,
       EXISTS(SELECT FROM batata.reminders m WHERE m.registration_id=r.id AND m.disabled_at IS NULL AND m.sent_at IS NULL) AS reminder,
       EXISTS(SELECT FROM batata.feedback f WHERE f.registration_id=r.id) AS reviewed,
       r.checked_at IS NOT NULL AND e.starts_at + e.duration*interval '1 minute'<=now() AS review_open,
@@ -97,15 +97,16 @@ function repository(db) {
     checkTarget: (org,event,token) => one(`SELECT r.id,r.name,r.state,r.checked_at,e.starts_at,e.duration,e.certificate,e.sample
       FROM batata.registrations r JOIN batata.events e ON e.id=r.event_id
       JOIN batata.organizations o ON o.id=r.org_id
-      WHERE o.slug=$1 AND e.id=$2 AND r.ticket=$3 FOR UPDATE OF r`,org,event,token),
+      WHERE o.slug=$1 AND e.id=$2 AND r.id=$3 FOR UPDATE OF r`,org,event,token),
     arrival: (id,certificate)=>rows('INSERT INTO batata.notices(registration_id,kind) VALUES($1,$2)',id,certificate?'certificate':'arrival'),
     check: (id,certificate) => one(`UPDATE batata.registrations SET checked_at=now(),
       issued_design=(SELECT branding FROM batata.organizations WHERE id=registrations.org_id),
-      cert_code=CASE WHEN $2 THEN gen_random_uuid() END
+      cert_code=CASE WHEN $2 THEN
+        left(encode(sha256(convert_to(gen_random_uuid()::text || ':' || id::text,'UTF8')),'hex'),32)::uuid END
       WHERE id=$1 AND checked_at IS NULL AND state='confirmed' RETURNING name,checked_at,ticket_type`,id,certificate),
     certificate: code => one(`SELECT e.title,e.duration,e.starts_at,e.sample,o.name AS organizer
       FROM batata.registrations r JOIN batata.events e ON r.event_id=e.id JOIN batata.organizations o ON o.id=e.org_id
-      WHERE r.cert_code=$1 AND r.checked_at IS NOT NULL`,code),
+      WHERE r.cert_code=$1 AND r.checked_at IS NOT NULL AND r.state='confirmed' AND e.certificate AND e.cancelled_at IS NULL`,code),
     eventsFor: org => rows(`SELECT e.id,(SELECT codes FROM batata.discounts WHERE event_id=e.id) AS coupons,e.page,e.ticket_types,e.theme,e.banner IS NOT NULL AS has_banner,e.title,e.starts_at,e.capacity,e.sample,e.category,e.venue,e.city,e.duration,e.description,e.certificate,e.cover,e.revision,e.cancelled_at,
       count(r.id) FILTER (WHERE state='cancelled')::int AS withdrawals,
       (SELECT count(*)::int FROM batata.outbox q JOIN batata.registrations x ON x.id=q.registration_id

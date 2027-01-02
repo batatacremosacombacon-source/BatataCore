@@ -1,4 +1,4 @@
-import { DomainError, requireThat } from '../../domain/rules.js';
+import {DomainError,requireThat} from '../../core/validacao.js';
 
 const denied = 'Confira seu e-mail, senha e a autorização da organização.';
 const unavailable = 'Autenticação indisponível. Tente novamente mais tarde.';

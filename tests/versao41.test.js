@@ -2,11 +2,11 @@ import {readCode} from '../web/leitura.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {relocate,slots} from '../web/planta.js';
-import {studioSettings,budgetSettings} from '../src/domain/studio.js';
+import {studioSettings,budgetSettings} from '../src/core/eventos/identidade.js';
 import {simulate,reportCSV} from '../web/resultado.js';
 import {guidedDraft,nextTask} from '../web/roteiro.js';
 import {guidance} from '../web/tato.js';
-import {required} from '../web/piloto.js';
+import {required} from '../src/core/eventos/piloto.js';
 import {dayKey,timeline,calendarDays} from '../web/organizador.js';
 import {seal} from '../web/identidade.js';
 

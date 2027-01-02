@@ -1,5 +1,5 @@
 import {esc,date,icon} from './ui.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 
 const percentage=(n,d)=>d?Math.round(n/d*100)+'%':'—';
 export function insights47(rooms,filter='all',now=Date.now()){

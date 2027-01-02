@@ -36,6 +36,7 @@ export const consent='<label class="consent"><input type="checkbox" required nam
 export const alertArea='<p role="alert" class="feedback"></p>';
 export const submit=text=>`<button type="submit" class="btn navy">${text} ${icon('arrow')}</button>${alertArea}`;
 export const cleanCode=s=>s.trim().replace(/^BC3:/i,'');
+import {offlineWallet} from './offline-store.js';
 export async function api(path,body,token,binary=false) {
   const headers={};
   if(token==='@account')headers['X-BC-Access']='account';
@@ -47,6 +48,8 @@ export async function api(path,body,token,binary=false) {
   if(binary&&res.ok)return res.blob();
   const data=await res.json();
   if(!res.ok) throw Error(data.error || 'Não foi possível concluir.');
+  if(path==='wallet/logout'||path==='wallet/confirm')await offlineWallet({clear:true}).catch(()=>{});
+  if(data?.isDemo===false&&data.ticket)await offlineWallet({tickets:[data]}).catch(()=>{});
   return data;
 }
 export function onSubmit(form,action) {

@@ -10,7 +10,7 @@ Em **Painel → Financeiro**, a administração central vê a conversão de prop
 
 ## Integração futura
 
-O modelo em `src/domain/pix.js` prepara uma cobrança imediata com valor decimal em reais, identificador alfanumérico estável de 34 caracteres e validade de 30 minutos. A referência técnica é a [API Pix do Banco Central](https://github.com/bacen/pix-api). O ensaio usa uma chave fictícia e retorna `payable: false`. Não há banco, chave real ou credenciais vinculadas.
+O modelo em `src/core/pagamentos/pix.js` prepara uma cobrança imediata com valor decimal em reais, identificador alfanumérico estável de 34 caracteres e validade de 30 minutos. A referência técnica é a [API Pix do Banco Central](https://github.com/bacen/pix-api). O ensaio usa uma chave fictícia e retorna `payable: false`. Não há banco, chave real ou credenciais vinculadas.
 
 Para habilitar cobranças será necessário escolher um prestador de serviços de pagamento, configurar a conta recebedora e homologar a integração. Armazene certificados e segredos somente no servidor. Persista uma tentativa antes de enviar a cobrança e separe o identificador de cada nova tentativa dos reenvios da mesma operação. Considere expiração e alteração da proposta.
 

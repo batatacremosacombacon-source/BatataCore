@@ -1,11 +1,11 @@
 // Host de testes independente, com dados descartáveis em memória.
 import {readFile} from 'node:fs/promises';
-import {commerce} from '../src/application/sales.js';
-import {wallet} from '../src/application/wallet.js';
+import {commerce} from '../src/core/pagamentos/servico.js';
+import {wallet} from '../src/adapters/security/wallet.js';
 import {walletStore} from '../src/adapters/postgres/wallet.js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 import {createApi} from '../src/adapters/http/api.js';
 
 const db=await database();
@@ -63,7 +63,7 @@ await service.stage('batatacore',request.id,'fechada',23400);
 const [one,two]=await service.list();
 const first=await service.register(one.id,person);
 await service.register(two.id,person);
-await service.checkIn('estudio',one.id,first.ticket);
+await service.checkIn('estudio',one.id,first.admission_id);
 await db.query("UPDATE batata.events SET starts_at=now()-interval '2 days' WHERE id=$1",[one.id]);
 await db.query("INSERT INTO batata.notices(registration_id,kind) SELECT id,CASE WHEN checked_at IS NULL THEN 'booking' ELSE 'certificate' END FROM batata.registrations");
 const privateEvent=await service.publish('estudio',{title:'Oficina privada de cerâmica',city:'Ipatinga',category:'Oficina',

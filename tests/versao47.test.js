@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {event47,suggestions,schedule47,clock47,reserve47,admit47,inspect47,canCertify} from '../web/laboratorio47.js';
+import {event47,suggestions,schedule47,clock47,reserve47,admit47,inspect47,canCertify} from '../src/core/ensaios/laboratorio47.js';
 import {year47,journey47,region47} from '../web/viagens47.js';
 import {insights47} from '../web/inteligencia47.js';
 import {guidance} from '../web/tato.js';

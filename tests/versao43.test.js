@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reorder,sections} from '../web/pagina.js';
 import {clashes,lineup,festival,clock43} from '../web/festival43.js';
-import {dayCount,hasEntered,prepareEntry,pendingQueue} from '../web/acesso43.js';
+import {dayCount,hasEntered,prepareEntry,pendingQueue} from '../src/core/eventos/acesso43.js';
 import {guidance} from '../web/tato.js';
-import {newEvent} from '../src/domain/rules.js';
-import {studioSettings} from '../src/domain/studio.js';
+import {newEvent} from '../src/core/eventos/regras.js';
+import {studioSettings} from '../src/core/eventos/identidade.js';
 
 test('blocos mudam de posição, mantêm a chamada fixa e escapam os destaques',()=>{
   const model=festival(),standard=['host','program','access','questions','highlights'];

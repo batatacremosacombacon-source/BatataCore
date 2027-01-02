@@ -1,12 +1,16 @@
+import {localOnly} from '../../core/assistente-tato/privacidade.js';
+import {catalogHandler} from './catalog.js';
+import {admissionCodes} from '../security/admission.js';
+import {sharedModules} from '../../shared.js';
 import {eventInput,designInput} from './banner.js';
 import Fastify from 'fastify';
-import {simulationProof} from '../../application/simulator.js';
+import {simulationProof} from '../../core/ensaios/simulador.js';
 import rateLimit from '@fastify/rate-limit';
 import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
-import { DomainError, requireThat } from '../../domain/rules.js';
+import {DomainError,requireThat} from '../../core/validacao.js';
 
 const file = relative => fileURLToPath(new URL('../../../'+relative,import.meta.url));
 function organizerKeys(entries) {
@@ -19,8 +23,9 @@ function organizerKeys(entries) {
   return Object.entries(entries).map(([org,key])=>[org,Buffer.from(key)]);
 }
 
-export async function createApi({service,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,phase='rehearsal',ownerCheck,preview=false,mail,assistant}) {
+export async function createApi({service,signingKey,organizers={},origin,demo=false,assets=true,auth,account,checkout,google,phase='rehearsal',ownerCheck,preview=false,mail,assistant}) {
   const api=Fastify({logger:false,bodyLimit:8192,trustProxy:!assets ? 1 : false});
+  const admission=admissionCodes(phase,signingKey);
   const keys=organizerKeys(organizers);
   const closed=!['live','local'].includes(phase)||preview;
   const exclusive=!!ownerCheck&&closed&&!preview;
@@ -35,7 +40,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
       const publicBanner=/^\/api\/v1\/logos\/[a-z0-9-]{2,64}(?:\?v=\d+)?$/.test(req.url)||/^\/api\/v1\/events\/[a-f0-9-]{36}\/banner(?:\?v=\d+)?$/i.test(req.url);
       res.header('Cache-Control','no-store');
       const publicOrg=/^\/api\/v1\/organizations\/[a-z0-9-]{2,64}$/.test(req.url);
-      if(preview && req.url!=='/api/v1/assistant' && (!['GET','HEAD'].includes(req.method) || (!publicOrg && !publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
+      if(preview && !/^\/api\/v1\/public(?:\/[a-z0-9-]+)?$/i.test(req.url) && (!['GET','HEAD'].includes(req.method) || (!publicOrg && !publicBanner && !['/api/v1/config','/api/v1/events'].includes(req.url)))) throw new DomainError(403,'Prévia somente para leitura.');
       if(origin && req.headers.origin && req.headers.origin !== origin) throw new DomainError(403,'Origem não autorizada.');
       if(origin && demo && req.headers.host !== new URL(origin).host) throw new DomainError(403,'Demonstração local.');
     }
@@ -77,11 +82,21 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   const privateRoute=withRoles('admin');
   const productionRoute=withRoles('admin','producer');
   const venueRoute=withRoles('admin','producer','reception');
-  async function present(row) {
-    const qr = row.state==='confirmed' ? await QRCode.toDataURL('BC3:'+row.ticket,{width:312,margin:4,errorCorrectionLevel:'M'}) : null;
-    return {...row,qr,mail:!!mail && await mail.status().catch(()=>false)};
+  function withEntry(row){
+    const {admission_id,...view}=row;
+    const isDemo=phase!=='live'||!!row.sample;
+    const valid=!closed&&row.state==='confirmed'&&!row.cancelled_at&&!(phase==='live'&&row.sample);
+    return {...view,isDemo,entryCode:valid?admission.sign(row):null};
   }
-  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.7.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
+  async function pass(row){
+    const view=withEntry(row);
+    const qr=view.entryCode?await QRCode.toDataURL(view.entryCode,{width:312,margin:4,errorCorrectionLevel:'M'}):null;
+    return {...view,qr};
+  }
+  async function present(row) {
+    return {...await pass(row),mail:!!mail && await mail.status().catch(()=>false)};
+  }
+  api.get('/api/v1/config',async()=>({demo,preview,individual:!!auth,version:'4.8.0',exclusive,prelaunch:closed,wallet:!!account,assistant:!!assistant}));
   if(exclusive)api.addHook('preHandler',async(req,res)=>{
     const path=req.url.slice('/api/v1/'.length).split('?')[0];
     if(['activate','recover','wallet/request'].includes(path)&&!await permitted(req.body?.email))
@@ -143,7 +158,20 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     });
     api.post('/api/v1/account/apply',codeLimit,req=>account.apply(session(req),req.body||{}));
     api.post('/api/v1/account/follow',limited,req=>account.follow(session(req),req.body||{}));
-    api.get('/api/v1/wallet',limited,req=>account.read(session(req)));
+    api.get('/api/v1/wallet',limited,async req=>{
+      const wallet=await account.read(session(req));
+      if(!wallet.connected)return wallet;
+      const tickets=[];
+      for(const row of wallet.tickets){
+        const upcoming=new Date(row.starts_at).getTime()+row.duration*60000+7200000>Date.now();
+        if(upcoming&&!row.checked_at)tickets.push(await pass(row));
+        else {
+          const {admission_id,...history}=row;
+          tickets.push(history);
+        }
+      }
+      return {...wallet,tickets};
+    });
     api.post('/api/v1/wallet/request',codeLimit,async req=>{
       requireThat(await mail?.status(),'Envio temporariamente indisponível. Você ainda pode usar o código do ingresso.',503);
       return account.request(req.body||{});
@@ -166,9 +194,10 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     api.post('/api/v1/mail/finish',limited,req=>mail.finish(bearer(req),req.body?.results));
   }
   if(assistant) api.post('/api/v1/assistant',{config:{rateLimit:{max:8,timeWindow:'1 minute'}}},
-    async req=>assistant(req.body||{},await service.list()));
+    async req=>localOnly(req.body?.question)?{local:true}:assistant(req.body||{},exclusive?[]:await service.list()));
   api.get('/api/v1/organizations/:slug',limited,async req=>{
     const data=await service.publicPage(req.params.slug);
+    requireThat(data,'Organização indisponível.',404);
     return exclusive||preview?{slug:data.slug,name:data.name,design_revision:0,tagline:'',color:'solar',has_logo:false}:data;
   });
   api.get('/api/v1/admin/session',venueRoute,req=>({...req.actor,phase,owner:req.owner,pix:!!checkout?.available(req.org)}));
@@ -181,7 +210,7 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post(inside,ownerRoute,req=>service.startPrivate(req.actor.email,req.body||{}));
   api.post(inside+'/simulator',ownerRoute,async(req,reply)=>{
     const {row,kind}=simulationProof(req.body||{});
-    if(kind==='issue')return {code:row.ticket,name:row.name,qr:await QRCode.toDataURL('BC3:'+row.ticket,{width:440,margin:4,errorCorrectionLevel:'Q'})};
+    if(kind==='issue')return {isDemo:true,code:row.ticket,name:row.name,qr:await QRCode.toDataURL('BC3:'+row.ticket,{width:440,margin:4,errorCorrectionLevel:'Q'})};
     const bytes=kind==='ticket'?await (await import('../pdf/ticket.js')).ticketPDF(row)
       :await (await import('../pdf/certificate.js')).certificatePDF(row);
     return reply.type('application/pdf').header('Content-Disposition','attachment; filename="BatataCore-Simulacao.pdf"').send(bytes);
@@ -290,9 +319,18 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
       return service.inbox(req.org);
     });
   }
-  api.get('/api/v1/events',async()=>checkout?checkout.catalog(await service.list()):service.list());
+  const renderCatalog=catalogHandler({service,origin,phase,preview});
+  api.get('/api/v1/public',renderCatalog);
+  api.get('/api/v1/public/:id',renderCatalog);
+  api.get('/api/v1/events',async()=>{
+    if(exclusive)return [];
+    const events=(await service.list()).filter(row=>phase!=='live'||!row.sample);
+    return checkout?checkout.catalog(events):events;
+  });
   api.get('/api/v1/events/:id/banner',async(req,res)=>{
+    requireThat(!exclusive,'Imagem indisponível.',404);
     const data=await service.banner(req.params.id);
+    requireThat(data,'Imagem indisponível.',404);
     return res.type('image/jpeg').send(Buffer.from(data));
   });
   api.get('/api/v1/admin/events/:id/report',productionRoute,req=>service.report(req.org,req.params.id));
@@ -304,7 +342,9 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
   api.post('/api/v1/tickets/pdf',limited,async(req,reply)=>{
     const ticket=await service.ticket(req.body?.ticket);
     const {ticketPDF}=await import('../pdf/ticket.js');
-    const bytes=await ticketPDF(ticket);
+    const view=withEntry(ticket);
+    requireThat(view.entryCode,'Ingresso indisponível.',409);
+    const bytes=await ticketPDF(view);
     return reply.type('application/pdf').header('Content-Disposition','attachment; filename="Ingresso-BatataCore.pdf"').send(bytes);
   });
   api.post('/api/v1/tickets/certificate',limited,async(req,reply)=>{
@@ -332,11 +372,13 @@ export async function createApi({service,organizers={},origin,demo=false,assets=
     return req.actor.role==='reception'?list.map(({email,...row})=>row):list;
   });
   api.post('/api/v1/admin/events/:id/checkin',venueRoute,req=>{
-    const code=req.body?.ticket;
-    requireThat(typeof code==='string','Informe o código de ingresso.');
-    return service.checkIn(req.org,req.params.id,code.trim().replace(/^BC3:/i,''));
+    requireLaunch();
+    return service.checkIn(req.org,req.params.id,admission.verify(req.params.id,req.body?.ticket));
   });
   if(!assets) return api;
+  api.get('/eventos',renderCatalog);
+  api.get('/evento/:id',renderCatalog);
+  for(const path of sharedModules) api.get('/'+path,async(req,res)=>res.type('application/javascript').send(await readFile(file(path))));
   const {default:serve}=await import('@fastify/static');
   await api.register(serve,{root:file('web/'),index:'index.html',redirect:false,decorateReply:false});
   for (const [url,path,mime] of [

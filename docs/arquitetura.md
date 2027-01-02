@@ -13,17 +13,31 @@ flowchart LR
 ```
 
 - `src/server.js` conecta o ambiente, as organizações, o relógio, o banco e a API.
-- `src/domain/rules.js` valida nomes, e-mail, consentimento, limites, horários e condições de presença.
-- `src/application/events.js` coordena os casos de uso. A porta `store` inclui consultas e a operação `atomic`, que entrega um repositório dentro de uma transação. É possível substituir o relógio e o repositório nos testes.
+- `src/core/validacao.js` reúne os formatos comuns. As regras de lotação e presença ficam em `src/core/ingressos/portaria.js`.
+- `src/core/eventos/servico.js` coordena os casos de uso. A porta `store` inclui consultas e a operação `atomic`, que entrega um repositório dentro de uma transação. É possível substituir o relógio e o repositório nos testes.
 - `src/adapters/postgres` implementa consultas parametrizadas e transações para PostgreSQL e PGlite. No servidor externo, cada transação usa a mesma conexão até o COMMIT ou ROLLBACK.
 - `src/adapters/http` valida o acesso do organizador, gera o QR, traduz erros e serve os arquivos públicos locais. A pasta web não contém chaves.
-- `web` separa agenda, participante, painel, navegação e assistente. As páginas são acessíveis por fragmentos de URL. A consulta de ingressos e o envio de códigos usam corpo JSON para manter o segredo fora da URL.
+- `web` separa agenda, participante, painel, navegação e assistente. A agenda e os detalhes também têm rotas diretas em `/eventos` e `/evento/:id`. A consulta de ingressos e o envio de códigos usam corpo JSON para manter o segredo fora da URL.
+
+## Limites dos módulos
+
+| Módulo em `src/core` | Responsabilidade | Dependências externas na borda |
+| --- | --- | --- |
+| `eventos` | Edições, calendário, preparo, publicação, organizações e indicadores | Repositório de eventos, leitura do catálogo, imagens |
+| `ingressos` | Reserva, fila, desistência, portaria, carteira e BatataPass | Transação, assinatura do QR e credenciais de conta |
+| `certificados` | Elegibilidade e validação | Consulta de presença e geração de PDF |
+| `pagamentos` | Lotes, cupons, autorização e conciliação Pix | `src/adapters/payments/mercado-pago.js` |
+| `planos` | Orçamento comercial e preços | Valores recebidos do caso de uso |
+| `assistente-tato` | Atalhos locais e bloqueio de dados sensíveis | `src/adapters/ai/assistant.js` |
+| `ensaios` | Operação privada, automação e simulação | Tabelas privadas e documentos sem validade |
+
+As portas são as dependências usadas pelas funções, como `store.atomic`, `clock`, `checkout` e `assistant`. A composição acontece em `api/index.js` e `src/server.js`. Uma troca de provedor que preserve o contrato exige adaptar a borda e sua configuração. O teste `tests/arquitetura.test.js` verifica a direção das dependências. Somente os módulos de `src/shared.js` são copiados para o site ou servidos localmente.
 
 ## Dados e concorrência
 
 Uma organização tem muitos eventos. Uma inscrição pertence ao par organização e evento, validado por chave estrangeira composta. O número de vagas livres é calculado sobre inscrições confirmadas. A gravação e o cancelamento bloqueiam a linha do evento para serializar a disputa pela última vaga. Um índice parcial impede repetir um e-mail ativo no mesmo evento.
 
-A lista de espera segue a data de criação com desempate por ID. A promoção reutiliza o mesmo código. O QR contém apenas o prefixo BC3 e um UUID aleatório. O código é uma credencial de acesso ao ingresso. Não publique fotos do QR real. O check-in valida organização, evento, ingresso, janela de horário e presença anterior. A janela vai de duas horas antes do início a duas horas depois do término. O certificado tem código de validação próprio. A consulta pública do certificado omite nome e e-mail.
+A lista de espera segue a data de criação com desempate por ID. A promoção reutiliza o mesmo código. O QR usa `BC3:S1` com o identificador da inscrição e um HMAC-SHA-256 vinculado à edição e ao ambiente. O servidor confere a assinatura antes da transação. O segredo para consultar ou cancelar continua separado do QR. Não publique fotos do ingresso. O check-in valida organização, evento, ingresso, janela de horário e presença anterior. A janela vai de duas horas antes do início a duas horas depois do término. Na mesma atualização condicional, um evento com certificado emite o código de validação após a presença. O código usa 128 bits do SHA-256 de um valor aleatório e do identificador da inscrição, no formato UUID da coluna com restrição de unicidade. Códigos anteriores continuam consultáveis. A consulta pública do certificado omite nome e e-mail.
 
 ## API v1
 
@@ -45,7 +59,7 @@ A base é `/api/v1`. As requisições com corpo aceitam JSON. Os erros contêm o
 | GET /admin/events | Credencial do organizador | Eventos da organização, totais e presenças |
 | POST /admin/events | title, category, startsAt, duration, venue, city, capacity, description, certificate | 201 e identificador do evento |
 | GET /admin/events/:id/registrations | Chave do organizador | Participantes da organização naquele evento |
-| POST /admin/events/:id/checkin | ticket com ou sem BC3 | Nome e hora da entrada |
+| POST /admin/events/:id/checkin | ticket com o código de entrada assinado completo | Nome e hora da entrada |
 
 ## Migração dos dados antigos
 

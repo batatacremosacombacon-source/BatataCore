@@ -1,7 +1,7 @@
 import {tato,dressed} from './tato.js';
 import {esc,icon} from './ui.js';
-import {required} from './piloto.js';
-import {money} from './precos.js';
+import {required} from '../src/core/eventos/piloto.js';
+import {money} from '../src/core/planos/precos.js';
 
 const styles={
   workshop:['Oficina','design','uva','studio','grid',90,30,true],

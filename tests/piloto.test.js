@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PNG} from 'pngjs';
 import jsQR from 'jsqr';
-import {randomUUID} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 import {createApi} from '../src/adapters/http/api.js';
-import {required,runSteps,model,interviewStats,mailLoad} from '../web/piloto.js';
+import {required,runSteps,model,interviewStats,mailLoad} from '../src/core/eventos/piloto.js';
 
 const db=await database();
 await db.exec('CREATE ROLE batata_api NOLOGIN; CREATE ROLE batata_catalog NOLOGIN;');
@@ -19,7 +19,7 @@ const origin='https://example.org';
 const people={owner:{org:'oficina',role:'admin'},producer:{org:'oficina',role:'producer'},
   door:{org:'oficina',role:'reception'},central:{org:'batatacore',role:'admin'}};
 const auth={resolve:async key=>people[key]};
-const create=phase=>createApi({phase,auth,origin,assets:false,service});
+const create=phase=>createApi({phase,signingKey:randomBytes(32).toString('hex'),auth,origin,assets:false,service});
 const app=await create('rehearsal'),future=await create('live');
 after(async()=>{await app.close();await future.close();await db.close();});
 const call=(route,payload,key='owner',instance=app)=>instance.inject({

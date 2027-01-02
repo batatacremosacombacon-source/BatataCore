@@ -1,10 +1,10 @@
 import {esc,date} from './ui.js';
-import {dayDate,entryCount} from './acesso43.js';
+import {dayDate,entryCount} from '../src/core/eventos/acesso43.js';
 import {dressed} from './tato.js';
 import {download,calendarSeries} from './evento.js';
-import {datesForPass} from './programa45.js';
+import {datesForPass} from '../src/core/eventos/programa45.js';
 
-import {acts,stages,lineup,clashes} from './programa45.js';
+import {acts,stages,lineup,clashes} from '../src/core/eventos/programa45.js';
 export {stages,lineup,clashes};
 export function festival(now=Date.now()){
   const start=new Date(now+28*86400000);start.setUTCHours(19,0,0,0);

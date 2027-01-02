@@ -79,6 +79,7 @@ export async function payments(scope,id){
     clearTimeout(timer);
     if(!scope.isConnected)return;
     const order=await api('pix/'+id+'/status',{});
+    if(order.state==='paid'&&order.ticket)await api('tickets/read',{ticket:order.ticket}).catch(()=>{});
     if(!scope.isConnected)return;
     if(order.state==='pending'){
       if(!list.querySelector('img')||list.querySelector('textarea').value!==order.code){

@@ -1,3 +1,4 @@
+import {localOnly,sensitive} from '../src/core/assistente-tato/privacidade.js';
 import {tato,localGuide,dressed} from './tato.js';
 import {converse} from './conversa.js';
 import {normalize, date, hour,link,$,api} from './ui.js';
@@ -59,7 +60,7 @@ export function answer(question,events,lastId,prelaunch=false) {
 
 export function setupAssistant(){
   const chat=$('#chat'),history=$('#history'),form=$('#ask');
-  let lastId=null,context=[],busy=false,session={},cloud=false,prelaunch=true;
+  let list=[],lastId=null,context=[],busy=false,session={},cloud=false,prelaunch=true;
   api('config').then(cfg=>{cloud=cfg.assistant;prelaunch=cfg.prelaunch;}).catch(()=>{});
   $('#clearChat').onclick=()=>{if(busy)return;context=[];session={};lastId=null;history.replaceChildren();form.elements.question.focus();};
   for(const avatar of document.querySelectorAll('.tato40'))avatar.innerHTML=tato;
@@ -77,12 +78,12 @@ export function setupAssistant(){
     const costume=document.querySelector('.passport46 [data-salute] .outfit46')?.dataset.costume;
     hello.innerHTML=costume?dressed({studio:{outfit:costume}}):tato;
     const guide=localGuide();
-    $('#allowAI').parentElement.hidden=!!guide.area;
+    $('#allowAI').parentElement.hidden=!!guide.area||!cloud;
     $('#mode').textContent=guide.area?'Guia local · Só neste navegador':'Guia do BatataCore';
     say('Oi, sou o Tato! '+(guide.intro||'Quer conhecer a oficina de exemplo ou entender como funciona o ingresso?'));
     const chips=chat.querySelector('.suggestions');
     chips.replaceChildren();
-    for(const title of guide.prompts||['Como escolher assento?','Operação privada','Próximos eventos','Certificado']){
+    for(const title of guide.prompts||['Como escolher assento?','Operação privada','Próximos eventos','Meu QR Code','Certificado']){
       const b=document.createElement('button');b.textContent=title;b.onclick=()=>ask(title);chips.append(b);
     }
     form.elements.question.placeholder=guide.area?'Como posso ajudar?':'Ex. Como funciona o ingresso?';
@@ -114,16 +115,17 @@ export function setupAssistant(){
         return;
       }
       const useAI=$('#allowAI').checked;
-      const [list,reply]=await Promise.all([api('events'),useAI&&cloud?api('assistant',{question:q,context}).catch(()=>null):null]);
+      const local=localOnly(q);
+      const reply=useAI&&cloud&&!local?await api('assistant',{question:q,context}).catch(()=>null):null;
       if(!out.isConnected)return;
-      const result=(!/mascote|\btato\b|assento|mapa|operacao privada/.test(normalize(q))&&useAI&&converse(q,session,prelaunch))||answer(q,list,lastId,prelaunch);
+      const result=(!/mascote|\btato\b|assento|mapa|operacao privada/.test(normalize(q))&&!local&&converse(q,session,prelaunch))||answer(q,list,lastId,prelaunch);
       if(reply?.text){
         result.text=reply.text;
         context=[...context,{role:'user',text:q},{role:'assistant',text:reply.text}].slice(-4);
       }else if(useAI)context=[];
       $('#mode').textContent=reply?.text?'IA · Agenda pública':useAI?'IA local':'Guia local';
       if('lastId' in result)lastId=result.lastId;
-      out.textContent=result.text;
+      out.textContent=(sensitive(q)?'Por segurança, evite informar dados pessoais aqui. ':'')+result.text;
       for (const item of result.links) {
         const a=document.createElement('a');a.href=item.href;a.textContent=item.label;
         a.onclick=()=>chat.close();out.appendChild(a);
@@ -135,4 +137,5 @@ export function setupAssistant(){
     }
   }
   form.onsubmit=event=>{event.preventDefault();ask(form.elements.question.value);form.reset();};
+  return events=>{list=events;};
 }

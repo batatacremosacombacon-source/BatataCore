@@ -1,0 +1,157 @@
+import {passportService} from '../ingressos/passaporte.js';
+import {privateService} from '../ensaios/privado.js';
+import {preparationService} from './preparo.js';
+import {tickets} from '../ingressos/servico.js';
+import {communityService} from './comunidade.js';
+import {estimate} from '../planos/precos.js';
+import {requireThat,identity,number,text,uuid} from '../validacao.js';
+import {newEvent} from './regras.js';
+import {certificates} from '../certificados/regras.js';
+
+// Portas injetadas na inicialização. Nenhuma regra de negócio conhece HTTP ou SQL.
+export function events({store, clock = () => new Date(), demo=false,checkout}) {
+  function prices(org,event){
+    requireThat(!event.ticket_types.some(t=>t.columns),'A reserva numerada está disponível somente na operação privada.',409);
+    const paid=event.ticket_types.some(t=>t.price);
+    requireThat(!paid||checkout?.available(org),'Ative o recebedor Pix da organização antes de vender ingressos.',409);
+    requireThat(paid||!event.coupons.length,'Configure um lote pago para usar cupons.');
+    for(const type of event.ticket_types)requireThat(!type.opens||Date.parse(type.opens)<event.startsAt.getTime()-(type.price?36*60000:0),'Confira a abertura do lote em relação ao início do evento.');
+  }
+  async function revise(org,id,input,cancelled) {
+    return store.atomic(async tx=>{
+      const e=await tx.owned(org,uuid(id));
+      requireThat(e,'Evento não encontrado.',404);
+      requireThat(!e.cancelled_at && new Date(e.starts_at)>clock(),'Este evento já começou ou foi cancelado.',409);
+      requireThat(input.revision===e.revision,'O evento mudou. Atualize o painel antes de continuar.',409);
+      requireThat(!await tx.present(e.id),'Já existem presenças registradas.',409);
+      requireThat(!await tx.committed(e.id),'Há compras vinculadas. Conclua a conferência ou devolução antes de alterar o evento.',409);
+      if(cancelled) {
+        requireThat(input.confirm===true,'Confirme o cancelamento.');
+        if(!demo) await tx.notify('cancel',e.id);
+        await tx.closeBookings(e.id);
+        return tx.withdrawEvent(e.id);
+      }
+      const next=newEvent({theme:e.theme,...input},clock());
+      prices(org,next);
+      const counts=await tx.allocation(e.id);
+      for(const group of counts){
+        const type=next.ticket_types.find(t=>t.name===group.ticket_type);
+        requireThat(type,'Não remova nem renomeie modalidades com inscrições ativas.',409);
+        requireThat(!type.price,'Crie um lote novo para cobrar ingressos. Preserve as modalidades com inscrições gratuitas.',409);
+        requireThat(type.capacity>=group.confirmed,'Capacidade inferior às confirmações em '+type.name+'.',409);
+      }
+      const result=await tx.edit(e.id,next);
+      await tx.saveCodes(e.id,next.coupons);
+      if(!demo) await tx.notify('change',e.id);
+      const promoted=[];
+      for(const group of counts){
+        if(!group.waiting)continue;
+        const type=next.ticket_types.find(t=>t.name===group.ticket_type);
+        promoted.push(...await tx.promoteMany(e.id,type.capacity-group.confirmed,type.name));
+      }
+      if(!demo) for(const row of promoted) await tx.notify('promotion',e.id,row.ticket);
+      return {...result,promoted:promoted.length};
+    });
+  }
+  return {
+    ...tickets(store,clock,demo),
+    ...certificates(store,demo),
+    ...communityService(store,clock),
+    ...preparationService(store,clock,prices),
+    ...privateService(store,clock),...passportService(store),
+    edit:(org,id,input)=>revise(org,id,input,false),
+    withdraw:(org,id,input)=>revise(org,id,input,true),
+    async organization(org){
+      const space=await store.organization(org);
+      requireThat(space,'Organização não encontrada.',404);
+      return space;
+    },
+    async logo(org){
+      requireThat(/^[a-z0-9-]{2,64}$/.test(org),'Organização inválida.');
+      const logo=(await store.organization(org))?.branding?.logo;
+      requireThat(logo,'Imagem indisponível.',404);
+      return logo;
+    },
+    async design(org,input){
+      const {color,layout,logo}=input;
+      requireThat(['solar','oceano','bosque','uva','cereja','noite'].includes(color),'Escolha uma paleta.');
+      requireThat(['classico','festival'].includes(layout),'Escolha um modelo.');
+      const branding={color,layout,logo:logo||null,
+        tagline:text(input.tagline??'','Apresentação',0,90),
+        note:text(input.note??'','Nota do ingresso',0,58),
+        signature:text(input.signature??'','Assinatura',0,55),
+        heading:text(input.heading||'Certificado de participação','Título do certificado',3,42)};
+      const row=await store.saveDesign(org,number(input.revision,2147483646),branding);
+      requireThat(row,'A identidade mudou. Abra novamente o editor antes de salvar.',409);
+      return row;
+    },
+    async provision(org,id,input){
+      requireThat(org==='batatacore','Acesso restrito à equipe.',403);
+      const name=text(input.name,'Nome da organização',2,80);
+      requireThat(input.confirm===true,'Confirme o e-mail e a organização.');
+      return store.atomic(async tx=>{
+        const request=await tx.proposal(uuid(id));
+        requireThat(request?.stage==='fechada' && !request.workspace,'Selecione uma proposta fechada sem espaço ativo.',409);
+        const space=await tx.newSpace(name);
+        requireThat(await tx.addMember(space.id,request.email),'Este e-mail já pertence a uma organização.',409);
+        return tx.linked(request.id,space.slug);
+      });
+    },
+    async feedback(input){
+      requireThat(typeof input.again==='boolean','Indique se voltaria.');
+      const result=await store.feedback(uuid(input.ticket),{
+        score:number(input.score,5),organization:number(input.organization,5),
+        again:input.again,comment:text(input.comment??'','Comentário',0,500)});
+      requireThat(result,'Pesquisa indisponível ou já respondida. Confira a presença e o fim do evento.',409);
+      return {ok:true};
+    },
+    async stopReminder(ticket){
+      await store.optOut(uuid(ticket));
+      return {ok:true};
+    },
+    stage:async(org,id,stage,amount=null)=>{
+      requireThat(org==='batatacore','Acesso restrito à equipe.',403);
+      requireThat(['nova','conversa','fechada','arquivada'].includes(stage),'Etapa inválida.');
+      requireThat(amount===null || (Number.isSafeInteger(amount)&&amount>=0&&amount<=999999999),'Valor inválido.');
+      const result=await store.atomic(async tx=>{
+        const row=await tx.proposal(uuid(id));
+        requireThat(row,'Proposta não encontrada.',404);
+        if(await tx.receipt(id)||await tx.committed(id))requireThat(stage==='fechada'&&amount===row.agreed_cents,'Corrija a baixa antes de mudar a proposta.',409);
+        return tx.stage(org,id,stage,amount);
+      });
+      requireThat(result,'Proposta não encontrada.',404);
+      return result;
+    },
+    list: () => store.list(),
+    async banner(id){
+      const row=await store.banner(uuid(id));
+      requireThat(row?.banner,'Capa indisponível.',404);
+      return row.banner;
+    },
+    async report(org,id){
+      const data=await store.report(org,uuid(id));
+      requireThat(data,'Evento não encontrado.',404);
+      return {...data,survey:await store.satisfaction(org,id),comments:await store.comments(org,id)};
+    },
+    async publish(org,input) {
+      const event=newEvent(input,clock());
+      prices(org,event);
+      return store.atomic(async tx=>{
+        const result=await tx.publish(org,event);
+        requireThat(result,'Organização não cadastrada.',403);
+        if(event.coupons.length)await tx.saveCodes(result.id,event.coupons);
+        return result;
+      });
+    },
+    inbox: org => store.inbox(org),
+    dashboard: org => store.eventsFor(org),
+    participants: (org,id) => store.participants(org,uuid(id)),
+    async request(input){
+      const plan=input.plan??'orientacao';
+      requireThat(['orientacao','encontro','serie','parceria'].includes(plan),'Escolha um plano disponível.');
+      const n=number(input.frequency??1,365);
+      requireThat(plan!=='encontro'||n===1,'Escolha Série para mais de uma edição.');
+      return store.request(identity(input),text(input.type,'Tipo do evento',3,80),number(input.size),plan,n,estimate(plan,n));
+    }
+  };
+}

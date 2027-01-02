@@ -9,7 +9,7 @@ import {PDFDocument} from 'pdf-lib';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
 import {createApi} from '../src/adapters/http/api.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 
 test('painel → inscrição → PDF → recepção, em banco privado',async t=>{
   const db=await database();
@@ -43,7 +43,8 @@ test('painel → inscrição → PDF → recepção, em banco privado',async t=>
   assert.match(res.headers['content-disposition'],/^attachment;.*\.pdf/);
   const bytes=res.rawPayload;
   assert.equal((await PDFDocument.load(bytes)).getPageCount(),1);
-  let code='BC3:'+second.ticket;
+  let code=(await post('tickets/read',{ticket:second.ticket})).json().entryCode;
+  assert.match(code,/^BC3:S1\./);
   if(process.env.BC_RENDER_TEST==='1'){
     const run=(name,args)=>execFileSync(name,args,{input:bytes,maxBuffer:10000000,windowsHide:true});
     const {data,width,height}=PNG.sync.read(run('pdftoppm',['-singlefile','-png','-r','120','-']));

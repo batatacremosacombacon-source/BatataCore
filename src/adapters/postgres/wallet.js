@@ -37,7 +37,7 @@ function adapter(db){
     profile:(email,name)=>one('UPDATE batata.people SET display_name=$2 WHERE email=$1 RETURNING display_name',email,name),
     seen:(email,until)=>one(`UPDATE batata.people SET seen_at=greatest(seen_at,least($2::timestamptz,now()))
       WHERE email=$1 RETURNING seen_at`,email,until),
-    tickets:email=>rows(`SELECT r.ticket,r.state,r.ticket_type,r.checked_at,r.cert_code,r.name,
+    tickets:email=>rows(`SELECT r.id AS admission_id,e.sample,r.ticket,r.state,r.ticket_type,r.checked_at,r.cert_code,r.name,
       e.id AS event_id,e.starts_at,e.duration,e.title,e.theme,e.cancelled_at,e.city,e.venue,e.certificate,o.name AS organizer
       FROM batata.registrations r JOIN batata.events e ON e.id=r.event_id JOIN batata.organizations o ON o.id=e.org_id
       WHERE lower(r.email)=$1 ORDER BY e.starts_at DESC,r.created_at DESC`,email),

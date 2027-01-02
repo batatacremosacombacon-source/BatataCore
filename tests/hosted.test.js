@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 import {supabaseAuth} from '../src/adapters/http/auth.js';
 import {createApi} from '../src/adapters/http/api.js';
 

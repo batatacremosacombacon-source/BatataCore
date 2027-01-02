@@ -1,7 +1,7 @@
-import {currentLot,batchPrice} from './lotes44.js';
-import {statement} from './numeros.js';
+import {currentLot,batchPrice} from '../src/core/eventos/lotes44.js';
+import {statement} from '../src/core/eventos/numeros.js';
 import {esc,onSubmit,submit} from './ui.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 import {download} from './evento.js';
 
 const items={venue:'Espaço',staff:'Equipe',ads:'Divulgação',other:'Outros custos fixos',unit:'Por inscrição confirmada',fee:'Tarifa sobre receita (%)'};

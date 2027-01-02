@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
-import {dayCount,dayDate} from '../../../web/acesso43.js';
+import {dayCount,dayDate} from '../../core/eventos/acesso43.js';
 
 const asset=path=>readFile(new URL('./'+path,import.meta.url));
 const navy=rgb(.045,.11,.25),white=rgb(1,1,1),gold=rgb(1,.73,.29);

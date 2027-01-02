@@ -2,9 +2,9 @@ import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
-import {money} from '../../../web/precos.js';
-import {planNames} from '../../../web/negocio45.js';
-import {dayCount,dayDate} from '../../../web/acesso43.js';
+import {money} from '../../core/planos/precos.js';
+import {planNames} from '../../core/planos/negocio45.js';
+import {dayCount,dayDate} from '../../core/eventos/acesso43.js';
 
 const navy=rgb(.04,.11,.26),orange=rgb(1,.69,.26),white=rgb(1,1,1),mint=rgb(.04,.36,.33),pale=rgb(.94,.96,.99);
 const asset=name=>readFile(new URL('./'+name,import.meta.url));

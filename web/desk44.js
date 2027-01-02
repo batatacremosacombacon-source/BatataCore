@@ -1,9 +1,9 @@
 import {esc,icon,date,hour,onSubmit,submit} from './ui.js';
 import {photoReader} from './leitor45.js';
 import {badgePrint} from './comercial45.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 import {download} from './evento.js';
-import {dayCount} from './acesso43.js';
+import {dayCount} from '../src/core/eventos/acesso43.js';
 
 const labels={pending:'Aguardando resposta',active:'Credencial ativa',declined:'Convite recusado',accepted:'Convite usado',revoked:'Revogado'};
 export function deskView(host,room,ops,save,accept){

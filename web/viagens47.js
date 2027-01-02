@@ -1,4 +1,4 @@
-import {achievements} from './conquistas46.js';
+import {achievements} from '../src/core/ingressos/conquistas46.js';
 import {borders} from './brasil47.js';
 import {esc,date,icon} from './ui.js';
 import {dressed} from './tato.js';

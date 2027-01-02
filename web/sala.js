@@ -3,10 +3,10 @@ import {badges,crowd,monitor,tasksPanel} from './operacao42.js';
 import {rehearsalView,walletExtras,bindWallet} from './ensaio45.js';
 import {commercialView} from './comercial45.js';
 import {controlBoard,deskView} from './desk44.js';
-import {currentLot} from './lotes44.js';
+import {currentLot} from '../src/core/eventos/lotes44.js';
 import {tato,dressed} from './tato.js';
 import {festival,festivalView} from './festival43.js';
-import {dayCount,dayDate,entries,entryCount} from './acesso43.js';
+import {dayCount,dayDate,entries,entryCount} from '../src/core/eventos/acesso43.js';
 import {workflows} from './fluxos43.js';
 import {liveGate} from './portaria43.js';
 import {examples,privateSample} from './exemplos.js';
@@ -14,13 +14,13 @@ import {finances} from './resultado.js';
 import {floorPlan} from './planta.js';
 import {seal,layout} from './identidade.js';
 import {mountMap} from './mapa.js';
-import {position,ticketTheme} from './lugares.js';
+import {position,ticketTheme} from '../src/core/eventos/lugares.js';
 import {api,esc,icon,label,onSubmit,submit,date,hour,goBack} from './ui.js';
 import {puppet} from './mascote.js';
 import {burst} from './palco.js';
 import {theme,coverUrl,download} from './evento.js';
 import {pageClass,sections} from './pagina.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 import {demo39,example39} from './cenario.js';
 import {charts,sums} from './graficos.js';
 
@@ -52,7 +52,7 @@ export function openPrivate(main,access,back,scanner,button){
     const rooms=await api(space,null,access);
     if(!node.isConnected)return;
     main.innerHTML=`<section class="wrap page room39"><button id="back39" class="back">${icon('left')} Voltar ao painel</button>
-      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.7</p><h1>Operação privada</h1>
+      <div class="hero39"><div><p class="eyebrow">Uso exclusivo · 4.8</p><h1>Operação privada</h1>
       <p>Crie uma oficina de exemplo ou abra uma cópia pela tela de um rascunho. Só você acessa as edições, os ingressos e as mensagens. Pagamentos são simulados.</p>
       <div class="actions"><button class="btn navy" id="add39">Criar oficina de exemplo ${icon('arrow')}</button></div></div>
       <div class="buddy39">${puppet}</div></div>

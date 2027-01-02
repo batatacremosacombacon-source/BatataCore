@@ -1,6 +1,6 @@
 import {date,esc,hour,icon,onSubmit,submit} from './ui.js';
-import {money} from './precos.js';
-import {dueState,estimateCrowd,milestones} from './numeros.js';
+import {money} from '../src/core/planos/precos.js';
+import {dueState,estimateCrowd,milestones} from '../src/core/eventos/numeros.js';
 import {tato} from './tato.js';
 
 const faces={

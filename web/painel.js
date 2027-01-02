@@ -3,7 +3,7 @@ import {sales} from './pix.js';
 import {managePage} from './gestao.js';
 import {roles,headerAccount} from './conta.js';
 import {studio,orgMark} from './estudio.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 import {names} from './planos.js';
 import {report,roster} from './metricas.js';
 import {theme} from './evento.js';
@@ -275,7 +275,7 @@ function dashboard(main,demo,list){
       <div class="split"><div><h2>Participantes</h2><div class="fieldPair filtersRoster"><label>Buscar<input id="findPerson" type="search" placeholder="${production?'Nome, e-mail ou modalidade':'Nome ou modalidade'}"></label><label>Situação<select id="filterState"><option value="">Todas</option><option value="confirmed">Confirmados</option><option value="waiting">Em espera</option><option value="present">Presentes</option><option value="cancelled">Cancelados</option></select></label></div><p id="personCount" role="status"></p><div class="roster" id="roster"></div></div>
       <aside class="box"><h2>Confirmar presença</h2>
       <button class="textBtn" id="scan">${icon('qr')} Ler QR com câmera</button><video muted playsinline hidden id="reader"></video>
-      <form>${label('Código do ingresso','ticket','autocomplete="off"')}${submit('Registrar entrada')}</form>
+      <form>${label('Código de entrada (BC3:S1…)','ticket','autocomplete="off"')}${submit('Registrar entrada')}</form>
       <p role="status" id="check"></p></aside></div></section>`;
     $('.back').onclick=()=>{stopScan();reload();};
     const target=$('#roster'),video=$('#reader'),scan=$('#scan'),status=$('#check'),form=$('main form');

@@ -4,7 +4,7 @@ import {randomBytes} from 'node:crypto';
 import jpeg from 'jpeg-js';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {events} from '../src/core/eventos/servico.js';
 import {createApi} from '../src/adapters/http/api.js';
 import {calendar} from '../web/evento.js';
 import {reportCSV} from '../web/metricas.js';
@@ -56,7 +56,7 @@ test('modalidades distintas, fila por ordem de chegada, lotação e métricas is
   assert.equal(update.promoted,1);
   assert.equal((await service.ticket(last.ticket)).state,'confirmed');
   await assert.rejects(service.edit('estudio',id,{...data,revision:2}),rejected(409));
-  const entered=await service.checkIn('estudio',id,last.ticket);
+  const entered=await service.checkIn('estudio',id,(await service.ticket(last.ticket)).admission_id);
   assert.equal(entered.ticket_type,'Público geral');
   await call(report,null,null,401);await call(report,null,'coletivo',404);
   const result=(await call(report)).json();

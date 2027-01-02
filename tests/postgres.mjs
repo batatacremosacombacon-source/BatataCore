@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import {database,migrate} from '../src/adapters/postgres/connection.js';
 import {postgres} from '../src/adapters/postgres/repository.js';
-import {events} from '../src/application/events.js';
+import {randomBytes} from 'node:crypto';
+import {createApi} from '../src/adapters/http/api.js';
+import {events} from '../src/core/eventos/servico.js';
 const url=process.env.BC_TEST_DATABASE_URL;
 if(!url || new URL(url).hostname!=='127.0.0.1' || new URL(url).pathname!=='/batatacore_test')
   throw new Error('Use o banco local descartável batatacore_test.');
@@ -25,9 +27,19 @@ try{
   await service.cancel(confirmed[0].ticket);
   assert.equal((await service.ticket(next.ticket)).state,'confirmed');
   assert.equal((await service.list())[0].available,0);
-  const checkins=await Promise.allSettled(Array.from({length:10},()=>service.checkIn('estudio',ev.id,next.ticket)));
-  assert.equal(checkins.filter(r=>r.status==='fulfilled').length,1);
-  assert.equal(checkins.filter(r=>r.reason?.statusCode===409).length,9);
+  const key=randomBytes(32).toString('hex');
+  const app=await createApi({phase:'local',service,organizers:{estudio:key},assets:false});
+  try{
+    const read=await app.inject({url:'/api/v1/tickets/read',method:'POST',payload:{ticket:next.ticket}});
+    const {entryCode}=read.json();
+    assert.match(entryCode,/^BC3:S1\./);
+    const checkins=await Promise.all(Array.from({length:10},()=>app.inject({
+      method:'POST',url:'/api/v1/admin/events/'+ev.id+'/checkin',
+      headers:{authorization:'Bearer '+key},payload:{ticket:entryCode}
+    })));
+    assert.equal(checkins.filter(r=>r.statusCode===200).length,1);
+    assert.equal(checkins.filter(r=>r.statusCode===409).length,9);
+  }finally{await app.close();}
   const other=await service.publish('estudio',{title:'Modalidades simultâneas',category:'Oficina',venue:'Teatro',city:'São Paulo',
     capacity:5,startsAt:new Date(Date.now()+3600000).toISOString(),duration:60,description:'Múltiplas filas simultâneas',
     ticketTypes:[{name:'Geral',capacity:3},{name:'Estudante',capacity:2}]});

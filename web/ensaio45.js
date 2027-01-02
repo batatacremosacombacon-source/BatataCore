@@ -1,9 +1,9 @@
 import {esc,icon,date,hour} from './ui.js';
-import {dayCount,dayDate,hasEntered} from './acesso43.js';
+import {dayCount,dayDate,hasEntered} from '../src/core/eventos/acesso43.js';
 import {qrTrial} from './leitor45.js';
 import {dressed} from './tato.js';
 import {calendarSeries,download} from './evento.js';
-import {datesForPass} from './programa45.js';
+import {datesForPass} from '../src/core/eventos/programa45.js';
 
 const stageLabels=[
   ['Convite nominal','desk','Convites e equipe'],

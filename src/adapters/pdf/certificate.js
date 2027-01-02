@@ -2,12 +2,12 @@ import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
-import {requireThat} from '../../domain/rules.js';
+import {requireCertificate} from '../../core/certificados/regras.js';
 const asset=name=>readFile(new URL('./'+name,import.meta.url));
 const color=hex=>rgb(...hex.match(/../g).map(v=>parseInt(v,16)/255));
 const tones={solar:'994000',oceano:'124da0',bosque:'085b48',uva:'5b3398',cereja:'a91b46',noite:'122650'};
 export async function certificatePDF(row){
-  requireThat(row.state==='confirmed'&&row.checked_at&&row.cert_code&&!row.cancelled_at,'Certificado indisponível.',409);
+  requireCertificate(row);
   const doc=await PDFDocument.create(),page=doc.addPage([842,595]);
   doc.registerFontkit(fontkit);
   doc.setTitle('Certificado • BatataCore');

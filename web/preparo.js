@@ -1,10 +1,10 @@
 import {taskCard} from './roteiro.js';
 import {api,esc,icon,label,onSubmit,submit,date,hour} from './ui.js';
-import {required,mailLoad} from './piloto.js';
+import {required,mailLoad} from '../src/core/eventos/piloto.js';
 import {rehearse} from './ensaio.js';
 import {startRoom} from './sala.js';
 import {editEvent} from './editor.js';
-import {money} from './precos.js';
+import {money} from '../src/core/planos/precos.js';
 
 const when=d=>d.starts_at?date(d.starts_at)+' · '+hour(d.starts_at)+' (Brasília)':'Data a definir';
 const where=d=>esc([d.venue,d.city].filter(Boolean).join(' · ')||'Local a definir');

@@ -1,4 +1,5 @@
-import {priceText} from './precos.js';
+import {offlineControls} from './offline-store.js';
+import {priceText} from '../src/core/planos/precos.js';
 import {orgMark} from './estudio.js';
 import {survey,connectSurvey} from './pesquisa.js';
 import {names} from './planos.js';
@@ -13,7 +14,7 @@ export function ticketPage(main,demo,initial) {
     <a class="textBtn" href="#carteira">${icon('ticket')} Minha carteira e recuperação por e-mail</a>
     <div id="pass"></div>
     <details class="box" ${initial?'':'open'}><summary>Consultar pelo código</summary>
-      <p>Use o código que apareceu no fim da inscrição. Compartilhe somente com a recepção.</p>
+      <p>Use o código que apareceu no fim da inscrição. Guarde em sigilo. Mostre à recepção apenas o QR de entrada.</p>
       <form id="find">${label('Código do ingresso','ticket','autocomplete="off" maxlength="50"')}${submit('Consultar')}</form></details>
     <a class="textBtn" href="#validar">Validar certificado ${icon('arrow')}</a>
   </section>`;
@@ -36,11 +37,12 @@ export function ticketPage(main,demo,initial) {
       ${t.branding?.note?`<p>${esc(t.branding.note)}</p>`:''}</div></div>
       ${active?travel(t):''}
       ${notice(demo)}
-      ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo.">`:''}
+      ${t.qr?`<img class="qr" src="${t.qr}" alt="QR de entrada. O código equivalente está logo abaixo."><details><summary>Código de entrada</summary><code>${esc(t.entryCode)}</code></details>`:''}
       ${waiting?`<p>Você está na posição <strong>${t.queue_position}</strong> da fila desta modalidade. Aguarde a confirmação da vaga.</p><button id="recheck" class="textBtn">Atualizar posição ${icon('arrow')}</button>`:''}
-      ${active||waiting?`<code>${t.ticket}</code>
+      ${active||waiting?`<details class="no-print" ${waiting?'open':''}><summary>Código privado de consulta</summary><code>${t.ticket}</code>
        <p>Guarde este código para consultar sua inscrição. ${t.mail?'Confira também sua caixa de entrada e o spam.':'Salve o ingresso agora. Envio por e-mail indisponível no momento.'}</p>
-       <div class="actions"><button class="btn navy" id="copy">Copiar código</button>
+       <button class="btn navy" id="copy">Copiar código de consulta</button></details>
+       <div class="actions">
        ${active?'<button class="btn orange" id="pdf">Baixar ingresso em PDF</button>':''}
        <button class="btn outline" id="print">Imprimir</button></div>`:''}
       ${t.reminder&&(active||waiting)&&!t.checked_at&&Date.parse(t.starts_at)>Date.now()?`<div class="optOut"><p>Lembrete solicitado para as 24 horas antes do evento, se houver confirmação de vaga.</p><button id="stopReminder" class="textBtn">Desativar lembrete</button></div>`:''}
@@ -56,8 +58,10 @@ export function ticketPage(main,demo,initial) {
       ${active&&t.paid?'<a class="textBtn" href="#conta/pagamentos">Consultar pagamento ou solicitar devolução</a>':(active||waiting)&&!t.checked_at?`<details class="cancel"><summary>Cancelar inscrição</summary>
         <p>Ao confirmar, você perde sua vaga ou seu lugar na fila.</p>
         <button type="button" class="btn outline" id="cancel">Confirmar cancelamento</button></details>`:''}
+      <div id="passOffline" class="no-print"></div>
       <p id="status" role="status"></p>
     </article>`;
+    if(t.isDemo===false)offlineControls($('#passOffline'),[t]);
     if(active && !t.checked_at){
       greet($('.celebrate'),'salto');
       if(initial===t)requestAnimationFrame(()=>burst($('.celebrate')));

@@ -7,14 +7,14 @@ export function instalar(){
     ['Computador','Abra o site no navegador e procure o ícone de instalação na barra de endereço.','Se a opção estiver disponível, selecione Instalar. Você também pode adicionar a página aos favoritos.']
   ];
   const initial=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?0:/Android/.test(navigator.userAgent)?1:2;
-  if('serviceWorker' in navigator&&isSecureContext&&location.pathname==='/')
+  if('serviceWorker' in navigator&&isSecureContext)
     navigator.serviceWorker.register('/sw.js').catch(()=>{});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;});
   const modal=document.createElement('dialog');
   modal.className='install40';modal.setAttribute('aria-labelledby','setup40');
   modal.innerHTML=`<img alt="" src="/assets/app192.png" width="76" height="76">
     <h2 id="setup40">Instalar o BatataCore</h2>
-    <p>Abra o painel pela tela de início do aparelho. O acesso continua protegido e a operação depende de internet.</p>
+    <p>Abra o painel pela tela de início do aparelho. Os ingressos salvos ficam disponíveis sem sinal. A confirmação de presença exige internet.</p>
     <label>Seu dispositivo<select id="device46">${devices.map(([label],i)=>`<option value="${i}">${label}</option>`).join('')}</select></label>
     <ol aria-live="polite"></ol>
     <button class="btn navy" data-close>Entendi</button>`;

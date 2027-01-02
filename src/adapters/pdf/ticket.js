@@ -1,9 +1,9 @@
-import {position} from '../../../web/lugares.js';
+import {position} from '../../core/eventos/lugares.js';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
-import {requireThat} from '../../domain/rules.js';
+import {requireThat} from '../../core/validacao.js';
 
 const navy=rgb(.03,.12,.28),orange=rgb(.95,.4,.07),cream=rgb(1,.974,.915);
 const white=rgb(1,1,1),gray=rgb(.25,.32,.43),green=rgb(.01,.37,.28);
@@ -13,6 +13,8 @@ const asset=name=>readFile(new URL('./'+name,import.meta.url));
 let resources;
 export async function ticketPDF(row){
   requireThat(row.state==='confirmed' && !row.cancelled_at,'Só é possível baixar ingressos confirmados.',409);
+  const code=row.entryCode||((row.sample||row.private)&&'BC3:'+row.ticket);
+  requireThat(code,'Ingresso sem assinatura de entrada.',409);
   const doc=await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle('Ingresso • BatataCore');
@@ -22,7 +24,7 @@ export async function ticketPDF(row){
   const [regularBytes,boldBytes,mark]=await resources;
   const [regular,bold,logo,qr]=await Promise.all([
     doc.embedFont(regularBytes,{subset:true}),doc.embedFont(boldBytes,{subset:true}),doc.embedPng(mark),
-    QRCode.toBuffer('BC3:'+row.ticket,{scale:16,margin:4,errorCorrectionLevel:'Q'}).then(buf=>doc.embedPng(buf))
+    QRCode.toBuffer(code,{scale:16,margin:4,errorCorrectionLevel:'Q'}).then(buf=>doc.embedPng(buf))
   ]);
   const W=420,H=738;
   const page=doc.addPage([W,H]);
@@ -135,8 +137,9 @@ export async function ticketPDF(row){
   for(const x of [15,405])page.drawCircle({x,y:H-434,size:10,color:cream});
   center(festival&&row.private?'PASSE PRIVADO   /   3 DIAS   /   UMA ENTRADA POR DIA':row.private?(row.checked_at?'PRESENÇA PRIVADA REGISTRADA':'VÁLIDO SÓ NA SALA PRIVADA'):row.sample?'TESTE • SEM VALIDADE PARA ENTRADA':row.checked_at?'PRESENÇA REGISTRADA':'APRESENTE NA ENTRADA',451,11,bold,row.sample?navy:green);
   page.drawImage(qr,{x:126,y:H-631,width:168,height:168});
-  center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO PESSOAL',632,9,bold,gray);
-  center(row.ticket,648,row.private?10:12,bold);
+  center(row.private?'CÓDIGO PRIVADO':row.sample?'CÓDIGO DE TESTE':'CÓDIGO DE ENTRADA',632,9,bold,gray);
+  if(row.entryCode) center(code,648,8,bold);
+  else center(row.ticket,648,row.private?10:12,bold);
   center(row.private?'Leia o QR no painel. Sem validade comercial.':row.simulation?'Este QR funciona apenas no simulador desta sessão.':row.sample?'Exemplo para a equipe. Este QR não registra presença.':'Mantenha o código em sigilo. O ingresso é de uso individual.',678,10,regular,gray);
   if(type?.gate)fit(type.gate,664,10,1,bold);
   if(brand.note)fit(brand.note,694,10,1,regular);

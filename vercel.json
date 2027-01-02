@@ -1,11 +1,13 @@
 {
   "framework": null,
   "functions": {
-    "api/index.js": {"includeFiles":"src/adapters/pdf/**"}
+    "api/index.js": {"includeFiles":"{src/adapters/pdf/**,web/index.html}"}
   },
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run verify",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source":"/eventos","destination":"/api/index?route=public"},
+    {"source":"/evento/:id","destination":"/api/index?route=public/:id"},
     {
       "source": "/api/v1/:path*",
       "destination": "/api/index?route=:path*"

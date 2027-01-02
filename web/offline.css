@@ -1,1 +1,12 @@
-body{display:grid;place-content:center;min-height:94vh;background:#fffaf3;color:#112852;font:18px/1.5 system-ui}main{padding:2rem;max-width:24rem}img{border-radius:30px}a{display:inline-block;border-radius:50px;background:#112852;color:white;padding:.8rem 1.5rem}
+body{margin:0;background:#fff8ec;color:#102754;font:1rem/1.5 system-ui}
+main{padding:1.25rem;max-width:27rem;margin:auto}
+header{display:flex;align-items:center;gap:.6rem;font-size:1.2rem;font-weight:800}
+header img{border-radius:16px}
+h1,h2{line-height:1.16;overflow-wrap:anywhere}
+article{background:white;border-radius:1.5rem;padding:1rem;border-top:.5rem solid #ff8e34;margin-block:1.25rem;text-align:center;box-shadow:0 8px 30px #15295c12;overflow-wrap:anywhere}
+article img{display:block;width:min(100%,312px);margin:auto}
+summary{cursor:pointer;font-weight:700;padding:1rem}
+code{display:block;font-size:1rem;overflow-wrap:anywhere}
+a,button{border:0;font:inherit;border-radius:2rem;padding:.8rem 1rem;background:#102754;color:white;cursor:pointer}
+a{display:inline-block;font-weight:700}
+button{margin-top:.6rem;color:#102754;background:transparent;text-decoration:underline}

@@ -1,6 +1,6 @@
 import {esc,onSubmit,submit,icon} from './ui.js';
-import {businessCase,defaultPlan,planNames,validPlan} from './negocio45.js';
-import {money,priceText} from './precos.js';
+import {businessCase,defaultPlan,planNames,validPlan} from '../src/core/planos/negocio45.js';
+import {money,priceText} from '../src/core/planos/precos.js';
 import {download} from './evento.js';
 import {dressed} from './tato.js';
 

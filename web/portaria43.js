@@ -1,7 +1,7 @@
 import {photoReader} from './leitor45.js';
 import {esc,icon,hour,date,label,onSubmit,submit,normalize} from './ui.js';
-import {dayCount,dayDate,hasEntered,prepareEntry,pendingQueue} from './acesso43.js';
-import {position} from './lugares.js';
+import {dayCount,dayDate,hasEntered,prepareEntry,pendingQueue} from '../src/core/eventos/acesso43.js';
+import {position} from '../src/core/eventos/lugares.js';
 
 const unsynced=new Set();
 function warn(event){
