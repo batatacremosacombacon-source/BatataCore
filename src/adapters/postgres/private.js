@@ -10,8 +10,9 @@ export function privateStore(one,rows){
     originalRoom:(email,draft)=>one(`SELECT id FROM batata.private_rooms WHERE owner_email=$1
       AND draft_id=$2 AND source_revision=$3`,email,draft.id,draft.revision),
     rooms:email=>rows(`SELECT r.id,r.closed,r.created_at,r.tasks,r.budget,
+      CASE WHEN r.details->'page'->>'festival'='sol43' THEN 3 ELSE 1 END AS days,
       coalesce(nullif(r.details->'studio'->>'host',''),'BatataCore') AS organizer,
-      r.details->'studio'->>'bio' AS bio,r.details->>'theme' AS theme,r.details->>'cover' AS cover,
+      r.details->'studio'->>'bio' AS bio,coalesce(r.presentation->>'theme',r.details->>'theme') AS theme,coalesce(r.presentation->>'cover',r.details->>'cover') AS cover,
       (SELECT coalesce(sum(p.cents),0)::bigint FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS gross,r.details->>'title' AS title,
       r.details->>'starts_at' AS starts_at,(r.details->>'duration')::int AS duration,r.draft_id,r.source_revision,r.revision,
       (SELECT jsonb_agg(n ORDER BY n.id DESC) FROM (SELECT id,category,body,seen,created_at
@@ -22,12 +23,14 @@ export function privateStore(one,rows){
       (SELECT count(*)::int FROM batata.private_news n WHERE n.room_id=r.id AND NOT n.seen) AS unread,
       (SELECT count(*)::int FROM batata.private_passes p WHERE p.room_id=r.id AND p.state='confirmed') AS confirmed
       FROM batata.private_rooms r WHERE r.owner_email=$1 ORDER BY r.closed,r.created_at DESC`,email),
-    privateRoom:(email,id,lock=false,light=false)=>one(`SELECT id,revision,details,closed,budget,tasks,automations,roster,proposal,created_at${lock||light?'':',banner'}
+    privateRoom:(email,id,lock=false,light=false)=>one(`SELECT id,revision,details||presentation AS details,
+      presentation<>'{}'::jsonb AS customized, presentation ? 'cover' AS custom_cover, details->>'cover' AS original_cover,
+      closed,budget,tasks,automations,roster,proposal,created_at${lock||light?'':',banner'}
       FROM batata.private_rooms WHERE owner_email=$1 AND id=$2${lock?' FOR UPDATE':' FOR SHARE'}`,email,id),
     boardInfo:(email,id)=>one(`SELECT id,revision,closed,jsonb_build_object('ticket_types',details->'ticket_types') AS details
       FROM batata.private_rooms WHERE owner_email=$1 AND id=$2 FOR SHARE`,email,id),
     staffInfo:(email,id,credential)=>one(`SELECT r.closed,person->>'name' AS name,person->>'role' AS role,
-      person->>'note' AS note,person->>'state' AS state
+      person->'shifts' AS shifts,person->>'note' AS note,person->>'state' AS state
       FROM batata.private_rooms r CROSS JOIN LATERAL jsonb_array_elements(r.roster) AS person
       WHERE r.owner_email=$1 AND r.id=$2 AND person->>'kind'='staff' AND person->>'id'=$3`,email,id,credential),
     pulse:(email,id)=>one('SELECT revision FROM batata.private_rooms WHERE owner_email=$1 AND id=$2',email,id),
@@ -39,10 +42,11 @@ export function privateStore(one,rows){
       count(*)::int AS total FROM batata.private_passes p CROSS JOIN LATERAL jsonb_each_text(p.arrivals) a
       WHERE p.room_id=$1 AND a.value::timestamptz>$2::timestamptz-interval '1 hour' AND a.value::timestamptz<=$2::timestamptz
       GROUP BY 1,2`,id,now.toISOString()),
+    savePresentation:(id,settings)=>one('UPDATE batata.private_rooms SET presentation=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(settings)),
     saveRoster:(id,roster)=>one('UPDATE batata.private_rooms SET roster=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(roster)),
     wallet:(email,q,status,offset,ref)=>rows(`SELECT p.id::text AS ref,p.ticket,p.ticket_type,p.name,p.state,p.checked_at,p.batch,p.itinerary,p.passport_id,r.details->'page'->>'festival' AS festival,
-      p.cents,r.id,r.details->>'title' AS title,r.details->>'city' AS city,r.details->>'theme' AS theme,
-      r.details->>'starts_at' AS starts_at,r.details->>'cover' AS cover,r.closed
+      p.cents,r.id,r.details->>'title' AS title,r.details->>'city' AS city,coalesce(r.presentation->>'theme',r.details->>'theme') AS theme,
+      r.details->>'starts_at' AS starts_at,coalesce(r.presentation->>'cover',r.details->>'cover') AS cover,r.closed
       FROM batata.private_rooms r JOIN batata.private_passes p ON p.room_id=r.id
       WHERE r.owner_email=$1 AND ($3='all' OR p.state=$3) AND ($5::bigint IS NULL OR p.id=$5)
         AND strpos(lower(p.name||' '||(r.details->>'title')),lower($2))>0
@@ -61,7 +65,7 @@ export function privateStore(one,rows){
     saveTasks:(id,tasks)=>one('UPDATE batata.private_rooms SET tasks=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(tasks)),
     saveBudget:(id,budget)=>one('UPDATE batata.private_rooms SET budget=$2::jsonb WHERE id=$1 RETURNING id',id,JSON.stringify(budget)),
     advanceRoom:(id,closed)=>one(`UPDATE batata.private_rooms SET revision=revision+1,closed=$2 WHERE id=$1 RETURNING revision`,id,closed),
-    passes:id=>rows(`SELECT id::text AS ref,days,batch,itinerary,ticket,name,ticket_type,state,cents,seat,checked_at,score,created_at FROM batata.private_passes
+    passes:id=>rows(`SELECT id::text AS ref,days,arrivals,batch,itinerary,ticket,name,ticket_type,state,cents,seat,checked_at,score,created_at FROM batata.private_passes
       WHERE room_id=$1 ORDER BY id`,id),
     addPrivatePass:(id,name,type,state,cents,seat,batch=1)=>one(`INSERT INTO batata.private_passes(room_id,name,ticket_type,state,cents,seat,batch)
       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ticket`,id,name,type,state,cents,seat,batch),

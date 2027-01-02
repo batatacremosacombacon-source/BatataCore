@@ -16,6 +16,9 @@ export function guidance(q,area,data={}){
   if(area==='room'){
     const closed=String(data.closed)==='true';
     if(data.private==='true'){
+      if(/personaliz|identidade|visual|monograma|trocar capa/.test(text))return hint('Escolha a capa, a paleta e o estilo dos documentos desta edição. O rascunho continua intacto.','design49','Ver identidade');
+      if(/escala|turno/.test(text))return hint('Crie uma credencial ativa e defina o dia, o posto e os horários. A escala não concede acesso ao painel.','desk44','Montar escala');
+      if(/csv|fluxo de chegada|pico de entrada/.test(text))return hint('Filtre as presenças por modalidade e dia. O CSV inclui os horários de maior movimento e os totais por lote, sem nomes.','stats','Abrir relatório');
       if(/ensaio geral|diagnostico|testar (meu )?qr|ensaio da portaria/.test(text))return hint('Confira a preparação, leia o QR de um passe sem dar entrada e acompanhe o que já foi feito.','rehearsal','Ensaio geral');
       if(/comercial|patrocin|equilibrio|proposta|plano de venda/.test(text))return hint('Simule um plano por edição, acrescente apoio e compare a receita com as despesas. Salve o estudo para baixar a proposta.','business','Estudo comercial');
       if(/roteiro|agenda do ingresso|minhas atracoes/.test(text))return hint('Abra um passe confirmado para baixar as datas. No festival, escolha as atrações e salve no passe.','tickets','Abrir ingressos');
@@ -27,7 +30,7 @@ export function guidance(q,area,data={}){
       if(/simula.*(public|lotacao|fila)|fluxo/.test(text))return hint('Ajuste a procura, o comparecimento e o tempo por pessoa para dimensionar a portaria.','crowd','Simular público');
       if(/conquist|medalha|selo/.test(text))return hint('Veja quais etapas já renderam um selo e o que falta nesta edição.','badges','Ver conquistas');
       if(/tarefa|lembrete|prazo/.test(text))return hint('Agende tarefas em horário de Brasília. Os alertas aparecem na sala e na central do painel.','work','Abrir tarefas');
-      if(/relatorio/.test(text))return hint(closed?'O resumo em PDF já está disponível nos indicadores.':'O resumo em PDF fica disponível depois do encerramento na Portaria.','stats','Ver indicadores');
+      if(/relatorio/.test(text))return hint(closed?'Abra o relatório para baixar o resumo em PDF ou filtrar os dados em CSV.':'Baixe o CSV agora. O resumo em PDF fica disponível depois do encerramento na Portaria.','stats','Ver indicadores');
     }
     if(/despesa|resultado|lucro|custo|financeir|receita|tarifa/.test(text))
       return data.private==='true'?hint('O resultado usa as confirmações após descontos. Informe as despesas e ajuste a meta de ocupação para simular o saldo.','balance','Ver resultado'):
@@ -98,12 +101,12 @@ const controls={simulator47:'#simulator47',insight47:'#insight47',passport46:'#p
   tickets:'[data-view="tickets"]',event:'[data-view="event"]',lots:'[data-field="kind"]',preview:'[data-field="preview"]',
   calendar:'#calendar41',inbox:'#news41',tasks:'#tasks41',guided:'#guided41',advice:'#advice41',
   identity:'[data-field="identity"]',floor:'[data-field="floor"]',balance:'[data-view="balance"]',
-  create:'#new',research:'#research38',drafts:'#drafts38',rooms:'#private39'};
+  create:'#new',research:'#research38',drafts:'#drafts38',rooms:'#first40',design49:'[data-view="design"]'};
 
 export function localGuide(){
   const nav=document.querySelector('main #nav39');
   const task=document.querySelector('main #task41');
-  const area=document.querySelector('main .sim47')?'simulation':nav?'room':task?'prep':document.querySelector('main #wizard41')?'wizard':document.querySelector('main #compose')?'editor':document.querySelector('main #private39')?'desk':
+  const area=document.querySelector('main .sim47')?'simulation':nav?'room':task?'prep':document.querySelector('main #wizard41')?'wizard':document.querySelector('main #compose')?'editor':document.querySelector('main #first40')?'desk':
     /^#painel(?:\/|$)/.test(location.hash)?'panel':'';
   const prompts={
     prep:['Próximo passo'],wizard:['Como funciona?'],

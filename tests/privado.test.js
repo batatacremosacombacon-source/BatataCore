@@ -573,7 +573,7 @@ test('4.7 · simulador exclusivo, QR na tela e no PDF, certificado opcional e is
   assert.deepEqual(await call(base),before);
 });
 
-test('4.8 · chave de assinatura configurada preserva a operação exclusiva',async t=>{
+test('4.9 · chave de assinatura configurada preserva a operação exclusiva',async t=>{
   const signingKey=randomBytes(32).toString('hex');
   const server=await createApi({phase:'rehearsal',ownerCheck:store.owner,signingKey,service,origin,auth,
     account:{},checkout:{available:()=>false},assets:false});
@@ -581,7 +581,7 @@ test('4.8 · chave de assinatura configurada preserva a operação exclusiva',as
   const request=(path,actor,payload)=>server.inject({url:'/api/v1/'+path,method:payload?'POST':'GET',
     headers:{origin,...(actor?{authorization:'Bearer '+actor}:{})},payload});
   const config=await request('config');
-  assert.equal(config.json().version,'4.8.0');
+  assert.equal(config.json().version,'4.9.0');
   assert.ok(config.json().prelaunch&&config.json().exclusive&&!config.body.includes(signingKey));
   assert.deepEqual((await request('events')).json(),[]);
   assert.equal((await request('admin/private','privado')).statusCode,200);
@@ -590,4 +590,50 @@ test('4.8 · chave de assinatura configurada preserva a operação exclusiva',as
   for(const route of ['events/'+id+'/registrations','pix/checkout','requests','admin/events/'+id+'/checkin']){
     assert.equal((await request(route,'privado',{})).statusCode,403,route);
   }
+});
+
+test('4.9 · personalização reversível, isolada e protegida contra gravação desatualizada',async()=>{
+  const path=await create(),before=await call(path);
+  const settings={style:'studio',theme:'uva',subtitle:'Uma nova edição',cover:'orbita',monogram:'BC',outfit:'show',ticket:'orbit',certificate:'atlas',capacity:999};
+  const input={revision:before.revision,action:'appearance',settings};
+  await call(path,input,403,'outro');
+  await call(path,{...input,settings:{...settings,theme:'incorreta'}},400);
+  await call(path,input);
+  await call(path,input,409);
+  const changed=await call(path);
+  assert.equal(changed.customized,true);assert.equal(changed.details.theme,'uva');
+  assert.equal(changed.details.page.subtitle,settings.subtitle);
+  assert.equal(changed.details.studio.ticket,'orbit');
+  assert.equal(changed.details.capacity,before.details.capacity);
+  assert.deepEqual(changed.details.ticket_types,before.details.ticket_types);
+  assert.equal((await call(base)).find(r=>r.id===before.id).cover,'orbita');
+  await call(path,{...input,revision:changed.revision,settings:{reset:true}});
+  assert.deepEqual((await call(path)).details,before.details);
+});
+test('4.9 · escala impede conflito e revogação retira a pessoa da operação',async()=>{
+  const path=await create();
+  const edit=async(input,status)=>call(path,{revision:(await call(path)).revision,...input},status);
+  await edit({action:'issue',kind:'staff',name:'Mar Exemplo',role:'Recepção',note:'Saguão'});
+  const id=(await call(path)).roster[0].id;
+  const shift={action:'shift',id,day:1,station:'Portaria A',start:'08:00',end:'11:00'};
+  await edit(shift);await edit({...shift,start:'10:59'},409);
+  await edit({...shift,day:2},400);await edit({...shift,end:'25:00'},400);
+  await edit({...shift,start:'11:00',end:'12:00'});
+  assert.equal((await call(path+'/staff',{id})).shifts.length,2);
+  await edit({...shift,remove:true});
+  assert.equal((await call(path+'/staff',{id})).shifts[0].start,'11:00');
+  await edit({action:'respond',id,state:'revoked'});
+  await edit(shift,409);
+  assert.deepEqual(await call(path+'/staff',{id}),{state:'revoked'});
+});
+test('4.9 · portaria recusa posto incompatível no servidor e mantém leitura única',async()=>{
+  const path=await create();
+  const {selected}=await call(path,{action:'register',revision:(await call(path)).revision,name:'Zeca Exemplo',type:'Livre'});
+  const gate=(lane,status)=>call(path+'/gate',{items:[{ticket:'BC3:PRV-'+selected,day:1,lane}]},status);
+  await gate(9,400);
+  assert.deepEqual((await gate(1)).results,['redirect']);
+  assert.equal((await call(path)).passes[0].checked_at,null);
+  assert.deepEqual((await gate(0)).results,['accepted']);
+  assert.deepEqual((await gate(0)).results,['duplicate']);
+  assert.ok((await call(path)).passes[0].arrivals['1']);
 });

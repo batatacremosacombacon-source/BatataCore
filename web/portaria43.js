@@ -15,7 +15,7 @@ function protect(key,pending){
   else window.removeEventListener('beforeunload',warn);
 }
 const names={cancelled:'Cancelado',pending:'Pagamento pendente',waiting:'Na fila',confirmed:'Disponível'};
-const feedback={accepted:'Confirmada',duplicate:'Já registrada em outra leitura',invalid:'Sem reserva válida',closed:'Edição encerrada'};
+const feedback={redirect:'Outro posto. Confira a modalidade.',accepted:'Entrada liberada',duplicate:'Já registrada em outra leitura',invalid:'Sem reserva válida',closed:'Edição encerrada'};
 export function liveGate(host,initial,ops,callbacks){
   const key='bc-portaria-43-'+initial.id;
   let storage;
@@ -27,6 +27,9 @@ export function liveGate(host,initial,ops,callbacks){
   const find=s=>host.querySelector(s);
   host.innerHTML=`<div class="cols38" id="live43"><div class="box"><p class="eyebrow">Portaria privada</p>
     <h2 id="count43"></h2>
+    <progress id="progress49" aria-label="Entradas confirmadas no posto" max="1" value="0"></progress>
+    <label>Posto de leitura<select id="lane49"><option value="">Todas as modalidades</option>
+      ${room.details.ticket_types.map((t,i)=>`<option value="${i}">${esc([t.gate,t.name].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
     <label ${days===1?'hidden':''}>Data de entrada<select id="day43">${Array.from({length:days},(_,i)=>
       `<option value="${i+1}" ${day===i+1?'selected':''}>Dia ${i+1} · ${date(dayDate(room.details,i+1))}</option>`).join('')}</select></label>
     <p id="connection43"></p><p class="gateNote43">Com a sala aberta, a lista funciona sem rede. As entradas locais são provisórias até a sincronização. Mantenha esta aba aberta.</p>
@@ -38,7 +41,9 @@ export function liveGate(host,initial,ops,callbacks){
     <div id="photo45"></div><video id="camera39" muted playsinline hidden></video>
     <form id="gate39">${label('Código de entrada','ticket','autocomplete="off" maxlength="70"')}
     <p id="holder43"></p>${submit('Confirmar entrada')}</form></div>
-    <div id="receipt43" role="status"></div><button class="textBtn" data-tab="tickets">Ver ingressos ${icon('arrow')}</button></div>
+    <div id="receipt43" role="status" aria-live="polite"></div>
+    <button hidden id="next49" class="btn navy">Ler próximo QR ${icon('qr')}</button>
+    <details id="history49" hidden><summary>Últimas leituras nesta tela</summary><ol></ol></details><button class="textBtn" data-tab="tickets">Ver ingressos ${icon('arrow')}</button></div>
     <div class="box"><h2>Lista de participantes</h2><p>Selecione uma reserva para conferir o código.</p>
     <label class="filter38">Buscar por nome ou setor<input type="search" id="search39"></label>
     <label>Filtrar entradas<select id="state45"><option value="">Todas</option><option value="open">Confirmados a receber</option>
@@ -49,11 +54,24 @@ export function liveGate(host,initial,ops,callbacks){
   const live=find('#live43'),form=find('#gate39'),input=form.elements.ticket,search=find('#search39');
   const mode=find('#mode43'),sync=find('#sync43'),finish=find('#finish39'),video=find('#camera39'),scan=find('#scan39');
   const output=find('#receipt43'),status=find('#connection43');
+  const lane=find('#lane49'),history=find('#history49'),next=find('#next49');
+  const currentLane=()=>lane.value===''?null:Number(lane.value);
+  const allowed=p=>currentLane()===null||room.details.ticket_types[currentLane()]?.name===p.ticket_type;
+  function record(label,state){
+    output.dataset.result=state;
+    const line=document.createElement('li');
+    line.textContent=hour(Date.now())+' · '+label;
+    const list=history.querySelector('ol');
+    list.prepend(line);
+    if(list.children.length>6)list.lastChild.remove();
+    history.hidden=false;
+    next.hidden=room.closed;
+  }
   const active=()=>live.isConnected;
   const local=p=>queue.items.some(x=>p.ref===x.ref&&day===x.day);
   const state=p=>hasEntered(p,day)?'Presente':local(p)?'Provisória':names[p.state];
   let connected=navigator.onLine,last=Date.now(),selected=callbacks.selected;
-  const describe=p=>[p.name,position(room.details.ticket_types.find(t=>t.name===p.ticket_type),p.seat),state(p)].filter(Boolean).join(' · ');
+  const describe=p=>[p.name,p.ticket_type,room.details.ticket_types.find(t=>t.name===p.ticket_type)?.gate,position(room.details.ticket_types.find(t=>t.name===p.ticket_type),p.seat),state(p)].filter(Boolean).join(' · ');
   function pick(ticket){
     selected=ticket;
     const p=room.passes.find(p=>p.ticket===selected);
@@ -65,7 +83,8 @@ export function liveGate(host,initial,ops,callbacks){
     mode.textContent=paused?'Retomar modo ao vivo':'Trabalhar sem conexão';
     mode.disabled=sync.disabled=sending;
     finish.disabled=sending||queue.items.length>0||paused||!connected;
-    find('#day43').disabled=sending;
+    find('#day43').disabled=lane.disabled=next.disabled=sending;
+    if(room.closed)next.hidden=true;
     form.querySelector('[type=submit]').disabled=sending;
     status.textContent=room.closed?'Portaria encerrada':(paused?'Modo local':connected?'Ao vivo · consulta a cada 5 s':'Sem conexão com a sala')+' · Atualização às '+hour(last);
     const size=queue.items.length;
@@ -76,7 +95,9 @@ export function liveGate(host,initial,ops,callbacks){
   }
   function draw(){
     controls();
-    const confirmed=room.passes.filter(p=>p.state==='confirmed');
+    const confirmed=room.passes.filter(p=>p.state==='confirmed'&&allowed(p));
+    const progress=find('#progress49');
+    progress.max=confirmed.length||1;progress.value=confirmed.filter(p=>hasEntered(p,day)).length;
     find('#count43').textContent='Presenças · '+confirmed.filter(p=>hasEntered(p,day)).length+' de '+confirmed.length;
     const byRef=new Map(room.passes.map(p=>[p.ref,p.name]));
     find('#pendingItems43 ul').innerHTML=queue.items.map(q=>`<li>${esc(byRef.get(q.ref)||'Reserva indisponível')} · Dia ${q.day}</li>`).join('');
@@ -84,7 +105,7 @@ export function liveGate(host,initial,ops,callbacks){
     const filter=find('#state45').value;
     const matches=room.passes.filter(p=>{
       const type=room.details.ticket_types.find(t=>t.name===p.ticket_type);
-      return normalize([p.name,p.ticket_type,type?.sector,type?.gate].join(' ')).includes(term)&&
+      return allowed(p)&&normalize([p.name,p.ticket_type,type?.sector,type?.gate].join(' ')).includes(term)&&
         (!filter||(filter==='open'&&p.state==='confirmed'&&!hasEntered(p,day)&&!local(p))||
           (filter==='inside'&&hasEntered(p,day))||(filter==='queue'&&local(p)));
     });
@@ -105,12 +126,13 @@ export function liveGate(host,initial,ops,callbacks){
         const batch=queue.items.slice(0,50);
         const people=batch.map(entry=>room.passes.find(p=>p.ref===entry.ref));
         if(people.some(p=>!p))throw Error('Reabra a edição para conferir as reservas.');
-        const {results}=await ops.gate(batch.map(({day},i)=>({day,ticket:people[i].ticket})));
+        const {results}=await ops.gate(batch.map(({day,lane},i)=>({day,lane,ticket:people[i].ticket})));
         if(!Array.isArray(results)||results.length!==batch.length)throw Error('Resposta incompleta. Sincronize novamente.');
         queue.remove(batch.length);
         protect(key,queue.items.length);
         refresh=true;
         for(const [i,k] of results.entries()){
+          if(active())record(people[i].name+' · Dia '+batch[i].day+' · '+feedback[k],k);
           receipts.push(`<p class="${k==='accepted'?'success':'feedback'}">${esc(people[i].name)} · Dia ${batch[i].day} · ${feedback[k]}</p>`);
           if(k==='accepted'&&!hasEntered(people[i],batch[i].day)){
             people[i].days=[...(people[i].days||[]),batch[i].day];
@@ -142,12 +164,14 @@ export function liveGate(host,initial,ops,callbacks){
   mode.onclick=()=>{paused=!paused;controls();if(!paused)update(true);};
   sync.onclick=()=>{paused=false;update(true);};
   search.oninput=draw;find('#state45').onchange=draw;
-  find('#day43').onchange=e=>{day=Number(e.target.value);callbacks.setDay(day);pick('');draw();};
+  find('#day43').onchange=e=>{day=Number(e.target.value);callbacks.setDay(day);resetReading();};
+  lane.onchange=resetReading;
+  next.onclick=()=>{if(!room.closed)scan.click();};
   find('.list39').onclick=e=>{
     const b=e.target.closest('[data-pick]');if(!b)return;
-    pick(b.dataset.pick);draw();input.focus();
+    resetReading();pick(b.dataset.pick);draw();input.focus();
   };
-  input.oninput=()=>{selected='';find('#holder43').textContent='';};
+  input.oninput=()=>{selected='';next.hidden=true;output.textContent='';output.dataset.result='';find('#holder43').textContent='';};
   function receive(value){
     ops.scanner.stop();
     if(!active())return;
@@ -155,15 +179,21 @@ export function liveGate(host,initial,ops,callbacks){
     if(/^BC3:STAFF-/i.test(value)){output.textContent='Use Convites e equipe para conferir a credencial.';return;}
     const match=room.passes.find(p=>'BC3:PRV-'+p.ticket===value);
     if(!match){output.textContent='Este QR não pertence à edição.';return;}
+    if(!allowed(match)){
+      const t=room.details.ticket_types.find(t=>t.name===match.ticket_type);
+      output.textContent='Outro posto. Encaminhe para '+[t?.gate,t?.sector,match.ticket_type].filter(Boolean).join(' · ')+'.';
+      record(output.textContent,'redirect');return;
+    }
     pick(match.ticket);draw();
     if(match.state!=='confirmed'||hasEntered(match,day)||local(match)){
-      input.value='';output.textContent='Entrada indisponível · '+state(match);return;
+      input.value='';output.textContent='Entrada indisponível · '+state(match);record(output.textContent,'invalid');return;
     }
     form.querySelector('button').focus();output.textContent='Código lido. Confira o nome e confirme a entrada.';
   }
   function resetReading(){
     ops.scanner.stop();video.hidden=true;scan.textContent='Ler QR com a câmera';
-    pick('');draw();output.textContent='';
+    pick('');draw();output.textContent='';output.dataset.result='';next.hidden=true;
+    form.querySelector('.feedback').textContent='';
   }
   photoReader(find('#photo45'),ops.scanner,'PRV',receive,resetReading);
   scan.onclick=async()=>{
@@ -177,11 +207,15 @@ export function liveGate(host,initial,ops,callbacks){
   };
   onSubmit(form,async({ticket})=>{
     if(sending)return;
-    const item=prepareEntry(room,ticket,day,queue.items);
+    let item;
+    output.textContent='';next.hidden=true;
+    try{item=prepareEntry(room,ticket,day,queue.items,currentLane());}
+    catch(error){record(error.message,'invalid');throw error;}
     try{queue.push(item);protect(key,true);}catch{throw Error('Armazenamento indisponível. A entrada não foi registrada.');}
     const person=room.passes.find(p=>p.ref===item.ref);
     callbacks.pick(person.ticket);
     input.value='';selected='';find('#holder43').textContent='';
+    output.dataset.result='pending';
     output.textContent=person.name+' · Dia '+day+' · Entrada provisória.';
     draw();
     if(!paused&&navigator.onLine)await update();
